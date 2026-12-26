@@ -126,7 +126,7 @@ $LASTEXITCODE = 0
 
 #: Index used only to install the build-time PyInstaller into .build-venv.
 $script:PipIndex = if ($env:NIOH3_PIP_INDEX) { $env:NIOH3_PIP_INDEX }
-    else { 'https://pypi.tuna.tsinghua.edu.cn/simple' }
+    else { 'https://pypi.org/simple' }
 
 $projectRoot = $PSScriptRoot
 $packageRoot = Join-Path $projectRoot 'nioh3_equipment_affix_editor'
@@ -342,6 +342,19 @@ function Resolve-PackagingPython {
     }
 
     $venvPython = Join-Path $buildVenvRoot 'Scripts\python.exe'
+    if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+        # A copied/old checkout can leave .build-venv pointing at a Python that
+        # has since been uninstalled or moved.  The launcher exe still exists,
+        # but every invocation fails with "No Python at ...".  Probe the venv
+        # itself and rebuild it instead of mistaking that for a pip failure.
+        Invoke-NativeCommand -FilePath $venvPython `
+            -Arguments @('-c', 'import sys; print(sys.version_info[:2])') -DiscardError |
+            Out-Null
+        if ($script:LastNativeExitCode -ne 0) {
+            Write-Note "构建虚拟环境已失效（其基础 Python 不可用），重新创建 $buildVenvRoot"
+            Remove-Item -LiteralPath $buildVenvRoot -Recurse -Force
+        }
+    }
     if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
         Write-Note "创建构建虚拟环境 $buildVenvRoot"
         Invoke-NativeCommand -FilePath $script:PythonExe `
@@ -357,8 +370,10 @@ function Resolve-PackagingPython {
     if ($script:LastNativeExitCode -ne 0) {
         Write-Note '安装 PyInstaller（仅构建期依赖，装入 .build-venv）'
         Invoke-NativeCommand -FilePath $venvPython `
-            -Arguments @('-m', 'pip', 'install', '--no-input', '--disable-pip-version-check',
-                '--progress-bar', 'off', '-i', $script:PipIndex, 'pyinstaller') -MergeError
+            -Arguments @('-m', 'pip', '--isolated', 'install', '--no-input',
+                '--disable-pip-version-check', '--progress-bar', 'off',
+                '--timeout', '30', '--retries', '2',
+                '-i', $script:PipIndex, 'pyinstaller') -MergeError
         if ($script:LastNativeExitCode -ne 0) {
             throw ('PyInstaller 安装失败。可手动执行：' +
                 "$venvPython -m pip install -i $script:PipIndex pyinstaller")
@@ -671,4 +686,3 @@ try {
 # script exits non-zero), so report success explicitly instead of leaking
 # whatever $LASTEXITCODE happened to hold.
 exit 0
-
