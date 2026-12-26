@@ -97,7 +97,7 @@ class EditorTestCase(unittest.TestCase):
             effects=((cls.affix_a.effect_id, 20, 0x40),),
         )
         cls.record_11 = support.build_record(
-            record_type=ITEM_TYPE, level=160, rarity=5,
+            record_type=ITEM_TYPE, level=160, rarity=4,
             effects=((cls.affix_b.effect_id, 15, 0x00),),
         )
         cls.plain = support.build_plain_save(
@@ -292,8 +292,9 @@ class GraceEditTests(EditorTestCase):
         self.assertIn("0x99", availability.reason)
 
     def test_a_grace_id_outside_the_name_table_is_refused(self) -> None:
-        # 0x00fb1d occurs in the reference save but is in neither table.
-        availability = self._availability(self._save_with(0x00FB1D))
+        # 用一个仍不在任何词条/恩宠名表里的 id；0xfb1d 在 DLC2 更新后已经被
+        # 实测词条目录收录，不能再拿它当"表外"样本。
+        availability = self._availability(self._save_with(0xDEAD))
         self.assertFalse(availability.allowed)
         self.assertIn("不在恩宠名表", availability.reason)
 
@@ -694,7 +695,7 @@ class SoulCoreTests(unittest.TestCase):
     def _record(self, item_id: int, fixed_id: int, *, level: int = 170,
                 value: int = 7) -> bytes:
         return support.build_record(
-            record_type=item_id, level=level, rarity=5,
+            record_type=item_id, level=level, rarity=4,
             effects=((fixed_id, value, 0x5C000000 | 0x4C << 8),
                      (self.free[0].effect_id, 15, 0x0040)),
         )
@@ -723,8 +724,8 @@ class SoulCoreTests(unittest.TestCase):
         self.assertEqual(cores[0].slot_role(1, self.soul_db), "魂核词条")
 
     def test_an_id_outside_the_soul_table_is_reported_not_edited(self) -> None:
-        """`0xda62` in the real save: core-shaped, but not in the 魂核 sheet."""
-        save = self._save(**{"3": self._record(0xDA62, self.fixed[0].effect_id)})
+        """不在物品总目录的 id：即使带着魂核词条也只报告为疑似，不改写。"""
+        save = self._save(**{"3": self._record(0x9999, self.fixed[0].effect_id)})
         _layout, cores = self._cores(save)
         self.assertEqual(len(cores), 1)
         self.assertTrue(cores[0].unidentified)

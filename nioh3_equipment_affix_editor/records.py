@@ -453,7 +453,8 @@ def record_rarity(record: bytes) -> int:
     return rarity
 
 
-def patch_record_rarity(record: bytes, rarity: int) -> bytes:
+def patch_record_rarity(record: bytes, rarity: int, *,
+                         max_rarity: int | None = None) -> bytes:
     """Return ``record`` with its 品质字段 set to ``rarity``.
 
     Only the low nibble of ``+0x30`` changes (the high nibble is per-instance data and
@@ -467,8 +468,9 @@ def patch_record_rarity(record: bytes, rarity: int) -> bytes:
         raise RecordError("record must be exactly 0xE8 bytes")
     if not isinstance(rarity, int) or isinstance(rarity, bool):
         raise RecordError("稀有度必须是整数")
-    if not 0 <= rarity <= 0x0F:
-        raise RecordError(f"稀有度必须在 0..15 之内，实际 {rarity}")
+    cap = limits.DEFAULT_RARITY_CAP if max_rarity is None else max_rarity
+    if not 0 <= rarity <= min(0x0F, cap):
+        raise RecordError(f"稀有度必须在 0..{min(0x0F, cap)} 之内，实际 {rarity}")
     data = bytearray(record)
     data[RECORD_RARITY_OFFSET] = (data[RECORD_RARITY_OFFSET] & 0xF0) | (rarity & 0x0F)
     if rarity == 0:
@@ -523,7 +525,8 @@ def read_record_item_id(record: bytes) -> int:
     return struct.unpack_from("<H", record, RECORD_TYPE_OFFSET)[0]
 
 
-def patch_record_plus(record: bytes, value: int) -> bytes:
+def patch_record_plus(record: bytes, value: int, *,
+                      max_value: int | None = None) -> bytes:
     """Return ``record`` with ``+0x0A`` (the item's +値) set to ``value``.
 
     The mapping byte → in-game +値 is 1:1 (verified on three 龙笛), so this is a normal
@@ -536,17 +539,19 @@ def patch_record_plus(record: bytes, value: int) -> bytes:
         raise RecordError("record must be exactly 0xE8 bytes")
     if not isinstance(value, int) or isinstance(value, bool):
         raise RecordError("+值 必须是整数")
-    if not 0 <= value <= MAX_RECORD_PLUS:
+    cap = MAX_RECORD_PLUS if max_value is None else max_value
+    if not 0 <= value <= cap:
         raise RecordError(
-            f"+值必须在 0..{MAX_RECORD_PLUS} 之间（这是参考存档里实测的取值范围；"
-            "游戏自身的上限没有可核对的依据，不接受范围外的值）"
+            f"+值必须在 0..{cap} 之间（上限由存档进度与当前周目决定，"
+            "不接受范围外的值）"
         )
     patched = bytearray(record)
     struct.pack_into("<H", patched, RECORD_PLUS_OFFSET, value)
     return bytes(patched)
 
 
-def patch_record_level(record: bytes, level: int) -> bytes:
+def patch_record_level(record: bytes, level: int, *,
+                       max_level: int | None = None) -> bytes:
     """Return ``record`` with ``+0x06``/``+0x08`` set to ``level``.
 
     Refuses an out-of-range level and a record whose two level fields disagree
@@ -557,10 +562,11 @@ def patch_record_level(record: bytes, level: int) -> bytes:
         raise RecordError("record must be exactly 0xE8 bytes")
     if not isinstance(level, int) or isinstance(level, bool):
         raise RecordError("等级必须是整数")
-    if not MIN_ITEM_LEVEL <= level <= MAX_ITEM_LEVEL:
+    cap = MAX_ITEM_LEVEL if max_level is None else max_level
+    if not MIN_ITEM_LEVEL <= level <= cap:
         raise RecordError(
-            f"等级必须在 {MIN_ITEM_LEVEL}..{MAX_ITEM_LEVEL} 之间"
-            f"（游戏可序列化的上限是 {MAX_ITEM_LEVEL}）"
+            f"等级必须在 {MIN_ITEM_LEVEL}..{cap} 之间"
+            f"（当前存档的等级上限是 {cap}）"
         )
     current = read_record_level(record)
     mirror = read_record_level_mirror(record)

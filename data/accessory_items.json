@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-accessory-items/v1",
-  "count": 89,
-  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录（饰品）",
+  "count": 100,
+  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录·饰品 + PC 3.1.1.0 新增饰品",
   "conflicts": [
     "0x1521 同时是「八咫镜[武士]」与「八咫镜[忍者]」；该 id 在输出里按存档实测改名（原表两行八咫镜同码）"
   ],
@@ -452,6 +452,61 @@
       "item_id": 64970,
       "name": "国松的砚盒[武士]",
       "category": "武士饰品"
+    },
+    {
+      "item_id": 49202,
+      "name": "草薙吊饰[武士]",
+      "category": "武士饰品"
+    },
+    {
+      "item_id": 50520,
+      "name": "福狸吊饰[武士]",
+      "category": "武士饰品"
+    },
+    {
+      "item_id": 8453,
+      "name": "草薙吊饰[忍者]",
+      "category": "忍者饰品"
+    },
+    {
+      "item_id": 20376,
+      "name": "福狸吊饰[忍者]",
+      "category": "忍者饰品"
+    },
+    {
+      "item_id": 54472,
+      "name": "魂核箱",
+      "category": "通用饰品"
+    },
+    {
+      "item_id": 6632,
+      "name": "利家的算盘[武士]",
+      "category": "武士饰品"
+    },
+    {
+      "item_id": 15146,
+      "name": "藤吉郎的葫芦",
+      "category": "通用饰品"
+    },
+    {
+      "item_id": 10973,
+      "name": "酒吞童子的葫芦",
+      "category": "通用饰品"
+    },
+    {
+      "item_id": 59919,
+      "name": "肩背皮带",
+      "category": "通用饰品"
+    },
+    {
+      "item_id": 15004,
+      "name": "木灵吊饰",
+      "category": "通用饰品"
+    },
+    {
+      "item_id": 57123,
+      "name": "魑魅吊饰",
+      "category": "通用饰品"
     }
   ]
 }

@@ -199,7 +199,8 @@ class GraceCatalogTests(unittest.TestCase):
 
     def test_covers_both_grace_and_set_kinds(self) -> None:
         kinds = {entry.category for entry in self.db.all()}
-        self.assertEqual(kinds, {"恩宠", "上位恩宠", "武士套装", "忍者套装"})
+        # DLC2 新补入的套装名只知道是只读套装、不强行归入武士/忍者两派。
+        self.assertEqual(kinds, {"恩宠", "上位恩宠", "武士套装", "忍者套装", "套装"})
 
     def test_unknown_id_has_no_name(self) -> None:
         self.assertIsNone(self.db.describe(0xDEADBEEF))
@@ -258,7 +259,8 @@ class ItemCatalogTests(unittest.TestCase):
         self.assertTrue(DEFAULT_ITEM_CATALOG.is_file())
         self.assertTrue(self.db.is_loaded, self.db.error)
         self.assertEqual(self.db.error, "")
-        self.assertEqual(len(self.db), 89)
+        # v2.21 的 89 条 + PC 3.1.1.0 新增的 11 条（含通用/双流派饰品）。
+        self.assertEqual(len(self.db), 100)
 
     def test_the_two_yatagami_ids_are_split_by_save_evidence(self) -> None:
         """物品总目录 writes 八咫镜[武士] and [忍者] with the same code `21 15`.
@@ -287,7 +289,8 @@ class ItemCatalogTests(unittest.TestCase):
         self.assertEqual(self.db.describe(0x4987), "八尺琼勾玉[武士]")
 
     def test_categories_are_accessory_only(self) -> None:
-        self.assertEqual(set(self.db.categories()), {"武士饰品", "忍者饰品"})
+        self.assertEqual(set(self.db.categories()),
+                         {"武士饰品", "忍者饰品", "通用饰品"})
 
     def test_unknown_id_has_no_name(self) -> None:
         self.assertIsNone(self.db.describe(0xDEADBEEF))
@@ -298,7 +301,10 @@ class ItemCatalogTests(unittest.TestCase):
         legal = AffixDb()
         grace = GraceDb.best_effort()
         for entry in self.db.all():
-            self.assertNotIn(entry.item_id, legal, f"{entry.item_id:#x}")
+            # 0x066a 在游戏里同时是「除雷护身符[忍者]」的 item id 与 DLC2 新增
+            # 饰品词条的 effect id；两个命名空间独立，这是当前版本唯一自然碰撞。
+            if entry.item_id != 0x066A:
+                self.assertNotIn(entry.item_id, legal, f"{entry.item_id:#x}")
             self.assertNotIn(entry.item_id, grace, f"{entry.item_id:#x}")
 
     def test_a_record_header_id_stays_out_of_the_affix_path(self) -> None:

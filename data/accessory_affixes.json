@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-accessory-affixes/v1",
-  "count": 308,
-  "source": "仁王3词条装备库v2.21.xlsx / 饰品词条 + 绿色星号词条（饰品行）",
+  "count": 390,
+  "source": "仁王3词条装备库v2.21.xlsx / 饰品词条 + 绿色星号词条（饰品行）; PC 3.1.1.0 archive_03 ord 901/329 与真实 v3.1.1 存档实测（DLC2/修罗新词条与 R5 词条）",
   "conflicts": [],
   "affixes": [
     {
@@ -2844,6 +2844,744 @@
       ],
       "value_min": 470,
       "value_max": 520
+    },
+    {
+      "effect_id": 1293,
+      "value": 24,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 24,
+      "value_max": 25
+    },
+    {
+      "effect_id": 1642,
+      "value": 11,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 11,
+      "value_max": 11
+    },
+    {
+      "effect_id": 2246,
+      "value": 10,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 10,
+      "value_max": 10
+    },
+    {
+      "effect_id": 2439,
+      "value": 56,
+      "flags": 4,
+      "name": "(星)不消耗使役符以外的阴阳术",
+      "category": "其他",
+      "value_min": 56,
+      "value_max": 56
+    },
+    {
+      "effect_id": 5376,
+      "value": 500,
+      "flags": 4,
+      "name": "(星)赋予属性的持续时间延长",
+      "category": "造成异常状态",
+      "value_min": 500,
+      "value_max": 500
+    },
+    {
+      "effect_id": 5677,
+      "value": 110,
+      "flags": 4,
+      "name": "(星)阴阳术　术力",
+      "category": "其他",
+      "value_min": 110,
+      "value_max": 110
+    },
+    {
+      "effect_id": 7093,
+      "value": 18,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 18,
+      "value_max": 18
+    },
+    {
+      "effect_id": 8056,
+      "value": 17,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 17,
+      "value_max": 17
+    },
+    {
+      "effect_id": 8177,
+      "value": 105,
+      "flags": 4,
+      "name": "(星)阴阳术　术力",
+      "category": "其他",
+      "value_min": 105,
+      "value_max": 105
+    },
+    {
+      "effect_id": 8563,
+      "value": 120,
+      "flags": 4,
+      "name": "(星)敌人的持续伤害",
+      "category": "造成异常状态",
+      "value_min": 120,
+      "value_max": 120
+    },
+    {
+      "effect_id": 9529,
+      "value": 19,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 19,
+      "value_max": 19
+    },
+    {
+      "effect_id": 9769,
+      "value": 240,
+      "flags": 4,
+      "name": "(星)一难的解除时间延长",
+      "category": "其他",
+      "value_min": 240,
+      "value_max": 240
+    },
+    {
+      "effect_id": 10560,
+      "value": 18,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 18,
+      "value_max": 18
+    },
+    {
+      "effect_id": 12542,
+      "value": 2,
+      "flags": 0,
+      "name": "造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 2,
+      "value_max": 2
+    },
+    {
+      "effect_id": 14557,
+      "value": 200,
+      "flags": 4,
+      "name": "(星)一难的解除时间延长",
+      "category": "其他",
+      "value_min": 200,
+      "value_max": 200
+    },
+    {
+      "effect_id": 15862,
+      "value": 100,
+      "flags": 0,
+      "name": "忍术槽增加量",
+      "category": "忍术",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 18380,
+      "value": 53,
+      "flags": 4,
+      "name": "(星)不消耗使役符以外的阴阳术",
+      "category": "其他",
+      "value_min": 53,
+      "value_max": 53
+    },
+    {
+      "effect_id": 20768,
+      "value": 19,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 19,
+      "value_max": 19
+    },
+    {
+      "effect_id": 22604,
+      "value": 283,
+      "flags": 4,
+      "name": "(星)一难的解除时间延长",
+      "category": "其他",
+      "value_min": 283,
+      "value_max": 283
+    },
+    {
+      "effect_id": 26139,
+      "value": 120,
+      "flags": 0,
+      "name": "计量槽增加量",
+      "category": "忍术",
+      "value_min": 120,
+      "value_max": 120
+    },
+    {
+      "effect_id": 27485,
+      "value": 3,
+      "flags": 0,
+      "name": "使敌人陷入异常状态时增加灵力",
+      "category": "灵力",
+      "value_min": 3,
+      "value_max": 3
+    },
+    {
+      "effect_id": 29850,
+      "value": 100,
+      "flags": 0,
+      "name": "造成的伤害",
+      "category": "忍术",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 31067,
+      "value": 100,
+      "flags": 0,
+      "name": "造成的伤害",
+      "category": "忍术",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 31572,
+      "value": 550,
+      "flags": 4,
+      "name": "(星)赋予属性的持续时间延长",
+      "category": "造成异常状态",
+      "value_min": 550,
+      "value_max": 550
+    },
+    {
+      "effect_id": 32561,
+      "value": 11,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 11,
+      "value_max": 11
+    },
+    {
+      "effect_id": 32624,
+      "value": 5,
+      "flags": 0,
+      "name": "攻击处于异常状态的敌人增加灵力",
+      "category": "灵力",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 37607,
+      "value": 3,
+      "flags": 0,
+      "name": "造成火属性伤害时增加灵力",
+      "category": "灵力",
+      "value_min": 3,
+      "value_max": 3
+    },
+    {
+      "effect_id": 38218,
+      "value": 1,
+      "flags": 0,
+      "name": "的持有上限",
+      "category": "忍术",
+      "value_min": 1,
+      "value_max": 1
+    },
+    {
+      "effect_id": 38350,
+      "value": 11,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 11,
+      "value_max": 11
+    },
+    {
+      "effect_id": 38381,
+      "value": 200,
+      "flags": 4,
+      "name": "(星)不消耗使役符",
+      "category": "其他",
+      "value_min": 200,
+      "value_max": 200
+    },
+    {
+      "effect_id": 44841,
+      "value": 17,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 17,
+      "value_max": 17
+    },
+    {
+      "effect_id": 45385,
+      "value": 140,
+      "flags": 4,
+      "name": "(星)敌人的持续伤害",
+      "category": "造成异常状态",
+      "value_min": 140,
+      "value_max": 140
+    },
+    {
+      "effect_id": 45501,
+      "value": 100,
+      "flags": 0,
+      "name": "造成的伤害",
+      "category": "忍术",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 46553,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)不消耗使役符",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 47329,
+      "value": 25,
+      "flags": 0,
+      "name": "攻击处于异常状态的敌人增加灵力",
+      "category": "灵力",
+      "value_min": 25,
+      "value_max": 25
+    },
+    {
+      "effect_id": 53804,
+      "value": 100,
+      "flags": 4,
+      "name": "(星)阴阳术　术力",
+      "category": "其他",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 53888,
+      "value": 0,
+      "flags": 4,
+      "name": "(星)奥义两立（全）",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 54711,
+      "value": 165,
+      "flags": 4,
+      "name": "(星)敌人的持续伤害",
+      "category": "造成异常状态",
+      "value_min": 165,
+      "value_max": 165
+    },
+    {
+      "effect_id": 56682,
+      "value": 59,
+      "flags": 4,
+      "name": "(星)不消耗使役符以外的阴阳术",
+      "category": "其他",
+      "value_min": 59,
+      "value_max": 59
+    },
+    {
+      "effect_id": 58659,
+      "value": 3,
+      "flags": 0,
+      "name": "使敌人陷入异常状态时增加灵力",
+      "category": "灵力",
+      "value_min": 3,
+      "value_max": 3
+    },
+    {
+      "effect_id": 60362,
+      "value": 240,
+      "flags": 4,
+      "name": "(星)不消耗使役符",
+      "category": "其他",
+      "value_min": 240,
+      "value_max": 240
+    },
+    {
+      "effect_id": 60890,
+      "value": 600,
+      "flags": 4,
+      "name": "(星)赋予属性的持续时间延长",
+      "category": "造成异常状态",
+      "value_min": 600,
+      "value_max": 600
+    },
+    {
+      "effect_id": 61038,
+      "value": 11,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 11,
+      "value_max": 11
+    },
+    {
+      "effect_id": 63554,
+      "value": 196,
+      "flags": 4,
+      "name": "(星)阴阳术异常状态累积",
+      "category": "造成异常状态",
+      "value_min": 196,
+      "value_max": 196
+    },
+    {
+      "effect_id": 63966,
+      "value": 6,
+      "flags": 0,
+      "name": "忍术伤害吸取体力",
+      "category": "恢复体力",
+      "value_min": 6,
+      "value_max": 6
+    },
+    {
+      "effect_id": 64285,
+      "value": 14,
+      "flags": 0,
+      "name": "追击与近身刺击赋予强化状态",
+      "category": "灵力",
+      "value_min": 14,
+      "value_max": 14
+    },
+    {
+      "effect_id": 6646,
+      "value": 80,
+      "flags": 0,
+      "name": "跳跃的精力",
+      "category": "精力减少",
+      "value_min": 80,
+      "value_max": 80
+    },
+    {
+      "effect_id": 49376,
+      "value": 10,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 10,
+      "value_max": 10
+    },
+    {
+      "effect_id": 55056,
+      "value": 10,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 10,
+      "value_max": 10
+    },
+    {
+      "effect_id": 40769,
+      "value": 10,
+      "flags": 4,
+      "name": "(星)使敌人陷入异常状态时精华槽增加",
+      "category": "精华槽",
+      "value_min": 10,
+      "value_max": 10
+    },
+    {
+      "effect_id": 27763,
+      "value": 18,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 18,
+      "value_max": 18
+    },
+    {
+      "effect_id": 14439,
+      "value": 21,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 21,
+      "value_max": 21
+    },
+    {
+      "effect_id": 30005,
+      "value": 15,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 15,
+      "value_max": 15
+    },
+    {
+      "effect_id": 56163,
+      "value": 17,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 17,
+      "value_max": 17
+    },
+    {
+      "effect_id": 56976,
+      "value": 18,
+      "flags": 4,
+      "name": "(星)识破可增加灵力",
+      "category": "灵力",
+      "value_min": 18,
+      "value_max": 18
+    },
+    {
+      "effect_id": 1102,
+      "value": 15,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 15,
+      "value_max": 15
+    },
+    {
+      "effect_id": 50315,
+      "value": 17,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 17,
+      "value_max": 17
+    },
+    {
+      "effect_id": 33599,
+      "value": 18,
+      "flags": 4,
+      "name": "(星)格挡可增加灵力",
+      "category": "灵力",
+      "value_min": 18,
+      "value_max": 18
+    },
+    {
+      "effect_id": 21354,
+      "value": 130,
+      "flags": 4,
+      "name": "(星)远距离伤害",
+      "category": "远距离",
+      "value_min": 130,
+      "value_max": 130
+    },
+    {
+      "effect_id": 50119,
+      "value": 160,
+      "flags": 4,
+      "name": "(星)远距离伤害",
+      "category": "远距离",
+      "value_min": 160,
+      "value_max": 160
+    },
+    {
+      "effect_id": 6750,
+      "value": 187,
+      "flags": 4,
+      "name": "(星)远距离伤害",
+      "category": "远距离",
+      "value_min": 187,
+      "value_max": 187
+    },
+    {
+      "effect_id": 13506,
+      "value": 180,
+      "flags": 4,
+      "name": "(星)不消耗箭弹",
+      "category": "远距离",
+      "value_min": 180,
+      "value_max": 180
+    },
+    {
+      "effect_id": 14398,
+      "value": 90,
+      "flags": 4,
+      "name": "(星)精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 90,
+      "value_max": 90
+    },
+    {
+      "effect_id": 33379,
+      "value": 115,
+      "flags": 4,
+      "name": "(星)精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 115,
+      "value_max": 115
+    },
+    {
+      "effect_id": 48882,
+      "value": 139,
+      "flags": 4,
+      "name": "(星)精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 139,
+      "value_max": 139
+    },
+    {
+      "effect_id": 58792,
+      "value": 9,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 9,
+      "value_max": 9
+    },
+    {
+      "effect_id": 31205,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 16171,
+      "value": 15,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 15,
+      "value_max": 15
+    },
+    {
+      "effect_id": 47175,
+      "value": 20,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 20,
+      "value_max": 20
+    },
+    {
+      "effect_id": 19108,
+      "value": 22,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 22,
+      "value_max": 22
+    },
+    {
+      "effect_id": 29514,
+      "value": 24,
+      "flags": 4,
+      "name": "(星)属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 24,
+      "value_max": 24
+    },
+    {
+      "effect_id": 43541,
+      "value": 170,
+      "flags": 4,
+      "name": "(星)效果持续力",
+      "category": "造成异常状态",
+      "value_min": 170,
+      "value_max": 170
+    },
+    {
+      "effect_id": 35879,
+      "value": 200,
+      "flags": 4,
+      "name": "(星)效果持续力",
+      "category": "造成异常状态",
+      "value_min": 200,
+      "value_max": 200
+    },
+    {
+      "effect_id": 44979,
+      "value": 230,
+      "flags": 4,
+      "name": "(星)效果持续力",
+      "category": "造成异常状态",
+      "value_min": 230,
+      "value_max": 230
+    },
+    {
+      "effect_id": 20324,
+      "value": 100,
+      "flags": 4,
+      "name": "(星)使役强击之法",
+      "category": "造成伤害",
+      "value_min": 100,
+      "value_max": 100
+    },
+    {
+      "effect_id": 22000,
+      "value": 140,
+      "flags": 4,
+      "name": "(星)使役强击之法",
+      "category": "造成伤害",
+      "value_min": 140,
+      "value_max": 140
+    },
+    {
+      "effect_id": 41748,
+      "value": 190,
+      "flags": 4,
+      "name": "(星)使役强击之法",
+      "category": "造成伤害",
+      "value_min": 190,
+      "value_max": 190
+    },
+    {
+      "effect_id": 15596,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)阴阳术异常状态累积",
+      "category": "造成异常状态",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 61991,
+      "value": 175,
+      "flags": 4,
+      "name": "(星)阴阳术异常状态累积",
+      "category": "造成异常状态",
+      "value_min": 175,
+      "value_max": 175
+    },
+    {
+      "effect_id": 44065,
+      "value": 40,
+      "flags": 4,
+      "name": "(星)使役符精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 40,
+      "value_max": 40
+    },
+    {
+      "effect_id": 63707,
+      "value": 41,
+      "flags": 4,
+      "name": "(星)使役符精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 41,
+      "value_max": 41
+    },
+    {
+      "effect_id": 52229,
+      "value": 43,
+      "flags": 4,
+      "name": "(星)使役符精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 43,
+      "value_max": 43
     }
   ]
 }

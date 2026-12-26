@@ -31,6 +31,8 @@ from .affixdb import (  # noqa: PLC0415 - catalog helpers live here
 )
 from . import equipmentdb
 from . import limits
+from . import progression
+from .progression import progression_for_save
 from .affixmarkers import AffixMarkers
 from .checksum import patch_user_checksum, verify_user_checksum
 from .crypto import USER_SAVE_SIZE
@@ -155,10 +157,14 @@ class AccessoryView:
     catalog_hits: int | None = None
     level_mirror: int = 0
     plus_value: int = 0
+    #: 物品总目录给出的大类（有则优先于词条命中数，DLC2 后同一词条可跨类出现）。
+    classified_big: str | None = None
 
     @property
     def is_accessory(self) -> bool | None:
         """``True``/``False`` when a catalog was supplied, else ``None``."""
+        if self.classified_big is not None:
+            return self.classified_big == "饰品"
         if self.catalog_hits is None:
             return None
         return self.catalog_hits > 0
@@ -549,6 +555,8 @@ class LevelPlan:
     offset: int
     old_level: int
     new_level: int
+    #: 计划成立时的等级上限（写入器复用它，避免已校验的计划被旧上限再次拒绝）。
+    level_cap: int | None = None
 
     def describe(self) -> str:
         return (f"记录 #{self.record_index}: 等级 {self.old_level} → "
@@ -569,6 +577,7 @@ def plan_level_edit(
     layout: records.InventoryLayout | None = None,
     item_db: EquipmentItemDb | None = None,
     ranges: Mapping | None = None,
+    progression_profile: limits.Progression | None = None,
 ) -> LevelPlan:
     """Validate one 等级 change and return its plan (nothing is written here).
 
@@ -592,17 +601,20 @@ def plan_level_edit(
     """
     if not isinstance(level, int) or isinstance(level, bool):
         raise LevelEditError("等级必须是整数")
-    if not records.MIN_ITEM_LEVEL <= level <= records.MAX_ITEM_LEVEL:
-        raise LevelEditError(
-            f"等级必须在 {records.MIN_ITEM_LEVEL}..{records.MAX_ITEM_LEVEL} 之间"
-            f"（{records.MAX_ITEM_LEVEL} 是游戏可序列化的上限）"
-        )
     if not isinstance(record_index, int) or isinstance(record_index, bool):
         raise LevelEditError("记录索引必须是整数")
     if known_ids is None and layout is None:
         known_ids = accessory_catalog_ids(affix_db)
     if layout is None:
         layout = records.locate_layout(decrypted, known_ids=known_ids)
+    profile = (progression_for_save(decrypted, layout=layout)
+               if progression_profile is None else progression_profile)
+    cap = limits.level_cap(None, profile)
+    if not records.MIN_ITEM_LEVEL <= level <= cap:
+        raise LevelEditError(
+            f"等级必须在 {records.MIN_ITEM_LEVEL}..{cap} 之间"
+            f"（{limits.describe_origin(profile)}）"
+        )
     if not 0 <= record_index < layout.slot_count:
         raise LevelEditError(
             f"记录索引必须位于 0..{layout.slot_count - 1}，实际 {record_index}"
@@ -610,13 +622,13 @@ def plan_level_edit(
     record = records.read_item_record(decrypted, record_index, layout=layout)
     if record is None:
         raise LevelEditError(f"记录 #{record_index} 不存在或不是物品记录")
-    limits = class_limits_for_record(record.record_type, item_db=item_db,
-                                     ranges=ranges)
-    if limits is not None and level > limits.max_level:
+    class_limits = class_limits_for_record(record.record_type, item_db=item_db,
+                                           ranges=ranges, progression=profile)
+    if class_limits is not None and level > class_limits.max_level:
         raise LevelEditError(
-            f"等级必须在 {records.MIN_ITEM_LEVEL}..{limits.max_level} 之间："
-            f"记录 #{record_index} 属于 {limits.describe()}，"
-            f"{level} 超过该类别的实测上限 {limits.max_level}"
+            f"等级必须在 {records.MIN_ITEM_LEVEL}..{class_limits.max_level} 之间："
+            f"记录 #{record_index} 属于 {class_limits.describe()}，"
+            f"{level} 超过该类别的实测上限 {class_limits.max_level}"
         )
     current = records.read_record_level(record.record)
     mirror = records.read_record_level_mirror(record.record)
@@ -629,9 +641,9 @@ def plan_level_edit(
         raise LevelEditError(f"记录 #{record_index} 的等级已经是 {level}")
     # The patch function owns the range/mirror checks as well; call it so a
     # changed rule cannot be bypassed here.
-    records.patch_record_level(record.record, level)
+    records.patch_record_level(record.record, level, max_level=cap)
     return LevelPlan(record_index=record_index, offset=record.offset,
-                     old_level=current, new_level=level)
+                     old_level=current, new_level=level, level_cap=cap)
 
 
 def apply_level_edits(
@@ -646,7 +658,8 @@ def apply_level_edits(
         offset = plan.offset
         record = bytes(output[offset:offset + records.SCROLL_RECORD_SIZE])
         output[offset:offset + records.SCROLL_RECORD_SIZE] = (
-            records.patch_record_level(record, plan.new_level)
+            records.patch_record_level(record, plan.new_level,
+                                       max_level=plan.level_cap)
         )
     return bytes(output)
 
@@ -664,6 +677,7 @@ class PlusPlan:
     offset: int
     old_value: int
     new_value: int
+    plus_cap: int | None = None
 
     def describe(self) -> str:
         return (f"记录 #{self.record_index}: +值 {self.old_value} → "
@@ -680,6 +694,7 @@ def plan_plus_edit(
     layout: records.InventoryLayout | None = None,
     item_db: EquipmentItemDb | None = None,
     ranges: Mapping | None = None,
+    progression_profile: limits.Progression | None = None,
 ) -> PlusPlan:
     """Validate one +値 change (0..30 by the workbook, 魂核 tighter at 15).
 
@@ -697,18 +712,14 @@ def plan_plus_edit(
     """
     if not isinstance(value, int) or isinstance(value, bool):
         raise EditorError("+值 必须是整数")
-    if not 0 <= value <= records.MAX_RECORD_PLUS:
-        raise EditorError(
-            f"+值必须在 0..{records.MAX_RECORD_PLUS} 之间"
-            "（这是参考存档里实测的取值范围；游戏自身的上限没有可核对的依据，"
-            "不接受范围外的值）"
-        )
     if not isinstance(record_index, int) or isinstance(record_index, bool):
         raise EditorError("记录索引必须是整数")
     if known_ids is None and layout is None:
         known_ids = accessory_catalog_ids(affix_db)
     if layout is None:
         layout = records.locate_layout(decrypted, known_ids=known_ids)
+    profile = (progression_for_save(decrypted, layout=layout)
+               if progression_profile is None else progression_profile)
     if not 0 <= record_index < layout.slot_count:
         raise EditorError(
             f"记录索引必须位于 0..{layout.slot_count - 1}，实际 {record_index}"
@@ -716,19 +727,32 @@ def plan_plus_edit(
     record = records.read_item_record(decrypted, record_index, layout=layout)
     if record is None:
         raise EditorError(f"记录 #{record_index} 不存在或不是物品记录")
-    limits = class_limits_for_record(record.record_type, item_db=item_db,
-                                     ranges=ranges)
-    if limits is not None and value > limits.max_plus:
+    catalog = default_equipment_item_db() if item_db is None else item_db
+    item = catalog.lookup(record.record_type)
+    big = getattr(item, "big", None)
+    cap = limits.plus_cap(big, profile)
+    if cap is None:
         raise EditorError(
-            f"+值必须在 0..{limits.max_plus} 之间：记录 #{record_index} 属于 "
-            f"{limits.describe()}，{value} 超过该大类的 +値 上限 {limits.max_plus}"
+            f"记录 #{record_index} 属于大类「{big}」，没有 +值，不能写入"
+        )
+    class_limits = class_limits_for_record(record.record_type, item_db=item_db,
+                                           ranges=ranges, progression=profile)
+    if class_limits is not None and value > class_limits.max_plus:
+        raise EditorError(
+            f"+值必须在 0..{class_limits.max_plus} 之间：记录 #{record_index} 属于 "
+            f"{class_limits.describe()}，{value} 超过该大类的 +値 上限 "
+            f"{class_limits.max_plus}"
+        )
+    if not 0 <= value <= cap:
+        raise EditorError(
+            f"+值必须在 0..{cap} 之间（{limits.describe_origin(profile)}）"
         )
     current = records.read_record_plus(record.record)
     if current == value:
         raise EditorError(f"记录 #{record_index} 的 +值已经是 {value}")
-    records.patch_record_plus(record.record, value)
+    records.patch_record_plus(record.record, value, max_value=cap)
     return PlusPlan(record_index=record_index, offset=record.offset,
-                    old_value=current, new_value=value)
+                    old_value=current, new_value=value, plus_cap=cap)
 
 
 def apply_plus_edits(
@@ -743,7 +767,8 @@ def apply_plus_edits(
         offset = plan.offset
         record = bytes(output[offset:offset + records.SCROLL_RECORD_SIZE])
         output[offset:offset + records.SCROLL_RECORD_SIZE] = (
-            records.patch_record_plus(record, plan.new_value)
+            records.patch_record_plus(record, plan.new_value,
+                                      max_value=plan.plus_cap)
         )
     return bytes(output)
 
@@ -796,6 +821,7 @@ class RarityPlan:
     new_value: int
     #: 记录所属大类（来自统一物品总目录），拒绝信息与界面提示都用它。
     big: str
+    rarity_cap: int | None = None
 
     def describe(self) -> str:
         color = limits.rarity_color_name(self.new_value)
@@ -817,6 +843,7 @@ def plan_rarity_edit(
     item_db: EquipmentItemDb | None = None,
     equipment_item_db: EquipmentItemDb | None = None,
     ranges: Mapping | None = None,
+    progression_profile: limits.Progression | None = None,
 ) -> RarityPlan:
     """Validate one 稀有度 change and return its plan (nothing is written here).
 
@@ -841,6 +868,8 @@ def plan_rarity_edit(
         known_ids = accessory_catalog_ids(affix_db)
     if layout is None:
         layout = records.locate_layout(decrypted, known_ids=known_ids)
+    profile = (progression_for_save(decrypted, layout=layout)
+               if progression_profile is None else progression_profile)
     if not 0 <= record_index < layout.slot_count:
         raise EditorError(
             f"记录索引必须位于 0..{layout.slot_count - 1}，实际 {record_index}"
@@ -853,20 +882,21 @@ def plan_rarity_edit(
         catalog = equipment_item_db
     big = _record_big_class(record.record_type, item_db=catalog,
                             record_index=record_index)
-    cap = limits.rarity_cap(big)
+    cap = limits.rarity_cap(big, profile)
     if rarity > cap:
         raise EditorError(
             f"稀有度必须在 0..{cap} 之间：记录 #{record_index} 属于大类「{big}」，"
-            f"该类上限 {cap}，{rarity} 超出范围。{limits.describe_origin()}"
+            f"该类上限 {cap}，{rarity} 超出范围。{limits.describe_origin(profile)}"
         )
     current = records.record_rarity(record.record)
     if current == rarity:
         raise EditorError(f"记录 #{record_index} 的稀有度已经是 {rarity}")
     # The patch function owns the range check as well; call it so a changed rule
     # cannot be bypassed here.
-    records.patch_record_rarity(record.record, rarity)
+    records.patch_record_rarity(record.record, rarity, max_rarity=cap)
     return RarityPlan(record_index=record_index, offset=record.offset,
-                      old_value=current, new_value=rarity, big=big)
+                      old_value=current, new_value=rarity, big=big,
+                      rarity_cap=cap)
 
 
 def apply_rarity_edits(
@@ -881,7 +911,8 @@ def apply_rarity_edits(
         offset = plan.offset
         record = bytes(output[offset:offset + records.SCROLL_RECORD_SIZE])
         output[offset:offset + records.SCROLL_RECORD_SIZE] = (
-            records.patch_record_rarity(record, plan.new_value)
+            records.patch_record_rarity(record, plan.new_value,
+                                        max_rarity=plan.rarity_cap)
         )
     return bytes(output)
 
@@ -1031,8 +1062,17 @@ def list_accessories(
     :attr:`AccessoryView.kind_name` evidence-based, so callers can tell real
     accessories from the weapons/armour/绘卷 sharing the same array.
     """
-    return tuple(
-        AccessoryView(
+    item_db = default_equipment_item_db()
+    views: list[AccessoryView] = []
+    for record in records.iter_item_records(decrypted, layout=layout,
+                                           known_ids=known_ids):
+        item = item_db.lookup(record.record_type)
+        big = getattr(item, "big", None) if item is not None else None
+        kind_name = record.kind_name
+        if big is not None:
+            kind_name = ("饰品" if big == "饰品"
+                         else "绘卷" if record.is_scroll else "其他物品")
+        views.append(AccessoryView(
             slot_index=record.slot_index,
             offset=record.offset,
             record_type=record.record_type,
@@ -1041,14 +1081,13 @@ def list_accessories(
             rarity_name=record.rarity_name,
             account_id=record.account_id,
             effects=record.effects,
-            kind_name=record.kind_name,
+            kind_name=kind_name,
             catalog_hits=record.catalog_hits,
             level_mirror=records.read_record_level_mirror(record.record),
             plus_value=records.read_record_plus(record.record),
-        )
-        for record in records.iter_item_records(decrypted, layout=layout,
-                                               known_ids=known_ids)
-    )
+            classified_big=big,
+        ))
+    return tuple(views)
 
 
 def accessory_catalog_ids(affix_db: AffixDb) -> frozenset[int]:
@@ -1082,6 +1121,10 @@ def identify_soul_cores(
     cores: list[SoulCoreView] = []
     accessory_ids = None
     for view in views:
+        # DLC2 后同一词条可同时出现在装备与魂核池；有物品总目录的大类时，
+        # 非「魂核」的记录一律不靠词条命中数猜成魂核。
+        if view.classified_big is not None and view.classified_big != "魂核":
+            continue
         kind = soul_item_db.describe(view.record_type)
         hits = view.catalog_hits or 0
         if kind is None:
@@ -1592,6 +1635,7 @@ def class_limits_for_record(
     *,
     item_db: EquipmentItemDb | None = None,
     ranges: Mapping | None = None,
+    progression: limits.Progression | None = None,
 ) -> ClassLimits | None:
     """这条记录所属类别的上限；**不适用时返回 ``None``**（调用方沿用文档值）。
 
@@ -1616,6 +1660,7 @@ def class_limits_for_record(
     饰品、合成件）仍然返回 ``None``，那是"按类别设限不适用"，不是"上限是 0"；稀有度
     计划自己再查一次统一物品总目录，查不到就拒绝。
     """
+    profile = limits.LEGACY if progression is None else progression
     db = default_equipment_item_db() if item_db is None else item_db
     item = db.lookup(record_type)
     if item is None or item.big not in CLASS_CAPPED_BIGS:
@@ -1623,21 +1668,24 @@ def class_limits_for_record(
     table = default_equipment_ranges() if ranges is None else ranges
     bucket = equipmentdb.equipment_class_range(item, table)
     key = equipmentdb.equipment_class_key(item)
-    big_cap = equipmentdb.plus_cap_for_big(item.big)
-    max_plus = records.MAX_RECORD_PLUS if big_cap is None else big_cap
-    plus_by_big_table = big_cap is not None
-    rarity_cap = equipmentdb.rarity_cap_for_big(item.big)
-    max_rarity = limits.rarity_cap(item.big) if rarity_cap is None else rarity_cap
+    big_cap = limits.plus_cap(item.big, profile)
+    max_plus = limits.plus_cap(None, profile) if big_cap is None else big_cap
+    plus_by_big_table = item.big in limits.LEGACY_PLUS_CAP_BY_BIG
+    max_level_doc = limits.level_cap(item.big, profile)
+    max_rarity = limits.rarity_cap(item.big, profile)
     if bucket is None:
         # 类别不在实测范围表里：等级退回文档值；+値 / 稀有度 仍按大类固定表（与那张表无关）。
-        return ClassLimits(key=key, max_level=records.MAX_ITEM_LEVEL,
+        return ClassLimits(key=key, max_level=max_level_doc,
                            max_plus=max_plus, samples=0, measured=False,
                            level_by_class=False,
                            plus_by_big_table=plus_by_big_table,
                            max_rarity=max_rarity,
                            rarity_by_big_table=True)
-    max_level = (equipmentdb.equipment_caps(item, table)[0] if LEVEL_CAP_BY_CLASS
-                 else records.MAX_ITEM_LEVEL)
+    # 按类别实测值只适用于旧版 180 档；DLC2 解锁后统一采用 200 的存储上限，
+    # 不能被旧样本里更低的观测最大值压回去。
+    max_level = (equipmentdb.equipment_caps(item, table)[0]
+                 if LEVEL_CAP_BY_CLASS and not profile.dlc2_unlocked
+                 else max_level_doc)
     return ClassLimits(
         key=key,
         max_level=max_level,
@@ -2052,7 +2100,85 @@ def assert_single_grace(plans: tuple[EditPlan, ...], grace_db: GraceDb) -> None:
         )
 
 
-def _empty_slot_writes(views: Mapping[int, object], edits) -> list[str]:
+#: 原生「阶段槽位数」：品质 0..5 分别有 2/3/3/4/5/6 个词条位。v3.1.1 真实存档里
+#: R0 饰品满配为 2 槽、R1/R2 为 3、R3 为 4、R4 为 5、R5 为 6（R4/R5 少数历史
+#: 强化件已多占一槽，不影响它们没有可新开的空槽）。升级品质使槽位数 +1 时，
+#: 只会多开**最高位的那一个新槽**。
+STAGE_SLOT_COUNTS: tuple[int, ...] = (2, 3, 3, 4, 5, 6)
+
+
+def opened_empty_slot_index(
+    view,
+    *,
+    rarity_after: int | None = None,
+    profile: limits.Progression | None = None,
+    big: str | None = None,
+) -> int | None:
+    """这一条记录当前可以被写入的「新解锁空槽」下标；没有则返回 ``None``。
+
+    规则（用户口径，2026-12-26）：提升品质 +1 后，只有随之多开的那一个空槽可写，
+    不是把所有空槽都放开。用原生阶段槽位数表达：
+
+    * 目标品质（``rarity_after``，省略 = 记录当前品质）的阶段槽位数 ``C``；
+    * 新开的只是下标 ``C - 1`` 的最高槽；它必须为空，且它之前的 ``0..C-2``
+      全部已经占用（原生满槽记录 / 曾经升级并保持前缀完整的记录）。
+
+    因此 R4 满 5 槽的记录平时没有可写空槽；同一批把品质改成 R5 后允许写第 6 槽
+    （下标 5），第 7 槽（下标 6）仍锁死。已升级为 R5、前五槽满而第六槽尚空的存档
+    重新打开后也仍然可写第六槽。R0 满 2 槽的旧饰品平时没有空槽可写，R0→R1
+    才开放下标 2。稀疏夹具里低于最高槽的洞不算“升级新开的槽”，
+    维持原有的空槽保护。
+    """
+    effects = getattr(view, "effects", ())
+    current = getattr(view, "rarity", None)
+    if not isinstance(current, int) or isinstance(current, bool):
+        return None
+    target = current if rarity_after is None else rarity_after
+    if not isinstance(target, int) or isinstance(target, bool):
+        return None
+    if target not in (current, current + 1):
+        return None
+    if not 0 <= target < len(STAGE_SLOT_COUNTS):
+        return None
+    if big is None:
+        big = getattr(view, "big", None)
+    if target > limits.rarity_cap(big, limits.LEGACY if profile is None else profile):
+        return None
+    top = STAGE_SLOT_COUNTS[target] - 1
+    if top >= len(effects) or not effects[top].is_empty:
+        return None
+    if not all(not effects[index].is_empty for index in range(top)):
+        return None
+    return top
+
+
+def _rarity_after_for(rarity_after, record_index: int) -> int | None:
+    if rarity_after is None:
+        return None
+    if isinstance(rarity_after, Mapping):
+        return rarity_after.get(record_index)
+    if isinstance(rarity_after, int) and not isinstance(rarity_after, bool):
+        return rarity_after
+    return None
+
+
+def _opened_empty_slots(views: Mapping[int, object], rarity_after, *,
+                        profile: limits.Progression, big_for_view) -> frozenset[tuple[int, int]]:
+    if rarity_after is not None and not isinstance(rarity_after, Mapping) and not (
+            isinstance(rarity_after, int) and not isinstance(rarity_after, bool)):
+        raise EditorError("计划提升的品质必须是整数（或 记录索引→品质 的映射）")
+    allowed: set[tuple[int, int]] = set()
+    for index, view in views.items():
+        target = _rarity_after_for(rarity_after, index)
+        slot = opened_empty_slot_index(view, rarity_after=target,
+                                       profile=profile, big=big_for_view(view))
+        if slot is not None:
+            allowed.add((index, slot))
+    return frozenset(allowed)
+
+
+def _empty_slot_writes(views: Mapping[int, object], edits, *,
+                       allowed_empty: frozenset[tuple[int, int]] = frozenset()) -> list[str]:
     """列出"往空槽里写词条"的编辑（当前周目不允许，见 ``limits.EMPTY_SLOT_EDITABLE``）。
 
     判定：目标槽**现在**是空的，而这次编辑要写入一个非空词条。清空一个已有词条的槽
@@ -2071,6 +2197,8 @@ def _empty_slot_writes(views: Mapping[int, object], edits) -> list[str]:
         effects = getattr(view, "effects", ())
         if view is None or not 0 <= slot_index < len(effects):
             continue
+        if (record_index, slot_index) in allowed_empty:
+            continue  # 提升品质 +1 后新开的最高空槽：可写（其他闸门仍照常检查）
         if not effects[slot_index].is_empty:
             continue  # 非空槽照旧可改（含清空）
         effect_id = edit.get("effect_id")
@@ -2088,9 +2216,10 @@ def _assert_no_empty_slot_writes(refusals: list[str]) -> None:
     if not refusals or limits.EMPTY_SLOT_EDITABLE:
         return
     raise EditorError(
-        "空槽位在当前周目（三周目）不可修改，不能往空槽里写入词条或数值："
+        "空槽位不可修改：只有把该记录品质提升 +1 后新开的那一个最高空槽可写，"
+        "其余空槽（以及尚未提升品质时的空槽）仍拒绝写入词条或数值："
         + "、".join(refusals)
-        + "。清空一个已有词条的槽仍然允许；四周目 / DLC2 开放后这项限制可能解除。"
+        + "。清空一个已有词条的槽仍然允许。"
     )
 
 
@@ -2102,6 +2231,7 @@ def plan_edits(
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
     grace_db: GraceDb | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> tuple[EditPlan, ...]:
     """Validate edits against the live save and return per-record plans.
 
@@ -2193,7 +2323,11 @@ def plan_edits(
     assert_single_affix_per_category(tuple(plans), affix_db)
     if grace_db is not None:
         assert_single_grace(tuple(plans), grace_db)
-    _assert_no_empty_slot_writes(_empty_slot_writes(known, normalized))
+    profile = progression_for_save(decrypted, layout=layout)
+    allowed_empty = _opened_empty_slots(known, rarity_after, profile=profile,
+                                        big_for_view=lambda _view: "饰品")
+    _assert_no_empty_slot_writes(_empty_slot_writes(
+        known, normalized, allowed_empty=allowed_empty))
     return tuple(plans)
 
 
@@ -2205,6 +2339,7 @@ def plan_soul_edits(
     soul_item_db: ItemDb,
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> tuple[EditPlan, ...]:
     """Validate 魂核 affix edits (the 魂核 pool, not the 饰品 one).
 
@@ -2275,7 +2410,11 @@ def plan_soul_edits(
             )
         )
     assert_single_affix_per_category(tuple(plans), soul_db)
-    _assert_no_empty_slot_writes(_empty_slot_writes(cores, normalized))
+    profile = progression_for_save(decrypted, layout=layout)
+    allowed_empty = _opened_empty_slots(cores, rarity_after, profile=profile,
+                                        big_for_view=lambda _view: "魂核")
+    _assert_no_empty_slot_writes(_empty_slot_writes(
+        cores, normalized, allowed_empty=allowed_empty))
     return tuple(plans)
 
 
@@ -2287,11 +2426,12 @@ def apply_soul_edits(
     soul_item_db: ItemDb,
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> bytes:
     """Return new save bytes with validated 魂核 effect edits applied."""
     plans = plan_soul_edits(decrypted, edits, soul_db=soul_db,
                             soul_item_db=soul_item_db, known_ids=known_ids,
-                            layout=layout)
+                            layout=layout, rarity_after=rarity_after)
     output = bytearray(decrypted)
     for plan in plans:
         offset = plan.offset
@@ -2320,6 +2460,7 @@ def apply_edits(
     affix_db: AffixDb,
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> bytes:
     """Return new save bytes with validated effect edits applied.
 
@@ -2328,7 +2469,7 @@ def apply_edits(
     """
     plans = plan_edits(decrypted, edits, affix_db=affix_db, known_ids=known_ids,
                        grace_db=grace_db,
-                       layout=layout)
+                       layout=layout, rarity_after=rarity_after)
     output = bytearray(decrypted)
     for plan in plans:
         offset = plan.offset
@@ -2362,6 +2503,7 @@ def plan_equipment_edits(
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
     grace_db: GraceDb | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> tuple[EditPlan, ...]:
     """校验武器/防具的词条改动，返回按记录分组的计划（这里不写任何字节）。
 
@@ -2480,7 +2622,12 @@ def plan_equipment_edits(
     if grace_db is not None:
         # 一件武器/防具只能有一个恩宠/套装：这条与饰品同口径，不因为是恩宠就放松。
         assert_single_grace(tuple(plans), grace_db)
-    _assert_no_empty_slot_writes(_empty_slot_writes(known, edits))
+    profile = progression_for_save(decrypted, layout=layout)
+    allowed_empty = _opened_empty_slots(
+        known, rarity_after, profile=profile,
+        big_for_view=lambda view: view.big)
+    _assert_no_empty_slot_writes(_empty_slot_writes(
+        known, edits, allowed_empty=allowed_empty))
     return tuple(plans)
 
 
@@ -2493,10 +2640,12 @@ def apply_equipment_edits(
     known_ids: frozenset[int] | None = None,
     layout: records.InventoryLayout | None = None,
     grace_db: GraceDb | None = None,
+    rarity_after: int | Mapping[int, int] | None = None,
 ) -> bytes:
     """按 :func:`plan_equipment_edits` 的计划写入武器/防具词条，返回新的存档字节。"""
     plans = plan_equipment_edits(decrypted, edits, item_db=item_db, pools=pools,
-                                 known_ids=known_ids, layout=layout, grace_db=grace_db)
+                                 known_ids=known_ids, layout=layout, grace_db=grace_db,
+                                 rarity_after=rarity_after)
     output = bytearray(decrypted)
     for plan in plans:
         offset = plan.offset
@@ -3137,6 +3286,8 @@ def plan_creation(
         known_ids = frozenset(entry.effect_id for entry in affix_db.all())
     if layout is None:
         layout = records.locate_layout(decrypted, known_ids=known_ids)
+    profile = progression_for_save(decrypted, layout=layout)
+    level_limit = limits.level_cap(None, profile)
     if item_db.describe(record_type) is None:
         raise CreationError(
             f"{record_type:#06x} 不在{'魂核' if soul else '饰品'}种类表内，"
@@ -3144,10 +3295,10 @@ def plan_creation(
         )
     if not isinstance(level, int) or isinstance(level, bool):
         raise CreationError("等级必须是整数")
-    if not records.MIN_ITEM_LEVEL <= level <= records.MAX_ITEM_LEVEL:
+    if not records.MIN_ITEM_LEVEL <= level <= level_limit:
         raise CreationError(
-            f"等级必须在 {records.MIN_ITEM_LEVEL}..{records.MAX_ITEM_LEVEL} 之内，"
-            f"{level} 超出范围"
+            f"等级必须在 {records.MIN_ITEM_LEVEL}..{level_limit} 之内，"
+            f"{level} 超出范围（{limits.describe_origin(profile)}）"
         )
 
     # Donor: a real record of this exact kind (see _donor_for_kind).
@@ -3184,7 +3335,8 @@ def plan_creation(
     # Header: kind (both mirrored copies) and level (both mirrored copies).
     records.patch_record_item_id(bytes(record), record_type)
     record = bytearray(records.patch_record_item_id(bytes(record), record_type))
-    record = bytearray(records.patch_record_level(bytes(record), level))
+    record = bytearray(records.patch_record_level(bytes(record), level,
+                                                   max_level=level_limit))
 
     fixed_slots = donor.fixed_slots(affix_db)
     by_slot = {}
@@ -3449,16 +3601,18 @@ def plan_create_equipment(
             f"{item.label} 的大类是「{item.big}」，不是武器 / 防具："
             "这个入口只做武器与防具（饰品 / 魂核请用各自的入口）"
         )
+    profile = progression_for_save(decrypted, layout=layout)
     if not isinstance(level, int) or isinstance(level, bool):
         raise EquipmentCreationError("等级必须是整数")
-    if not limits.MIN_LEVEL <= level <= limits.level_cap(item.big):
+    level_limit = limits.level_cap(item.big, profile)
+    if not limits.MIN_LEVEL <= level <= level_limit:
         raise EquipmentCreationError(
-            f"等级必须在 {limits.MIN_LEVEL}..{limits.level_cap(item.big)} 之内，"
-            f"{level} 超出范围"
+            f"等级必须在 {limits.MIN_LEVEL}..{level_limit} 之内，"
+            f"{level} 超出范围（{limits.describe_origin(profile)}）"
         )
     if not isinstance(plus, int) or isinstance(plus, bool):
         raise EquipmentCreationError("+値 必须是整数")
-    plus_cap = limits.plus_cap(item.big)
+    plus_cap = limits.plus_cap(item.big, profile)
     if plus_cap is None:
         raise EquipmentCreationError(
             f"大类「{item.big}」没有 +値（上限表 limits.PLUS_CAP_BY_BIG 里是 None），"
@@ -3474,11 +3628,11 @@ def plan_create_equipment(
             raise EquipmentCreationError("稀有度必须是整数")
         # 上限按大类取（唯一来源 limits）：武器/防具/饰品/绘卷 4、魂核 3。
         # 新建入口只做武器 / 防具，所以这里实际上总是 4；仍然查表，避免留一份数值。
-        rarity_cap = limits.rarity_cap(item.big)
+        rarity_cap = limits.rarity_cap(item.big, profile)
         if not 0 <= rarity <= rarity_cap:
             raise EquipmentCreationError(
                 f"稀有度必须在 0..{rarity_cap} 之内（按大类「{item.big}」的上限），"
-                f"{rarity} 超出范围。{limits.describe_origin()}"
+                f"{rarity} 超出范围。{limits.describe_origin(profile)}"
             )
     if count is not None:
         if not isinstance(count, int) or isinstance(count, bool):
@@ -3506,11 +3660,11 @@ def plan_create_equipment(
     donor_record = bytes(decrypted[donor.offset:
                                    donor.offset + records.SCROLL_RECORD_SIZE])
     record = records.patch_record_item_id(donor_record, item.item_id)
-    record = records.patch_record_level(record, level)
-    record = records.patch_record_plus(record, plus)
+    record = records.patch_record_level(record, level, max_level=level_limit)
+    record = records.patch_record_plus(record, plus, max_value=plus_cap)
     if rarity is not None:
         # 写稀有度与改稀有度走**同一个**记录层写入器（含写 0 时清 +0x31 的规则）。
-        record = records.patch_record_rarity(record, rarity)
+        record = records.patch_record_rarity(record, rarity, max_rarity=rarity_cap)
     if count is not None:
         record = _patch_count(record, count)
 

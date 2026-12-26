@@ -1,0 +1,1151 @@
+{
+  "schema": "nioh3-scroll-affixes/v1",
+  "count": 127,
+  "source": "PC 3.1.1.0 archive_03 ord 901/329 + archive_17：原生绘卷权重列 59..62 的全部词条 + 真实 v3.1.1 存档绘卷里实际存在的非恩宠/套装词条与实见数值",
+  "conflicts": [],
+  "affixes": [
+    {
+      "effect_id": 1,
+      "value": 0,
+      "flags": 4,
+      "name": "(星)未完成的杰作",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 68,
+      "value": 19,
+      "flags": 0,
+      "name": "坚忍度",
+      "category": "承受伤害",
+      "value_min": 19,
+      "value_max": 19
+    },
+    {
+      "effect_id": 1096,
+      "value": 154,
+      "flags": 4,
+      "name": "(星)武技精力消耗降低",
+      "category": "精力减少",
+      "value_min": 154,
+      "value_max": 154
+    },
+    {
+      "effect_id": 3009,
+      "value": 138,
+      "flags": 4,
+      "name": "(星)近距离攻击的精力消耗降低",
+      "category": "精力减少",
+      "value_min": 130,
+      "value_max": 138
+    },
+    {
+      "effect_id": 3476,
+      "value": 171,
+      "flags": 4,
+      "name": "(星)近距离攻击伤害（绝境）",
+      "category": "造成伤害",
+      "value_min": 171,
+      "value_max": 171
+    },
+    {
+      "effect_id": 4949,
+      "value": 53,
+      "flags": 0,
+      "name": "灵力增加量",
+      "category": "灵力",
+      "value_min": 52,
+      "value_max": 58
+    },
+    {
+      "effect_id": 6410,
+      "value": 94,
+      "flags": 0,
+      "name": "阴阳术伤害",
+      "category": "造成伤害",
+      "value_min": 84,
+      "value_max": 94
+    },
+    {
+      "effect_id": 6578,
+      "value": 145,
+      "flags": 0,
+      "name": "强攻击伤害",
+      "category": "造成伤害",
+      "value_min": 140,
+      "value_max": 145
+    },
+    {
+      "effect_id": 6683,
+      "value": 152,
+      "flags": 4,
+      "name": "(星)防御精力消耗降低",
+      "category": "精力减少",
+      "value_min": 152,
+      "value_max": 152
+    },
+    {
+      "effect_id": 6759,
+      "value": 80,
+      "flags": 0,
+      "name": "速攻击伤害",
+      "category": "造成伤害",
+      "value_min": 80,
+      "value_max": 80
+    },
+    {
+      "effect_id": 7372,
+      "value": 112,
+      "flags": 4,
+      "name": "(星)近距离攻击伤害",
+      "category": "造成伤害",
+      "value_min": 101,
+      "value_max": 112
+    },
+    {
+      "effect_id": 8035,
+      "value": 76,
+      "flags": 0,
+      "name": "防御精力消耗降低",
+      "category": "精力减少",
+      "value_min": 76,
+      "value_max": 76
+    },
+    {
+      "effect_id": 8041,
+      "value": 141,
+      "flags": 0,
+      "name": "获得精华",
+      "category": "掉落",
+      "value_min": 141,
+      "value_max": 145
+    },
+    {
+      "effect_id": 8143,
+      "value": 0,
+      "flags": 0,
+      "name": "通往无色界的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 8370,
+      "value": 88,
+      "flags": 0,
+      "name": "远距离伤害",
+      "category": "远距离",
+      "value_min": 88,
+      "value_max": 88
+    },
+    {
+      "effect_id": 9192,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)刚之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 10436,
+      "value": 5,
+      "flags": 0,
+      "name": "绝妙追杀",
+      "category": "其他",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 10449,
+      "value": 58,
+      "flags": 0,
+      "name": "九十九化身持续时间延长",
+      "category": "精华槽",
+      "value_min": 58,
+      "value_max": 58
+    },
+    {
+      "effect_id": 10966,
+      "value": 25,
+      "flags": 0,
+      "name": "神宝掉落率",
+      "category": "掉落",
+      "value_min": 25,
+      "value_max": 25
+    },
+    {
+      "effect_id": 11014,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)咒之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 11374,
+      "value": 0,
+      "flags": 0,
+      "name": "合轴可继承稀有度",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 11442,
+      "value": 50,
+      "flags": 0,
+      "name": "速攻击精力消耗降低",
+      "category": "精力减少",
+      "value_min": 50,
+      "value_max": 50
+    },
+    {
+      "effect_id": 11907,
+      "value": 300,
+      "flags": 0,
+      "name": "承受的伤害减半（无伤状态）",
+      "category": "承受伤害",
+      "value_min": 300,
+      "value_max": 300
+    },
+    {
+      "effect_id": 12028,
+      "value": 77,
+      "flags": 0,
+      "name": "远距离伤害",
+      "category": "远距离",
+      "value_min": 70,
+      "value_max": 77
+    },
+    {
+      "effect_id": 12439,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)技之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 12901,
+      "value": 140,
+      "flags": 0,
+      "name": "近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 134,
+      "value_max": 140
+    },
+    {
+      "effect_id": 13555,
+      "value": 14,
+      "flags": 0,
+      "name": "防御时的属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 13,
+      "value_max": 14
+    },
+    {
+      "effect_id": 14990,
+      "value": 72,
+      "flags": 0,
+      "name": "武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 56,
+      "value_max": 76
+    },
+    {
+      "effect_id": 15994,
+      "value": 76,
+      "flags": 0,
+      "name": "精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 74,
+      "value_max": 76
+    },
+    {
+      "effect_id": 16193,
+      "value": 11,
+      "flags": 0,
+      "name": "属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 11,
+      "value_max": 11
+    },
+    {
+      "effect_id": 16437,
+      "value": 86,
+      "flags": 0,
+      "name": "强攻击伤害",
+      "category": "造成伤害",
+      "value_min": 86,
+      "value_max": 86
+    },
+    {
+      "effect_id": 17991,
+      "value": 12,
+      "flags": 0,
+      "name": "伤害反映（忍术威力）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 16
+    },
+    {
+      "effect_id": 18364,
+      "value": 0,
+      "flags": 0,
+      "name": "合轴可继承稀有度",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 18386,
+      "value": 31,
+      "flags": 0,
+      "name": "幸运",
+      "category": "掉落",
+      "value_min": 29,
+      "value_max": 38
+    },
+    {
+      "effect_id": 18844,
+      "value": 162,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 162,
+      "value_max": 162
+    },
+    {
+      "effect_id": 19179,
+      "value": 60,
+      "flags": 0,
+      "name": "装备品掉落率",
+      "category": "掉落",
+      "value_min": 60,
+      "value_max": 60
+    },
+    {
+      "effect_id": 19274,
+      "value": 99,
+      "flags": 0,
+      "name": "精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 97,
+      "value_max": 99
+    },
+    {
+      "effect_id": 19630,
+      "value": 48,
+      "flags": 0,
+      "name": "武技精力消耗降低",
+      "category": "精力减少",
+      "value_min": 48,
+      "value_max": 53
+    },
+    {
+      "effect_id": 19976,
+      "value": 16,
+      "flags": 0,
+      "name": "伤害反映（忍术威力）",
+      "category": "造成伤害",
+      "value_min": 16,
+      "value_max": 16
+    },
+    {
+      "effect_id": 22587,
+      "value": 220,
+      "flags": 0,
+      "name": "负面效果持续时间缩短",
+      "category": "其他",
+      "value_min": 220,
+      "value_max": 240
+    },
+    {
+      "effect_id": 23168,
+      "value": 0,
+      "flags": 0,
+      "name": "通往地狱道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 23724,
+      "value": 62,
+      "flags": 0,
+      "name": "闪避动作精力消耗降低",
+      "category": "移动、闪避",
+      "value_min": 55,
+      "value_max": 64
+    },
+    {
+      "effect_id": 24213,
+      "value": 180,
+      "flags": 4,
+      "name": "(星)效果持续力",
+      "category": "造成异常状态",
+      "value_min": 180,
+      "value_max": 180
+    },
+    {
+      "effect_id": 24591,
+      "value": 7,
+      "flags": 0,
+      "name": "伤害反映（阴阳术术力）",
+      "category": "造成伤害",
+      "value_min": 6,
+      "value_max": 7
+    },
+    {
+      "effect_id": 24781,
+      "value": 114,
+      "flags": 4,
+      "name": "(星)武技伤害",
+      "category": "造成伤害",
+      "value_min": 114,
+      "value_max": 114
+    },
+    {
+      "effect_id": 25938,
+      "value": 72,
+      "flags": 0,
+      "name": "强攻击精力消耗降低",
+      "category": "精力减少",
+      "value_min": 72,
+      "value_max": 72
+    },
+    {
+      "effect_id": 26125,
+      "value": 0,
+      "flags": 0,
+      "name": "敌人精力耗尽时赋予强化状态",
+      "category": "造成伤害",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 26518,
+      "value": 14,
+      "flags": 0,
+      "name": "对妖战术",
+      "category": "造成伤害",
+      "value_min": 14,
+      "value_max": 14
+    },
+    {
+      "effect_id": 27627,
+      "value": 62,
+      "flags": 0,
+      "name": "近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 54,
+      "value_max": 66
+    },
+    {
+      "effect_id": 27875,
+      "value": 12,
+      "flags": 0,
+      "name": "不消耗使役符",
+      "category": "其他",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 28203,
+      "value": 200,
+      "flags": 0,
+      "name": "不消耗药物",
+      "category": "其他",
+      "value_min": 200,
+      "value_max": 200
+    },
+    {
+      "effect_id": 29849,
+      "value": 7,
+      "flags": 0,
+      "name": "对人战术",
+      "category": "造成伤害",
+      "value_min": 6,
+      "value_max": 7
+    },
+    {
+      "effect_id": 30543,
+      "value": 125,
+      "flags": 0,
+      "name": "一难的解除时间延长",
+      "category": "其他",
+      "value_min": 125,
+      "value_max": 133
+    },
+    {
+      "effect_id": 31847,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)异常状态累积",
+      "category": "造成异常状态",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 33156,
+      "value": 67,
+      "flags": 0,
+      "name": "装备品掉落率",
+      "category": "掉落",
+      "value_min": 57,
+      "value_max": 67
+    },
+    {
+      "effect_id": 33428,
+      "value": 98,
+      "flags": 0,
+      "name": "近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 97,
+      "value_max": 98
+    },
+    {
+      "effect_id": 33496,
+      "value": 180,
+      "flags": 0,
+      "name": "毒抗性",
+      "category": "承受异常状态",
+      "value_min": 180,
+      "value_max": 180
+    },
+    {
+      "effect_id": 35626,
+      "value": 300,
+      "flags": 4,
+      "name": "(星)获得金钱",
+      "category": "掉落",
+      "value_min": 300,
+      "value_max": 300
+    },
+    {
+      "effect_id": 35644,
+      "value": 7,
+      "flags": 0,
+      "name": "伤害反映（阴阳术术力）",
+      "category": "造成伤害",
+      "value_min": 7,
+      "value_max": 7
+    },
+    {
+      "effect_id": 35802,
+      "value": 0,
+      "flags": 0,
+      "name": "通往天道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 36126,
+      "value": 60,
+      "flags": 0,
+      "name": "承受的伤害降低（攻击动作期间）",
+      "category": "承受伤害",
+      "value_min": 60,
+      "value_max": 60
+    },
+    {
+      "effect_id": 36205,
+      "value": 14,
+      "flags": 0,
+      "name": "属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 14,
+      "value_max": 14
+    },
+    {
+      "effect_id": 37600,
+      "value": 94,
+      "flags": 0,
+      "name": "获得精华",
+      "category": "掉落",
+      "value_min": 85,
+      "value_max": 94
+    },
+    {
+      "effect_id": 38265,
+      "value": 140,
+      "flags": 0,
+      "name": "精华槽增加量",
+      "category": "精华槽",
+      "value_min": 140,
+      "value_max": 146
+    },
+    {
+      "effect_id": 38873,
+      "value": 68,
+      "flags": 0,
+      "name": "九十九化身持续时间延长",
+      "category": "精华槽",
+      "value_min": 67,
+      "value_max": 69
+    },
+    {
+      "effect_id": 39485,
+      "value": 53,
+      "flags": 0,
+      "name": "强攻击精力消耗降低",
+      "category": "精力减少",
+      "value_min": 52,
+      "value_max": 54
+    },
+    {
+      "effect_id": 40610,
+      "value": 98,
+      "flags": 0,
+      "name": "道具掉落率",
+      "category": "掉落",
+      "value_min": 98,
+      "value_max": 98
+    },
+    {
+      "effect_id": 41009,
+      "value": 50,
+      "flags": 0,
+      "name": "武技精力消耗降低",
+      "category": "精力减少",
+      "value_min": 50,
+      "value_max": 50
+    },
+    {
+      "effect_id": 41041,
+      "value": 6,
+      "flags": 0,
+      "name": "对妖战术",
+      "category": "造成伤害",
+      "value_min": 6,
+      "value_max": 9
+    },
+    {
+      "effect_id": 41127,
+      "value": 345,
+      "flags": 0,
+      "name": "近距离攻击打倒敌人时恢复体力",
+      "category": "恢复体力",
+      "value_min": 290,
+      "value_max": 345
+    },
+    {
+      "effect_id": 41286,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)心之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 41299,
+      "value": 0,
+      "flags": 0,
+      "name": "通往畜生道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 41316,
+      "value": 125,
+      "flags": 4,
+      "name": "(星)九十九化身持续时间延长",
+      "category": "精华槽",
+      "value_min": 125,
+      "value_max": 125
+    },
+    {
+      "effect_id": 42813,
+      "value": 310,
+      "flags": 0,
+      "name": "体力",
+      "category": "恢复体力",
+      "value_min": 293,
+      "value_max": 338
+    },
+    {
+      "effect_id": 44092,
+      "value": 49,
+      "flags": 0,
+      "name": "幸运",
+      "category": "掉落",
+      "value_min": 49,
+      "value_max": 49
+    },
+    {
+      "effect_id": 44634,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)技之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 45788,
+      "value": 57,
+      "flags": 4,
+      "name": "(星)赋予毒效果",
+      "category": "造成异常状态",
+      "value_min": 57,
+      "value_max": 57
+    },
+    {
+      "effect_id": 45955,
+      "value": 54,
+      "flags": 0,
+      "name": "速攻击精力消耗降低",
+      "category": "精力减少",
+      "value_min": 54,
+      "value_max": 56
+    },
+    {
+      "effect_id": 45971,
+      "value": 65,
+      "flags": 0,
+      "name": "道具掉落率",
+      "category": "掉落",
+      "value_min": 61,
+      "value_max": 65
+    },
+    {
+      "effect_id": 46264,
+      "value": 45,
+      "flags": 4,
+      "name": "(星)赋予水属性",
+      "category": "造成异常状态",
+      "value_min": 45,
+      "value_max": 45
+    },
+    {
+      "effect_id": 46611,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)心之深奥",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 150
+    },
+    {
+      "effect_id": 46920,
+      "value": 97,
+      "flags": 0,
+      "name": "不消耗使役符",
+      "category": "其他",
+      "value_min": 95,
+      "value_max": 97
+    },
+    {
+      "effect_id": 47147,
+      "value": 0,
+      "flags": 0,
+      "name": "敌人精力耗尽时赋予强化状态",
+      "category": "造成伤害",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 47507,
+      "value": 130,
+      "flags": 4,
+      "name": "(星)九十九化身槽减少（攻击动作中）",
+      "category": "承受伤害",
+      "value_min": 130,
+      "value_max": 130
+    },
+    {
+      "effect_id": 47583,
+      "value": 98,
+      "flags": 0,
+      "name": "闪避动作精力消耗降低",
+      "category": "移动、闪避",
+      "value_min": 98,
+      "value_max": 99
+    },
+    {
+      "effect_id": 47644,
+      "value": 0,
+      "flags": 0,
+      "name": "通往人道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 48209,
+      "value": 90,
+      "flags": 0,
+      "name": "精华槽增加量",
+      "category": "精华槽",
+      "value_min": 89,
+      "value_max": 97
+    },
+    {
+      "effect_id": 48494,
+      "value": 125,
+      "flags": 0,
+      "name": "武技伤害",
+      "category": "造成伤害",
+      "value_min": 125,
+      "value_max": 125
+    },
+    {
+      "effect_id": 49694,
+      "value": 0,
+      "flags": 0,
+      "name": "通往欲界的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 50993,
+      "value": 50,
+      "flags": 0,
+      "name": "近距离攻击伤害",
+      "category": "造成伤害",
+      "value_min": 50,
+      "value_max": 50
+    },
+    {
+      "effect_id": 51463,
+      "value": 40,
+      "flags": 0,
+      "name": "近距离攻击的精力消耗降低",
+      "category": "精力减少",
+      "value_min": 40,
+      "value_max": 40
+    },
+    {
+      "effect_id": 52005,
+      "value": 0,
+      "flags": 4,
+      "name": "(星)精髓并存（共通）",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 52078,
+      "value": 0,
+      "flags": 0,
+      "name": "通往色界的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 52436,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)咒之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 52612,
+      "value": 187,
+      "flags": 0,
+      "name": "一难的解除时间延长",
+      "category": "其他",
+      "value_min": 187,
+      "value_max": 192
+    },
+    {
+      "effect_id": 52762,
+      "value": 55,
+      "flags": 0,
+      "name": "武技伤害",
+      "category": "造成伤害",
+      "value_min": 54,
+      "value_max": 55
+    },
+    {
+      "effect_id": 53035,
+      "value": 0,
+      "flags": 0,
+      "name": "通往修罗道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 53310,
+      "value": 57,
+      "flags": 4,
+      "name": "(星)赋予麻痹效果",
+      "category": "造成异常状态",
+      "value_min": 57,
+      "value_max": 57
+    },
+    {
+      "effect_id": 54237,
+      "value": 124,
+      "flags": 4,
+      "name": "(星)武技伤害",
+      "category": "造成伤害",
+      "value_min": 124,
+      "value_max": 124
+    },
+    {
+      "effect_id": 54282,
+      "value": 46,
+      "flags": 0,
+      "name": "近距离攻击的精力消耗降低",
+      "category": "精力减少",
+      "value_min": 40,
+      "value_max": 48
+    },
+    {
+      "effect_id": 54289,
+      "value": 59,
+      "flags": 0,
+      "name": "冲刺精力消耗降低",
+      "category": "移动、闪避",
+      "value_min": 58,
+      "value_max": 66
+    },
+    {
+      "effect_id": 54421,
+      "value": 64,
+      "flags": 0,
+      "name": "属性攻击伤害",
+      "category": "造成伤害",
+      "value_min": 58,
+      "value_max": 67
+    },
+    {
+      "effect_id": 54656,
+      "value": 9,
+      "flags": 0,
+      "name": "对人战术",
+      "category": "造成伤害",
+      "value_min": 9,
+      "value_max": 9
+    },
+    {
+      "effect_id": 54660,
+      "value": 50,
+      "flags": 0,
+      "name": "灵力增加量",
+      "category": "灵力",
+      "value_min": 50,
+      "value_max": 50
+    },
+    {
+      "effect_id": 55135,
+      "value": 231,
+      "flags": 0,
+      "name": "近距离攻击打倒敌人时恢复体力",
+      "category": "恢复体力",
+      "value_min": 229,
+      "value_max": 231
+    },
+    {
+      "effect_id": 55311,
+      "value": 96,
+      "flags": 0,
+      "name": "属性攻击伤害",
+      "category": "造成伤害",
+      "value_min": 96,
+      "value_max": 96
+    },
+    {
+      "effect_id": 55803,
+      "value": 80,
+      "flags": 0,
+      "name": "不消耗使役符以外的阴阳术",
+      "category": "其他",
+      "value_min": 80,
+      "value_max": 80
+    },
+    {
+      "effect_id": 56002,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)体之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 56096,
+      "value": 47,
+      "flags": 0,
+      "name": "近距离攻击伤害",
+      "category": "造成伤害",
+      "value_min": 47,
+      "value_max": 54
+    },
+    {
+      "effect_id": 56110,
+      "value": 250,
+      "flags": 0,
+      "name": "箭弹的精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 250,
+      "value_max": 250
+    },
+    {
+      "effect_id": 56235,
+      "value": 5,
+      "flags": 0,
+      "name": "绝妙追杀",
+      "category": "其他",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 57262,
+      "value": 140,
+      "flags": 4,
+      "name": "(星)远距离伤害",
+      "category": "远距离",
+      "value_min": 140,
+      "value_max": 140
+    },
+    {
+      "effect_id": 57328,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)武之深奥",
+      "category": "其他",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 58081,
+      "value": 0,
+      "flags": 0,
+      "name": "通往饿鬼道的指引",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 58904,
+      "value": 495,
+      "flags": 0,
+      "name": "体力",
+      "category": "恢复体力",
+      "value_min": 495,
+      "value_max": 495
+    },
+    {
+      "effect_id": 59542,
+      "value": 19,
+      "flags": 0,
+      "name": "防御时的属性攻击伤害降低",
+      "category": "承受异常状态",
+      "value_min": 19,
+      "value_max": 19
+    },
+    {
+      "effect_id": 59987,
+      "value": 13,
+      "flags": 0,
+      "name": "坚忍度",
+      "category": "承受伤害",
+      "value_min": 11,
+      "value_max": 14
+    },
+    {
+      "effect_id": 60632,
+      "value": 143,
+      "flags": 0,
+      "name": "阴阳术伤害",
+      "category": "造成伤害",
+      "value_min": 142,
+      "value_max": 143
+    },
+    {
+      "effect_id": 60725,
+      "value": 106,
+      "flags": 0,
+      "name": "武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 101,
+      "value_max": 106
+    },
+    {
+      "effect_id": 61335,
+      "value": 81,
+      "flags": 0,
+      "name": "速攻击伤害",
+      "category": "造成伤害",
+      "value_min": 81,
+      "value_max": 81
+    },
+    {
+      "effect_id": 61828,
+      "value": 292,
+      "flags": 0,
+      "name": "负面效果持续时间缩短",
+      "category": "其他",
+      "value_min": 292,
+      "value_max": 292
+    },
+    {
+      "effect_id": 63036,
+      "value": 250,
+      "flags": 0,
+      "name": "不消耗药物",
+      "category": "其他",
+      "value_min": 250,
+      "value_max": 250
+    },
+    {
+      "effect_id": 63934,
+      "value": 0,
+      "flags": 4,
+      "name": "(星)精髓并存（共通）",
+      "category": "其他",
+      "value_min": 0,
+      "value_max": 0
+    },
+    {
+      "effect_id": 64295,
+      "value": 150,
+      "flags": 0,
+      "name": "精力恢复速度",
+      "category": "恢复精力",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 64494,
+      "value": 58,
+      "flags": 0,
+      "name": "防御精力消耗降低",
+      "category": "精力减少",
+      "value_min": 51,
+      "value_max": 58
+    },
+    {
+      "effect_id": 64974,
+      "value": 60,
+      "flags": 0,
+      "name": "冲刺精力消耗降低",
+      "category": "移动、闪避",
+      "value_min": 60,
+      "value_max": 60
+    },
+    {
+      "effect_id": 65354,
+      "value": 175,
+      "flags": 4,
+      "name": "(星)不消耗箭弹",
+      "category": "远距离",
+      "value_min": 175,
+      "value_max": 175
+    }
+  ]
+}

@@ -17,6 +17,75 @@ subprocess-isolated crypto, quiescence fingerprinting, atomic durable writes).
 
 Version history and the release checklist live in [CHANGELOG.md](CHANGELOG.md).
 
+## v1.2.0 — full catalogs, favorites, slot presets and picture-scroll tab
+
+* **Displayed journey corrected:** the real save's raw progress field `4` means
+  the player is on the **third playthrough**, not the fourth. The GUI shows
+  `display_journey = raw tier - 1` (4 → 第 3 周目); the +value cap for that tier
+  remains 100, with level 200 / orange 5 / soul-core green 4 unchanged.
+* **Catalogs come from the whole PC 3.1.1.0 tables, not from save sampling.**
+  All named weapon/armor/accessory/soul-core items are present: 467 weapons,
+  698 armor pieces, 100 accessories, 96 soul cores. All **1,511/1,511**
+  native-rollable equipment effect IDs are covered (melee 470, ranged 189,
+  armor 796, accessory 390, soul core 410). The 103 grace/set IDs match the
+  sibling project's `set-bonuses.json` exactly (36 graces + 67 sets). The new
+  picture-scroll catalog has 127 affixes (81 native scroll-rollable + 46
+  observed non-grace special effects).
+* **Picture-scroll tab:** lists the native 400-slot scroll container (97 valid
+  scrolls in the real save) and replaces non-fixed affixes with fail-closed
+  catalog/type/single-category/empty-slot checks. It does not generate or
+  reroll scrolls and does not edit seeds, levels or rarity; values use catalog
+  defaults. Edits go through the same in-memory copy, backup and save write.
+* **Five independent favorite pools:** weapon / armor(equipment) / accessory /
+  scroll / soul core. Each tab has a `★ 喜爱词条 · pool` panel: select an
+  affix in a slot to favorite/unfavorite it; ticking “only from this pool's
+  favorites” restricts that tab's dropdowns and keyword search to its own
+  favorites only. Stored locally in `user-library.json`; never written to the
+  game save or uploaded; a corrupt file is ignored without being overwritten.
+* **Nine independent preset scopes:** weapon, accessory, soul core, scroll and
+  five armor parts (head / chest / arms / legs / feet). Give a name and choose
+  **N** (1..7) to save only occupied, non-fixed, catalog-editable affixes in
+  slots 1..N. Applying maps presets to the **same slot numbers** with no
+  left-shift: if target slot 1 is fixed it is skipped and preset slot 2 still
+  goes to target slot 2. Fixed target slots stay byte-for-byte intact; every
+  other slot still passes the normal legality gates. Values use the target
+  catalog default; applying edits only the memory copy until Write Save.
+
+## v1.1.0 — DLC2 + Shura Battlefield + fourth journey (historical)
+
+* **Caps are conditional on save evidence.** Any valid orange (rarity 5) item
+  record — weapon, armor, accessory or picture scroll — proves DLC2 + Shura
+  Battlefield is unlocked. Without orange, the legacy caps remain: level
+  1..180; +value 30/30/30/15 for weapon/armor/accessory/soul core (scrolls have
+  none); rarity 4 for weapon/armor/accessory/scroll and 3 for soul cores.
+* **Once unlocked:** level cap **200**; rarity cap **5 (orange)** for
+  weapon/armor/accessory/scroll and **4 (green)** for soul cores; +value follows
+  the save's current journey — **5 / 15 / 30 / 100 / 120** for journeys 1..5
+  (ceiling **+120**, also used when the journey field cannot be read); scrolls
+  still have no +value.
+* **Current catalogs:** 2,512 item rows, 100 accessories, 96 soul cores;
+  editable affixes 354 accessory / 408 soul core / 470 melee / 174 ranged /
+  777 armor; 103 grace/set names including 36 replaceable graces. They were
+  rebuilt from the installed PC 3.1.1.0 tables and checked against a real
+  v3.1.1 save; the v2.21 workbook rows are retained.
+* **Legality stays this editor's own, stricter definition.** No copied slot
+  generation or reroll legality from the sibling project. New catalog rows
+  have been verified statically and against read-only/in-memory save copies,
+  not yet accepted by a live game write; test on backups.
+* **Raising rarity by +1 opens exactly one new empty slot.** Ordinary empty
+  slots stay locked. The native stage capacity observed on v3.1.1 saves for
+  R0..R5 is 2/3/3/4/5/6: R0→R1 opens only index 2; R2→R3 only index 3;
+  weapon/armor/accessory R4→R5 unlocks only the sixth slot (index 5), never the
+  seventh; soul core R3→R4 unlocks only the fifth slot (index 4). A persisted
+  R5 record with slots 0..4 filled and slot 5 still empty can fill that slot
+  after reopening. Sparse holes below the newly opened top slot are not
+  admitted. The GUI enables the slot as soon as the rarity box is set to +1,
+  and the unified Apply can raise rarity and write the new slot atomically.
+
+The remaining sections describe the v2.21 baseline and its evidence; where an
+old number conflicts with this notice, `limits.py`, `progression.py`, the JSON
+catalogs and [CHANGELOG.md](CHANGELOG.md) are authoritative.
+
 ## Features
 
 * **Four tabs: 饰品, 魂核, 武器 and 防具** — the 魂核 (soul core) tab edits cores through their

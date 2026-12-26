@@ -25,6 +25,7 @@ from .affixdb import (
     load_soul_item_catalog,
 )
 from .bootstrap import ensure_once
+from . import limits
 from .config import ConfigError, EditorConfig, load_config, write_default_config
 from .editor import (
     EditorError,
@@ -49,6 +50,7 @@ from .editor import (
     plan_kind_swap,
     plan_level_edit,
     plan_plus_edit,
+    progression_for_save,
     resolve_grace_id,
     resolve_item_id,
     restore_backup,
@@ -269,6 +271,9 @@ def cmd_create(args: argparse.Namespace) -> int:
     known_ids = (soul_catalog_ids(affix_db) if args.soul
                  else accessory_catalog_ids(affix_db))
     layout = records.locate_layout(data, known_ids=known_ids)
+    profile = progression_for_save(data, layout=layout)
+    if args.level is None:
+        args.level = limits.level_cap(None, profile)
 
     # 种类 must resolve to exactly one row of the item table.
     item_matches = item_db.search(args.kind)
@@ -983,10 +988,9 @@ def build_parser() -> argparse.ArgumentParser:
         "create", help="无中生有：新建一件饰品/魂核放进存档空槽（背包满则拒绝）")
     parser_create.add_argument("--kind", required=True,
                                help="要新建的种类（名称或 id，如 八尺琼勾玉[武士]）")
-    parser_create.add_argument("--level", type=int, default=records.MAX_ITEM_LEVEL,
-                               help=f"等级（{records.MIN_ITEM_LEVEL}.."
-                                    f"{records.MAX_ITEM_LEVEL}，默认 "
-                                    f"{records.MAX_ITEM_LEVEL}）")
+    parser_create.add_argument("--level", type=int, default=None,
+                               help="等级（旧档 1..180，检测到任意橙色记录解锁 DLC2 后 "
+                                    "1..200；省略时使用当前存档上限）")
     parser_create.add_argument("--effect", action="append", default=[],
                                help="词条 slot:名称或id[:数值]，可多次指定"
                                     "（固定词条槽由模板自动带入，不能指定）")

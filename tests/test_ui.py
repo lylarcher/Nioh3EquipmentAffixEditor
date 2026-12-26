@@ -47,7 +47,7 @@ class UiTestCase(unittest.TestCase):
         cls.plan = support.build_plain_save(
             records_by_slot={
                 3: support.build_record(
-                    record_type=0x4001, level=150, rarity=5,
+                    record_type=0x4001, level=150, rarity=4,
                     effects=((cls.affix.effect_id, 20, 0x40),),
                 )
             }
@@ -771,10 +771,11 @@ class GraceWidgetTests(UiTestCase):
         return int(index)
 
     def test_the_slot_offers_only_graces(self) -> None:
-        """恩宠并入词条槽：那一槽的候选就是恩宠系 21 条，套装从源头选不到。"""
+        """恩宠并入词条槽：候选是当前版本 36 条可替换恩宠，套装从源头选不到。"""
         self._load(self.GRACE_A)
         values = tuple(self.app.slot_combos[self._grace_slot()]["values"])
-        self.assertEqual(len(values), 21)
+        self.assertEqual(len(values), len(self.app.grace_db.grace_entries()))
+        self.assertEqual(len(values), 36)
         self.assertTrue(all("的恩宠" in value for value in values), values)
         self.assertFalse(any("套装" in value for value in values), values)
 

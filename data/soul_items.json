@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-soul-items/v1",
-  "count": 83,
-  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录（魂核）",
+  "count": 96,
+  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录·魂核 + PC 3.1.1.0 新增魂核（archive_03 ord 282 + ord 216）",
   "conflicts": [],
   "items": [
     {
@@ -417,6 +417,71 @@
     {
       "item_id": 12196,
       "name": "大蛤蟆的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 25807,
+      "name": "雪入道的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 17412,
+      "name": "川童的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 51273,
+      "name": "泥入道的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 62268,
+      "name": "焚朗火的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 32095,
+      "name": "泼油翁的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 18594,
+      "name": "福河童的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 62326,
+      "name": "夜刀神的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 35343,
+      "name": "山姬的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 6659,
+      "name": "土蜘蛛的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 45210,
+      "name": "战界修罗的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 56817,
+      "name": "夜枭的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 37550,
+      "name": "祟枭的魂核",
+      "category": "魂核"
+    },
+    {
+      "item_id": 14436,
+      "name": "酒吞童子的魂核",
       "category": "魂核"
     }
   ]

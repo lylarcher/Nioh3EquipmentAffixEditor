@@ -82,7 +82,9 @@ def build_record(
     *,
     record_type: int = 0x4001,
     level: int = 160,
-    rarity: int = 5,
+    #: 默认造「绿色神器」（4）。橙色（5）现在有明确语义：它是 DLC2 + 修罗战场
+    #: 已解锁的证据，会改变等级/+值/稀有度上限；需要旧版上限的夹具默认不应带橙色。
+    rarity: int = 4,
     account_low32: int = 0x89ABCDEF,
     effects: tuple[tuple[int, int, int], ...] = (),
     prefix: int = 0x00010002,

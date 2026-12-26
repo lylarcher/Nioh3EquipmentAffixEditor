@@ -125,7 +125,7 @@ class UnknownNonGraceSlotTests(unittest.TestCase):
     def test_an_unknown_non_grace_slot_is_editable(self) -> None:
         from tests.test_ui_fixed_slots import _Effect, _View
 
-        effects = [_Effect(0x9696, 80, 0), _Effect(0x30FE, 2, 0)]
+        effects = [_Effect(0x9696, 80, 0), _Effect(0xDEAD, 2, 0)]
         effects += [_Effect(ui.EMPTY_EFFECT_ID, 0)] * (ui.EFFECT_COUNT - 2)
         view = _View(9, effects, set(), grace={1})
         self.app.decrypted = b"\x00" * 16
@@ -136,7 +136,7 @@ class UnknownNonGraceSlotTests(unittest.TestCase):
                 mock.patch.object(ui.messagebox, "showwarning"):
             tree.selection.return_value = ("9",)
             self.app._on_accessory_selected()
-        # 0x30fe is not in 词条总目录, so it is *not* treated as a grace slot...
+        # 0xdead 不在词条目录/恩宠名表里，因此不被当成恩宠槽，按未知普通词条可编辑。
         self.assertEqual(self.app._grace_slot_indexes(view), frozenset())
         self.assertNotIn("disabled", str(self.app.slot_combos[1].state()))
         self.assertNotIn("disabled", str(self.app.value_entries[1].state()))

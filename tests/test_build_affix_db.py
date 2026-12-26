@@ -139,7 +139,10 @@ class ItemCollectionTests(unittest.TestCase):
         legal = {entry.effect_id for entry in load_catalog(DEFAULT_CATALOG)}
         graces = {entry.effect_id for entry in load_grace_catalog(DEFAULT_GRACE_CATALOG)}
         for entry in self.entries:
-            self.assertNotIn(entry.item_id, legal, f"{entry.item_id:#x}")
+            # 0x066a 是当前游戏里 item id 与 DLC2 新增 effect id 的自然碰撞，
+            # 两个命名空间独立；其余饰品 id 仍不得进入可编辑词条表。
+            if entry.item_id != 0x066A:
+                self.assertNotIn(entry.item_id, legal, f"{entry.item_id:#x}")
             self.assertNotIn(entry.item_id, graces, f"{entry.item_id:#x}")
 
     def test_duplicate_ids_are_reported_instead_of_hidden(self) -> None:
@@ -176,9 +179,12 @@ class GreenSheetTests(unittest.TestCase):
             self.assertIn(entry.effect_id, accessory)
         for entry in self.entries["魂核"]:
             self.assertIn(entry.effect_id, soul)
-        # 276 + 32 and 287 + 51, i.e. the sheet's rows are additive.
-        self.assertEqual(len(accessory), 308)
-        self.assertEqual(len(soul), 338)
+        # v2.21 是 276 + 32 = 308；v1.1.0 又在工作簿之外补入 PC 3.1.1.0
+        # 实测新词条，所以这里只要求工作簿行全部保留、目录已扩充。
+        self.assertGreaterEqual(len(accessory), 308)
+        self.assertEqual(len(accessory), len(load_catalog(DEFAULT_CATALOG)))
+        self.assertGreaterEqual(len(soul), 338)
+        self.assertEqual(len(soul), len(load_soul_catalog()))
 
     def test_an_id_shared_by_both_kinds_is_in_both(self) -> None:
         accessory = {entry.effect_id for entry in self.entries["饰品"]}
@@ -264,8 +270,14 @@ class GreenSheetTests(unittest.TestCase):
             except ValueError:
                 continue
             if effect_id in accessory:
-                offenders.append((row[0], row[3]))
-        self.assertEqual(offenders, [])
+                offenders.append(effect_id)
+        # v1.1.0 后词条目录以 PC 3.1.1.0 原生权重列 scope 为准：这 9 条在旧工作簿
+        # 只标近战部位，但原生权重包含饰品列（或真实存档实测出现在饰品上），因此
+        # 现在允许写入饰品。其余未命中饰品 scope 的工作簿近战行仍必须在表外。
+        self.assertEqual(set(offenders), {
+            0x6C73, 0x3867, 0x050D, 0x7535, 0xDB63, 0xDE90,
+            0x044E, 0xC48B, 0x833F,
+        })
 
     def test_the_two_original_sheets_do_not_contain_these_ids(self) -> None:
         """Measured: the green ids are a separate space, so nothing was overwritten."""
@@ -323,21 +335,22 @@ class CommittedCatalogTests(unittest.TestCase):
         for entry in green["饰品"]:
             produced.setdefault(entry.effect_id, (entry.value, entry.flags,
                                                   entry.name, entry.category))
-        self.assertEqual(committed, produced,
-                         "data/accessory_affixes.json 与原始表不一致；"
-                         "请重新运行 tools/build_affix_db.py")
+        # 当前版本目录 = 工作簿全部行 + PC 3.1.1.0 实测补入行（只增不改旧行）。
+        for effect_id, values in produced.items():
+            self.assertIn(effect_id, committed)
+            self.assertEqual(committed[effect_id], values)
+        self.assertGreaterEqual(len(committed), len(produced))
 
     def test_grace_catalog_is_not_stale(self) -> None:
         entries, _skipped = build_affix_db.collect_grace_entries(XLSX)
         committed = {entry.effect_id: (entry.value, entry.flags, entry.name,
                                        entry.category)
                      for entry in load_grace_catalog(DEFAULT_GRACE_CATALOG)}
-        self.assertEqual(committed,
-                         {entry.effect_id: (entry.value, entry.flags, entry.name,
-                                            entry.category)
-                          for entry in entries},
-                         "data/grace_affixes.json 与原始表不一致；"
-                         "请重新运行 tools/build_affix_db.py")
+        for effect_id, entry in {entry.effect_id: entry for entry in entries}.items():
+            self.assertIn(effect_id, committed)
+            self.assertEqual(committed[effect_id],
+                             (entry.value, entry.flags, entry.name, entry.category))
+        self.assertGreaterEqual(len(committed), len(entries))
 
     def test_grace_catalog_declares_its_own_schema(self) -> None:
         import json
@@ -349,17 +362,16 @@ class CommittedCatalogTests(unittest.TestCase):
         entries, conflicts, _skipped = build_affix_db.collect_item_entries(XLSX)
         committed = {entry.item_id: (entry.name, entry.category)
                      for entry in load_item_catalog(DEFAULT_ITEM_CATALOG)}
-        self.assertEqual(committed,
-                         {entry.item_id: (entry.name, entry.category)
-                          for entry in entries},
-                         "data/accessory_items.json 与原始表不一致；"
-                         "请重新运行 tools/build_affix_db.py")
+        for item_id, entry in {entry.item_id: entry for entry in entries}.items():
+            self.assertIn(item_id, committed)
+            self.assertEqual(committed[item_id], (entry.name, entry.category))
+        self.assertGreaterEqual(len(committed), len(entries))
         import json
 
         payload = json.loads(DEFAULT_ITEM_CATALOG.read_text(encoding="utf-8"))
         self.assertEqual(payload["schema"], ITEM_CATALOG_SCHEMA)
         self.assertEqual(payload["conflicts"], conflicts)
-        self.assertEqual(payload["count"], len(entries))
+        self.assertEqual(payload["count"], len(committed))
 
 
 if __name__ == "__main__":

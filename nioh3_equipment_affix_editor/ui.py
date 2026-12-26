@@ -68,12 +68,14 @@ from .editor import (
     list_equipment,
     list_soul_cores,
     open_save,
+    opened_empty_slot_index,
     plan_create_equipment,
     plan_equipment_edits,
     plan_kind_swap,
     plan_level_edit,
     plan_plus_edit,
     plan_rarity_edit,
+    progression_for_save,
     resolve_grace_id,
     restore_backup,
     save_checksum_is_valid,
@@ -102,6 +104,12 @@ from .savefile import (
     save_root_directory,
 )
 from .version import UNKNOWN, version_banner, version_info
+from .userdata import (
+    FAVORITE_CATEGORIES, PRESET_SCOPE_LABELS, PresetSlot, UserDataError,
+    UserDataStore, favorite_category_for_big, preset_edits_for_target,
+    preset_scope_for_armor_small, userdata_path,
+)
+from . import scrolls as scroll_engine
 
 DISCLAIMER = (
     "仅供测试学习用，不要用于联机影响游戏平衡。\n"
@@ -172,10 +180,12 @@ def affix_value_editable(entry) -> bool:
 
 
 #: 空槽位不可写时写在槽位标签上的理由（开关见 ``limits.EMPTY_SLOT_EDITABLE``）。
-EMPTY_SLOT_HINT = "空槽位在当前周目不可修改（四周目 / DLC2 开放后可能启用）"
+EMPTY_SLOT_HINT = "空槽位不可改：提升品质 +1 后新开的那一个最高空槽才可写（其余空槽仍锁定）"
+EMPTY_SLOT_UNLOCKED_HINT = "提升品质 +1 新开的空槽：可写入一个词条（其它空槽仍锁定）"
 
 
-def apply_empty_slot_state(combo, label_var, value_entry, value_var) -> bool:
+def apply_empty_slot_state(combo, label_var, value_entry, value_var, *,
+                           allow_empty: bool = False) -> bool:
     """把"空槽位"这一格刷成当前周目该有的样子，返回它还能不能写。
 
     用户口径：空槽位（既没有词条、也没有值）在当前最高周目（三周目）下**不可修改**；
@@ -185,15 +195,219 @@ def apply_empty_slot_state(combo, label_var, value_entry, value_var) -> bool:
     "清空一个已有词条的槽"不算修改空槽，那条路径不经过这里。
     """
     value_var.set("")
-    if limits.EMPTY_SLOT_EDITABLE:
+    if limits.EMPTY_SLOT_EDITABLE or allow_empty:
         combo.state(["!disabled"])
         value_entry.state(["!disabled"])
-        label_var.set("")
+        label_var.set("" if limits.EMPTY_SLOT_EDITABLE and not allow_empty
+                      else EMPTY_SLOT_UNLOCKED_HINT)
         return True
     combo.state(["disabled"])
     value_entry.state(["disabled"])
     label_var.set(EMPTY_SLOT_HINT)
     return False
+
+
+class FavoritePanel(ttk.LabelFrame):
+    """某一词条池的喜爱列表（各池独立，勾选后候选下拉只列本池收藏）。"""
+
+    def __init__(self, parent, app, category: str, *, entries_cb, current_cb, on_filter):
+        super().__init__(parent, text=f"★ 喜爱词条 · {category}（本池独立，不与其他池共享）",
+                         padding=(6, 4))
+        self.app = app
+        self.category = category
+        self._entries_cb = entries_cb
+        self._current_cb = current_cb
+        self._on_filter = on_filter
+        self.only_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(self, text="只从本池喜爱词条里选", variable=self.only_var,
+                        command=self._filter_changed).pack(side=tk.LEFT)
+        ttk.Button(self, text="收藏/取消当前槽词条", command=self.toggle_current).pack(side=tk.LEFT, padx=4)
+        ttk.Button(self, text="移除选中", command=self.remove_selected).pack(side=tk.LEFT, padx=2)
+        ttk.Button(self, text="清空本池", command=self.clear_all).pack(side=tk.LEFT, padx=2)
+        self.listbox = tk.Listbox(self, height=3, exportselection=False)
+        self.listbox.pack(fill=tk.X, pady=(3, 0))
+        self.status_var = tk.StringVar(value="本池收藏 0 条")
+        ttk.Label(self, textvariable=self.status_var, foreground="#666666",
+                  wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
+        self.refresh()
+
+    def _mapping(self) -> dict[int, str]:
+        try:
+            return dict(self._entries_cb())
+        except Exception:  # noqa: BLE001 - 词条表缺失时只显示 id
+            return {}
+
+    def _ids(self) -> list[int]:
+        return list(self.app.userdata.favorite_ids(self.category))
+
+    def refresh(self) -> None:
+        mapping = self._mapping()
+        ids = self._ids()
+        self._shown = ids
+        self.listbox.delete(0, tk.END)
+        for effect_id in ids:
+            self.listbox.insert(tk.END, mapping.get(effect_id, f"{effect_id:#010x}（当前词条表未收录）"))
+        self.status_var.set(f"本池收藏 {len(ids)} 条"
+                            + (" · 候选下拉现在只列这些收藏" if self.only_var.get() else ""))
+
+    def toggle_current(self) -> None:
+        entry = self._current_cb()
+        if entry is None:
+            messagebox.showwarning("提示", "请先在词条槽下拉里选中一条词条，再收藏/取消收藏。")
+            return
+        try:
+            self.app.userdata.toggle_favorite(self.category, entry.effect_id)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("喜爱词条未保存", str(error))
+            return
+        self.refresh()
+        self._filter_changed()
+
+    def remove_selected(self) -> None:
+        picked = list(self.listbox.curselection())
+        if not picked:
+            return
+        for index in picked:
+            if index < len(self._shown):
+                eid = self._shown[index]
+                if eid in self.app.userdata.favorites[self.category]:
+                    self.app.userdata.toggle_favorite(self.category, eid)
+        self.refresh()
+        self._filter_changed()
+
+    def clear_all(self) -> None:
+        try:
+            self.app.userdata.clear_favorites(self.category)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("喜爱词条未清空", str(error))
+            return
+        self.refresh()
+        self._filter_changed()
+
+    def _filter_changed(self) -> None:
+        self.refresh()
+        self._on_filter()
+
+
+class PresetPanel(ttk.LabelFrame):
+    """命名槽位预设：保存第 1..N 槽的已占用且可编辑词条；套用时固定目标槽跳过。"""
+
+    def __init__(self, parent, app, *, get_view, scope_for, save_skip, apply_skip,
+                 label_for, apply_callback):
+        super().__init__(parent, text="槽位预设（按槽号对应；目标固定词条槽自动跳过）", padding=(6, 4))
+        self.app = app
+        self._get_view = get_view
+        self._scope_for = scope_for
+        self._save_skip = save_skip
+        self._apply_skip = apply_skip
+        self._label_for = label_for
+        self._apply_callback = apply_callback
+        self._scope: str | None = None
+        row = ttk.Frame(self)
+        row.pack(fill=tk.X)
+        ttk.Label(row, text="范围:").pack(side=tk.LEFT)
+        self.scope_var = tk.StringVar(value="（先选记录）")
+        ttk.Label(row, textvariable=self.scope_var, width=16).pack(side=tk.LEFT)
+        ttk.Label(row, text="名称:").pack(side=tk.LEFT)
+        self.name_var = tk.StringVar(value="")
+        ttk.Entry(row, textvariable=self.name_var, width=14).pack(side=tk.LEFT, padx=2)
+        ttk.Label(row, text="保存前 N 槽:").pack(side=tk.LEFT)
+        self.n_var = tk.StringVar(value="6")
+        ttk.Spinbox(row, from_=1, to=EFFECT_COUNT, width=4, textvariable=self.n_var).pack(side=tk.LEFT, padx=2)
+        ttk.Button(row, text="保存当前为预设", command=self.save_current).pack(side=tk.LEFT, padx=3)
+        row2 = ttk.Frame(self)
+        row2.pack(fill=tk.X, pady=(3, 0))
+        ttk.Label(row2, text="已有预设:").pack(side=tk.LEFT)
+        self.choice_var = tk.StringVar(value="")
+        self.choice = ttk.Combobox(row2, state="readonly", width=22, textvariable=self.choice_var, values=())
+        self.choice.pack(side=tk.LEFT, padx=3)
+        ttk.Button(row2, text="套用到当前记录", command=self.apply_chosen).pack(side=tk.LEFT, padx=2)
+        ttk.Button(row2, text="删除所选预设", command=self.delete_chosen).pack(side=tk.LEFT, padx=2)
+        self.status_var = tk.StringVar(value="预设只保存在本机，不写入存档；固定词条槽既不保存也不覆盖。")
+        ttk.Label(self, textvariable=self.status_var, foreground="#666666",
+                  wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
+
+    def refresh_choices(self, view=None, *, select: str | None = None) -> None:
+        view = self._get_view() if view is None else view
+        scope = self._scope_for(view) if view is not None else None
+        self._scope = scope
+        if scope is None:
+            self.scope_var.set("（先选记录）")
+            self.choice.configure(values=())
+            self.choice_var.set("")
+            return
+        self.scope_var.set(PRESET_SCOPE_LABELS.get(scope, scope))
+        names = [p.name for p in self.app.userdata.presets_for(scope)]
+        self.choice.configure(values=tuple(names))
+        keep = select if select is not None else self.choice_var.get()
+        self.choice_var.set(keep if keep in names else (names[0] if names else ""))
+
+    def save_current(self) -> None:
+        view = self._get_view()
+        scope = self._scope_for(view) if view is not None else None
+        if view is None or scope is None:
+            messagebox.showwarning("提示", "请先选中一条记录；防具预设还要求能识别头/胸/手臂/腿/足部位。")
+            return
+        name = self.name_var.get().strip()
+        if not name:
+            messagebox.showwarning("提示", "请先给预设起个名字。")
+            return
+        try:
+            count = int(self.n_var.get().strip(), 10)
+        except ValueError:
+            count = 0
+        if not 1 <= count <= EFFECT_COUNT:
+            messagebox.showwarning("提示", f"N 必须是 1..{EFFECT_COUNT} 的整数；设了几个槽就只保存前几个。")
+            return
+        skip = set(self._save_skip(view))
+        slots: dict[int, int] = {}
+        for index in range(min(count, len(view.effects))):
+            effect = view.effects[index]
+            if effect.is_empty or index in skip:
+                continue
+            slots[index] = effect.effect_id
+        if not slots:
+            messagebox.showwarning("提示", "前 N 槽里没有可保存的非固定已占用词条。")
+            return
+        try:
+            self.app.userdata.save_preset(scope, name, slots)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("预设未保存", str(error))
+            return
+        self.refresh_choices(view, select=name)
+        self.status_var.set(f"已保存预设「{name}」到 {PRESET_SCOPE_LABELS[scope]}："
+                            + "、".join(f"槽{i + 1}" for i in sorted(slots)) + "（固定/空槽已跳过）")
+
+    def apply_chosen(self) -> None:
+        view = self._get_view()
+        scope = self._scope_for(view) if view is not None else None
+        name = self.choice_var.get().strip()
+        preset = self.app.userdata.find_preset(scope, name) if scope else None
+        if view is None or scope is None or preset is None:
+            messagebox.showwarning("提示", "请先选中记录，并选择一个适用于它当前部位/类别的预设。")
+            return
+        edits = preset_edits_for_target(
+            preset, target_effect_ids=tuple(e.effect_id for e in view.effects),
+            fixed_slots=frozenset(self._apply_skip(view)))
+        if not edits:
+            messagebox.showwarning("提示", "这个预设的槽位在目标记录上全是固定词条或不存在，没有可套用的槽。")
+            return
+        try:
+            message = self._apply_callback(view, scope, preset, edits)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("预设未套用", str(error))
+            return
+        self.status_var.set(message or f"已套用预设「{preset.name}」到内存（尚未写入存档）")
+        self.refresh_choices(select=preset.name)
+
+    def delete_chosen(self) -> None:
+        name = self.choice_var.get().strip()
+        scope = self._scope
+        if not name or not scope:
+            return
+        self.app.userdata.delete_preset(scope, name)
+        self.refresh_choices()
+        self.status_var.set(f"已删除预设「{name}」")
 
 
 GAME_STATUS_CLOSED = "游戏状态：未检测到仁王3 进程 —— 可以写入存档"
@@ -320,6 +534,40 @@ class EquipmentTab(ttk.Frame):
         self._candidate_entries: dict[str, object] = {}
         self._candidate_ids: frozenset[int] = frozenset()
         self._build()
+        self.rarity_var.trace_add("write", self._on_rarity_changed)
+
+    def _on_rarity_changed(self, *_args) -> None:
+        """品质输入框改成 +1 后，立即开放随之新开的那一个最高空槽。"""
+        if self.selected is None:
+            return
+        view = self._selected_view()
+        if view is not None:
+            self._refresh_newly_unlocked_slots(view)
+
+    def _planned_rarity(self, view: EquipmentView) -> int | None:
+        """稀有度框里与当前不同的合法整数；没改/非法时返回 ``None``。"""
+        try:
+            value = int(self.rarity_var.get().strip(), 10)
+        except (TypeError, ValueError):
+            return None
+        return value if value != view.rarity else None
+
+    def _refresh_newly_unlocked_slots(self, view: EquipmentView) -> None:
+        """只刷新空槽可用性：新开最高槽可写，其余空槽照旧置灰。"""
+        opened = opened_empty_slot_index(
+            view, rarity_after=self._planned_rarity(view),
+            profile=getattr(self.app, "progression", None), big=self.big)
+        for index, effect in enumerate(view.effects):
+            if not effect.is_empty:
+                continue
+            apply_empty_slot_state(
+                self.slot_combos[index], self.slot_labels[index],
+                self.value_entries[index], self.value_vars[index],
+                allow_empty=index == opened)
+
+    def _rarity_after_for_plan(self, view: EquipmentView) -> int | None:
+        """传给引擎的“同批品质改成多少”；仅改稀有度输入框、尚未应用时有效。"""
+        return self._planned_rarity(view)
 
     # ------------------------------------------------------------- 构 建
     def _build(self) -> None:
@@ -415,6 +663,18 @@ class EquipmentTab(ttk.Frame):
         self._build_rarity(right)
         self._build_grace(right)
         self._build_actions(right)
+        self.favorite_category = "武器" if self.big == "武器" else "防具"
+        self.fav_panel = FavoritePanel(
+            right, self.app, self.favorite_category,
+            entries_cb=self._favorite_entries, current_cb=self._current_favorite_entry,
+            on_filter=self._on_favorite_filter_changed)
+        self.fav_panel.pack(fill=tk.X, pady=(6, 0))
+        self.preset_panel = PresetPanel(
+            right, self.app, get_view=self._selected_view,
+            scope_for=self._preset_scope, save_skip=self._preset_save_skip,
+            apply_skip=self._preset_apply_skip, label_for=self._preset_label,
+            apply_callback=self._apply_preset)
+        self.preset_panel.pack(fill=tk.X, pady=(6, 0))
 
         self.item_var = tk.StringVar(
             value=f"选择一条{self.title}记录后，这里会显示它是什么装备。")
@@ -433,6 +693,78 @@ class EquipmentTab(ttk.Frame):
         # 已有记录（这里也写在框内的说明里）。
         ttk.Separator(self, orient=tk.HORIZONTAL).pack(fill=tk.X, padx=8, pady=(8, 0))
         self._build_create(self)
+
+    # ------------------------------------------------- 喜爱词条 / 槽位预设
+    def _favorite_entries(self) -> list[tuple[int, str]]:
+        seen: dict[int, str] = {}
+        if self.favorite_category == "武器":
+            for key in (equipmentdb.POOL_MELEE, equipmentdb.POOL_RANGED):
+                for entry in equipmentdb.load_pool(key).db.all():
+                    seen.setdefault(entry.effect_id, entry.label)
+        else:
+            for entry in equipmentdb.load_pool(equipmentdb.POOL_ARMOR).db.all():
+                seen.setdefault(entry.effect_id, entry.label)
+        return list(seen.items())
+
+    def _current_favorite_entry(self):
+        for combo in self.slot_combos:
+            text = combo.get()
+            entry = self._candidate_entries.get(text)
+            if entry is not None:
+                return entry
+        return None
+
+    def _on_favorite_filter_changed(self) -> None:
+        view = self._selected_view()
+        if view is not None:
+            self._set_candidates(view)
+            self._reset_slot_lists()
+            self._refresh_newly_unlocked_slots(view)
+
+    def _preset_scope(self, view) -> str | None:
+        if view is None:
+            return None
+        if self.big == "武器":
+            return "weapon"
+        return preset_scope_for_armor_small(getattr(view, "small", ""))
+
+    def _preset_save_skip(self, view) -> set[int]:
+        pool = self.pool_for(view)
+        skip = set(view.fixed_slots(pool, grace_db=self.app.grace_db))
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty or pool.db.lookup(effect.effect_id) is None:
+                skip.add(index)
+            elif self.app.grace_db.lookup(effect.effect_id) is not None:
+                skip.add(index)
+        return skip
+
+    def _preset_apply_skip(self, view) -> set[int]:
+        pool = self.pool_for(view)
+        return set(view.fixed_slots(pool, grace_db=self.app.grace_db))
+
+    def _preset_label(self, effect_id: int) -> str:
+        return f"{effect_id:#010x}"
+
+    def _apply_preset(self, view, scope: str, preset, edits) -> str:
+        pool = self.pool_for(view)
+        prepared: list[dict[str, int]] = []
+        for edit in edits:
+            entry = pool.db.lookup(edit["effect_id"])
+            if entry is None:
+                raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
+                                  f"不在{self.title}词条表，已拒绝整份预设")
+            prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        rarity_after = self._rarity_after_for_plan(view)
+        self.app.decrypted = apply_equipment_edits(
+            self.app.decrypted, prepared, item_db=self.item_db,
+            pools=self.app.equipment_pools, grace_db=self.app.grace_db,
+            layout=self.app.layout, rarity_after=rarity_after)
+        self.reload()
+        kept = [i + 1 for i in sorted({e["slot_index"] for e in prepared})]
+        skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
+        self.app._status(f"已把预设「{preset.name}」套到{self.title} #{view.slot_index} 的槽 {kept}（内存中，尚未写入存档）")
+        return (f"已套用「{preset.name}」到{self.title} #{view.slot_index}："
+                f"套用槽 {kept}；目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
 
     def _build_note(self, right: ttk.Frame) -> None:
         note = (
@@ -734,7 +1066,25 @@ class EquipmentTab(ttk.Frame):
     # ------------------------------------------------------------ 词 条 槽
     def _caps_for_big(self) -> int:
         """+值上限：按大类查随包表（武器 / 防具 30），查不到退回文档值。"""
-        return equipmentdb.plus_cap_for_big(self.big) or MAX_RECORD_PLUS
+        profile = getattr(self.app, "progression", limits.LEGACY)
+        return limits.plus_cap(self.big, profile) or MAX_RECORD_PLUS
+
+    def apply_progression(self, profile: limits.Progression | None = None) -> None:
+        """按当前存档刷新三个上限标题；旧存档仍显示旧上限。"""
+        profile = getattr(self.app, "progression", limits.LEGACY) if profile is None else profile
+        self.level_frame.configure(text=f"等级（上限 {limits.level_cap(self.big, profile)}）")
+        self.plus_frame.configure(
+            text=f"+值（0..{limits.plus_cap(self.big, profile) or MAX_RECORD_PLUS}，字段 +0x0A）")
+        self.rarity_frame.configure(
+            text=f"稀有度（0..{limits.rarity_cap(self.big, profile)}，字段 +0x30）")
+        for name in ("create_level_var",):
+            var = getattr(self, name, None)
+            if var is not None:
+                var.set(str(limits.level_cap(self.big, profile)))
+        combo = getattr(self, "create_rarity_combo", None)
+        if combo is not None:
+            combo.configure(values=("",) + tuple(
+                str(value) for value in range(limits.rarity_cap(self.big, profile) + 1)))
 
     def pool_for(self, view: EquipmentView):
         """这件装备的词条池（表 + 装备种类标签）。"""
@@ -760,6 +1110,10 @@ class EquipmentTab(ttk.Frame):
         entries = [entry for entry in self._pool.db.all()
                    if not entry.is_fixed
                    and equipment_affix_allowed(self._pool, view.item, entry.effect_id)]
+        fav = getattr(self, "fav_panel", None)
+        if fav is not None and fav.only_var.get():
+            allowed = set(self.app.userdata.favorite_ids(self.favorite_category))
+            entries = [entry for entry in entries if entry.effect_id in allowed]
         self._candidates = (EMPTY_LABEL,) + tuple(entry.label for entry in entries)
         self._candidate_entries = {entry.label: entry for entry in entries}
         self._candidate_ids = frozenset(entry.effect_id for entry in entries)
@@ -803,9 +1157,13 @@ class EquipmentTab(ttk.Frame):
         """在本池里按关键词搜索，再按装备种类标签过滤（顺序与饰品页签一致）。"""
         if self._pool is None:
             return []
+        fav = getattr(self, "fav_panel", None)
+        allowed = (set(self.app.userdata.favorite_ids(self.favorite_category))
+                   if fav is not None and fav.only_var.get() else None)
         return [entry for entry in self._pool.db.search(keyword.strip())
                 if entry.effect_id in self._candidate_ids
-                and entry.label in self._candidate_entries]
+                and entry.label in self._candidate_entries
+                and (allowed is None or entry.effect_id in allowed)]
 
     def _filter_slot(self, index: int, keyword: str) -> int:
         combo = self.slot_combos[index]
@@ -1023,7 +1381,9 @@ class EquipmentTab(ttk.Frame):
                 self.slot_labels[index].set(
                     f"数值={effect.value} 标识={effect.metadata:#010x}"
                     " ← 这条不在本装备的词条表里；换掉它才能改这一槽")
-        limits = class_limits_for_record(view.record_type, item_db=self.item_db)
+        limits = class_limits_for_record(
+            view.record_type, item_db=self.item_db,
+            progression=getattr(self.app, "progression", None))
         self.item_var.set(
             f"记录 #{view.slot_index}：{self.item_db.lookup(view.record_type).label} "
             f"（{view.big}/{view.category}/{view.small}）"
@@ -1042,6 +1402,8 @@ class EquipmentTab(ttk.Frame):
         self._set_plus_enabled(True)
         self._refresh_rarity_state(view)
         self._refresh_grace_state(view)
+        self._refresh_newly_unlocked_slots(view)
+        self.preset_panel.refresh_choices(view)
         self.detail_var.set("")
 
     # ------------------------------------------------------- 收 集 / 应 用
@@ -1148,12 +1510,14 @@ class EquipmentTab(ttk.Frame):
         if not edits:
             messagebox.showwarning("提示", "当前没有检测到改动")
             return
+        rarity_after = self._rarity_after_for_plan(view)
         try:
             plan_equipment_edits(self.app.decrypted, edits,
                                  item_db=self.item_db,
                                  pools=self.app.equipment_pools,
                                  grace_db=self.app.grace_db,
-                                 layout=self.app.layout)
+                                 layout=self.app.layout,
+                                 rarity_after=rarity_after)
         except Exception as error:  # noqa: BLE001 - 预览也要给出拒绝原因
             self.detail_var.set(f"预览被拒绝：{error}")
             messagebox.showerror("预览被拒绝", str(error))
@@ -1171,14 +1535,16 @@ class EquipmentTab(ttk.Frame):
             messagebox.showwarning("提示", "当前没有检测到改动")
             return
         target = view.slot_index
+        rarity_after = self._rarity_after_for_plan(view)
         try:
             plan_equipment_edits(self.app.decrypted, edits, item_db=self.item_db,
                                  pools=self.app.equipment_pools,
-                                 grace_db=self.app.grace_db, layout=self.app.layout)
+                                 grace_db=self.app.grace_db, layout=self.app.layout,
+                                 rarity_after=rarity_after)
             self.app.decrypted = apply_equipment_edits(
                 self.app.decrypted, edits, item_db=self.item_db,
                 pools=self.app.equipment_pools, grace_db=self.app.grace_db,
-                layout=self.app.layout)
+                layout=self.app.layout, rarity_after=rarity_after)
         except Exception as error:  # noqa: BLE001 - 通过对话框反馈
             messagebox.showerror("错误", str(error))
             return
@@ -1230,7 +1596,7 @@ class EquipmentTab(ttk.Frame):
         self.rarity_status_var.set(
             f"当前 {view.rarity}{colored}（{view.rarity_name}）。范围 0..{cap}"
             f"（按大类「{self.big}」）；颜色对照 {RARITY_COLOR_HINT}；"
-            f"橙色（5）在当前周目不可达。{limits.describe_origin()}")
+            f"{limits.describe_origin(getattr(self.app, 'progression', None))}")
         self._set_rarity_enabled(True)
 
     def _snapshot_widgets(self) -> dict:
@@ -1365,7 +1731,7 @@ class EquipmentTab(ttk.Frame):
             "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
             "词条、等级、+值、标识都不动；\n"
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
-            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）在当前周目不可达；\n"
+            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「恢复备份」恢复。",
             icon="warning",
         ):
@@ -1424,7 +1790,9 @@ class EquipmentTab(ttk.Frame):
         except ValueError:
             messagebox.showwarning("提示", "+值必须是整数")
             return
-        limits = class_limits_for_record(view.record_type, item_db=self.item_db)
+        limits = class_limits_for_record(
+            view.record_type, item_db=self.item_db,
+            progression=getattr(self.app, "progression", None))
         cap = limits.max_plus if limits is not None else MAX_RECORD_PLUS
         if not messagebox.askokcancel(
             "确认修改 +值",
@@ -1628,6 +1996,222 @@ DRY_RUN_STATUS = "仅演练：未写入任何文件"
 RESTORE_DRY_RUN_RESULT = "恢复演练：未写入任何文件。"
 
 
+class ScrollTab(ttk.Frame):
+    """绘卷页签：独立容器中的绘卷列表 + 词条替换 + 喜爱词条 / 槽位预设。
+
+    只支持绘卷词条替换（不重掷、不改种子/等级/品质）；空槽仍遵循「品质 +1 新开最高槽」
+    规则。词条表来自 ``data/scroll_affixes.json``（PC 3.1.1.0 绘卷 scope 全量）。
+    """
+
+    def __init__(self, master, app: "AccessoryEditorApp") -> None:
+        super().__init__(master, padding=(2, 2))
+        self.app = app
+        self.db = app.scroll_db
+        self.by_label = {entry.label: entry for entry in self.db.all()}
+        self.views = ()
+        self.selected: int | None = None
+        self._build()
+
+    def _build(self) -> None:
+        mid = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
+        mid.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
+        left = ttk.Frame(mid)
+        ttk.Label(left, text="绘卷列表（独立绘卷容器，只读定位）").pack(anchor=tk.W)
+        self.status_var = tk.StringVar(value="读取存档后在这里选择绘卷。")
+        ttk.Label(left, textvariable=self.status_var, foreground="#666666",
+                  wraplength=380, justify=tk.LEFT).pack(anchor=tk.W)
+        self.tree = ttk.Treeview(left, columns=("level", "rarity", "type", "used"),
+                                 show="tree headings", height=18)
+        self.tree.heading("#0", text="绘卷")
+        self.tree.heading("level", text="等级")
+        self.tree.heading("rarity", text="品质")
+        self.tree.heading("type", text="类型")
+        self.tree.heading("used", text="词条")
+        self.tree.column("level", width=50, anchor=tk.CENTER)
+        self.tree.column("rarity", width=64, anchor=tk.CENTER)
+        self.tree.column("type", width=64, anchor=tk.CENTER)
+        self.tree.column("used", width=56, anchor=tk.CENTER)
+        self.tree.pack(fill=tk.BOTH, expand=True)
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: self._on_selected())
+        mid.add(left, weight=2)
+
+        right_scroll = ttk.Frame(mid)
+        right = self.app._scrollable(right_scroll, width=560, register=False)
+        ttk.Label(right, text="绘卷词条槽（下拉替换；数值采用词条目录默认值；不提供重掷/种子/等级修改）",
+                  wraplength=540, justify=tk.LEFT).pack(anchor=tk.W)
+        self.detail_var = tk.StringVar(value="选择一条绘卷后显示当前词条。")
+        ttk.Label(right, textvariable=self.detail_var, foreground="#1a4f8f",
+                  wraplength=540, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 4))
+        self.combos: list[ttk.Combobox] = []
+        self.slot_vars: list[tk.StringVar] = []
+        for index in range(EFFECT_COUNT):
+            row = ttk.Frame(right)
+            row.pack(fill=tk.X, pady=2)
+            ttk.Label(row, text=f"槽{index + 1}:", width=6).pack(side=tk.LEFT)
+            combo = ttk.Combobox(row, width=48, values=self._labels())
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            self.combos.append(combo)
+            var = tk.StringVar(value="")
+            self.slot_vars.append(var)
+            ttk.Label(row, textvariable=var, foreground="#666666",
+                      wraplength=180, justify=tk.LEFT).pack(side=tk.LEFT, padx=4)
+        ttk.Button(right, text="应用绘卷词条修改（仅内存）", command=self.apply_manual).pack(anchor=tk.W, pady=(4, 0))
+        self.fav_panel = FavoritePanel(
+            right, self.app, "绘卷", entries_cb=lambda: [(e.effect_id, e.label) for e in self.db.all()],
+            current_cb=self._current_favorite, on_filter=self._on_favorite_filter)
+        self.fav_panel.pack(fill=tk.X, pady=(6, 0))
+        self.preset_panel = PresetPanel(
+            right, self.app, get_view=lambda: self._selected(),
+            scope_for=lambda view: "scroll" if view is not None else None,
+            save_skip=self._preset_save_skip, apply_skip=self._preset_apply_skip,
+            label_for=lambda eid: self.db.describe(eid), apply_callback=self._apply_preset)
+        self.preset_panel.pack(fill=tk.X, pady=(6, 0))
+        mid.add(right_scroll, weight=3)
+        self.app._bind_wheel_to_children(right, right.master)
+        if self.app.scroll_db_error:
+            ttk.Label(right, text=f"绘卷词条库不可用：{self.app.scroll_db_error}",
+                      foreground="#b03030").pack(anchor=tk.W)
+
+    def _labels(self) -> tuple[str, ...]:
+        panel = getattr(self, "fav_panel", None)
+        entries = self.db.all()
+        if panel is not None and panel.only_var.get():
+            allowed = set(self.app.userdata.favorite_ids("绘卷"))
+            entries = [entry for entry in entries if entry.effect_id in allowed]
+        return tuple(entry.label for entry in entries)
+
+    def _selected(self):
+        return next((view for view in self.views if view.slot_index == self.selected), None)
+
+    def _current_favorite(self):
+        for combo in self.combos:
+            entry = self.by_label.get(combo.get())
+            if entry is not None:
+                return entry
+        return None
+
+    def _on_favorite_filter(self) -> None:
+        if self._selected() is not None:
+            self._on_selected()
+
+    def _preset_save_skip(self, view) -> set[int]:
+        skip = set(view.fixed_slots(self.db))
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty or self.db.lookup(effect.effect_id) is None:
+                skip.add(index)
+        return skip
+
+    def _preset_apply_skip(self, view) -> set[int]:
+        return set(view.fixed_slots(self.db))
+
+    def populate(self, views, *, keep: bool = True) -> None:
+        self.views = tuple(views)
+        old = self.selected if keep else None
+        self.tree.delete(*self.tree.get_children())
+        for view in self.views:
+            self.tree.insert("", tk.END, iid=str(view.slot_index), text=f"绘卷 #{view.slot_index}",
+                             values=(view.level, f"{view.rarity} {view.rarity_name}",
+                                     f"{view.record_type:#06x}", len(view.occupied_effects)))
+        count = len(self.views)
+        self.status_var.set(f"已列出 {count} 张有效绘卷（空槽按原生规则不写入）。"
+                            if count else "当前存档未找到有效绘卷记录。")
+        known = {view.slot_index for view in self.views}
+        if old is not None and old in known:
+            self.selected = old
+            self.tree.selection_set(str(old))
+            self._on_selected()
+        else:
+            self.selected = None
+            self.detail_var.set("选择一条绘卷后显示当前词条。")
+            for combo, var in zip(self.combos, self.slot_vars):
+                combo.set(""); var.set(""); combo.state(["disabled"])
+        self.preset_panel.refresh_choices()
+
+    def _on_selected(self) -> None:
+        selection = self.tree.selection()
+        if not selection:
+            return
+        self.selected = int(selection[0])
+        view = self._selected()
+        if view is None:
+            return
+        labels = (EMPTY_LABEL,) + self._labels()
+        opened = opened_empty_slot_index(view, profile=self.app.progression, big="绘卷")
+        self.detail_var.set(f"绘卷 #{view.slot_index} · 类型 {view.record_type:#06x} · "
+                            f"Lv{view.level} · 品质 {view.rarity} {view.rarity_name} · "
+                            f"已占用 {len(view.occupied_effects)}/7 槽")
+        for index, combo in enumerate(self.combos):
+            effect = view.effects[index]
+            var = self.slot_vars[index]
+            combo.configure(values=labels)
+            if effect.is_empty:
+                combo.set(EMPTY_LABEL)
+                can = index == opened
+                combo.state(["!disabled"] if can else ["disabled"])
+                var.set("新开可写槽" if can else "空槽锁定")
+                continue
+            if view.slot_is_fixed(index, self.db):
+                entry = self.db.lookup(effect.effect_id)
+                combo.set(entry.label if entry else f"{effect.effect_id:#010x}")
+                combo.state(["disabled"])
+                var.set("固定词条，不可改")
+                continue
+            entry = self.db.lookup(effect.effect_id)
+            combo.set(entry.label if entry else f"{effect.effect_id:#010x}（表外）")
+            combo.state(["!disabled"])
+            var.set(f"值={effect.value} 标记={effect.metadata:#010x}")
+        self.preset_panel.refresh_choices(view)
+
+    def apply_manual(self) -> None:
+        view = self._selected()
+        if view is None:
+            messagebox.showwarning("提示", "请先选择一条绘卷。")
+            return
+        edits = []
+        for index, combo in enumerate(self.combos):
+            if "disabled" in combo.state():
+                continue
+            entry = self.by_label.get(combo.get())
+            if entry is None:
+                continue
+            current = view.effects[index]
+            if not current.is_empty and current.effect_id == entry.effect_id:
+                continue
+            edits.append({"record_index": view.slot_index, "slot_index": index,
+                          "effect_id": entry.effect_id, "value": entry.value})
+        if not edits:
+            messagebox.showwarning("提示", "当前没有检测到绘卷词条改动。")
+            return
+        try:
+            target = view.slot_index
+            self.app.decrypted = scroll_engine.apply_scroll_edits(
+                self.app.decrypted, edits, scroll_db=self.db)
+            self.populate(scroll_engine.list_scrolls(self.app.decrypted))
+            self.tree.selection_set(str(target))
+            self.selected = target
+            self._on_selected()
+            self.app._status(f"绘卷 #{target} 的词条修改已应用到内存（尚未写入存档）")
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("绘卷词条未修改", str(error))
+
+    def _apply_preset(self, view, scope: str, preset, edits) -> str:
+        prepared = []
+        for edit in edits:
+            entry = self.db.lookup(edit["effect_id"])
+            if entry is None:
+                raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
+                                  "不在绘卷词条表，已拒绝整份预设")
+            prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        self.app.decrypted = scroll_engine.apply_scroll_edits(
+            self.app.decrypted, prepared, scroll_db=self.db)
+        self.populate(scroll_engine.list_scrolls(self.app.decrypted))
+        kept = sorted({e["slot_index"] + 1 for e in prepared})
+        skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
+        self.app._status(f"已把预设「{preset.name}」套到绘卷 #{view.slot_index} 的槽 {kept}（内存中，尚未写入存档）")
+        return (f"已套用「{preset.name}」到绘卷 #{view.slot_index}：套用槽 {kept}；"
+                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+
+
 class AccessoryEditorApp(tk.Tk):
     """Main window: save selection, record list, affix slots, write actions."""
 
@@ -1635,6 +2219,7 @@ class AccessoryEditorApp(tk.Tk):
         super().__init__()
         self.config = config if config is not None else load_config()
         self.state_root = self.config.resolved_backup_root()
+        self.userdata = UserDataStore.open(userdata_path(self.state_root))
         self.title(f"{TITLE} · v{version_info().version}")
         # The editor column is tall (词条槽 + 等级 + +值 + 种类 + 新建), so the
         # default window is sized for it and every column scrolls as a fallback.
@@ -1666,6 +2251,13 @@ class AccessoryEditorApp(tk.Tk):
             self.soul_db = AffixDb([])
             self.soul_db_error = str(error)
         self.soul_item_db = ItemDb.best_effort(default_soul_items_path())
+        # 绘卷词条库（独立池；无此文件时绘卷页签只读并说明原因）。
+        self.scroll_db_error = ""
+        try:
+            self.scroll_db = AffixDb.from_file(resource_root() / "data" / "scroll_affixes.json")
+        except Exception as error:  # noqa: BLE001
+            self.scroll_db = AffixDb([])
+            self.scroll_db_error = str(error)
         # 武器 / 防具页签：物品种类表（物品总目录全类别）+ 三个词条池。
         # 缺文件时页签只读并说明原因，而不是让整个窗口起不来（fail closed）。
         self.equipment_item_db = equipmentdb.load_equipment_item_db()
@@ -1690,6 +2282,8 @@ class AccessoryEditorApp(tk.Tk):
         self.saves: list[SaveDescriptor] = []
         self.accessory_views: list[AccessoryView] = []
         self.other_views: list[AccessoryView] = []
+        #: 当前读取存档的解锁档位；未读取任何存档时是旧版上限（默认保守）。
+        self.progression = limits.LEGACY
         # The array the listing came from: edits must reuse exactly this one.
         self.layout: InventoryLayout | None = None
         self.decrypted: bytes | None = None
@@ -1702,6 +2296,9 @@ class AccessoryEditorApp(tk.Tk):
         self._game_status_at = 0.0
 
         self._build_ui()
+        # 品质一改（尚未点应用），就刷新“+1 新开的那个最高空槽”是否可写。
+        self.rarity_var.trace_add("write", self._on_accessory_rarity_changed)
+        self.soul_rarity_var.trace_add("write", self._on_soul_rarity_changed)
         # 统一【应用修改】之后，饰品 / 魂核的逐字段按钮不再显示；控件对象保留，
         # 因为既有的启用/禁用逻辑与部分测试仍在引用它们（这里只从布局里撤下）。
         for button in (getattr(self, "level_button", None),
@@ -1924,6 +2521,8 @@ class AccessoryEditorApp(tk.Tk):
                               f"（{self.equipment_error or '未随包提供'}）")
             self.notebook.add(tab, text=label)
             self.equipment_tabs.append(tab)
+        self.scroll_tab = ScrollTab(self.notebook, self)
+        self.notebook.add(self.scroll_tab, text="绘卷")
 
         mid = ttk.Panedwindow(self.accessory_tab, orient=tk.HORIZONTAL)
         mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
@@ -2186,6 +2785,18 @@ class AccessoryEditorApp(tk.Tk):
                                     justify=tk.LEFT)
         self.item_label.pack(anchor=tk.W, pady=(6, 0))
 
+        self.accessory_favorite_panel = FavoritePanel(
+            right, self, "饰品", entries_cb=lambda: [(e.effect_id, e.label) for e in self.affix_db.all()],
+            current_cb=self._current_accessory_favorite, on_filter=self._on_accessory_favorite_filter)
+        self.accessory_favorite_panel.pack(fill=tk.X, pady=(6, 0))
+        self.accessory_preset_panel = PresetPanel(
+            right, self, get_view=self._selected_view,
+            scope_for=lambda view: "accessory" if view is not None else None,
+            save_skip=self._accessory_preset_save_skip, apply_skip=self._accessory_preset_apply_skip,
+            label_for=lambda eid: self.affix_db.describe(eid),
+            apply_callback=self._apply_accessory_preset)
+        self.accessory_preset_panel.pack(fill=tk.X, pady=(6, 0))
+
         mid.add(right_scroll, weight=3)
 
         ttk.Separator(self.accessory_tab, orient=tk.HORIZONTAL).pack(
@@ -2382,8 +2993,69 @@ class AccessoryEditorApp(tk.Tk):
         return next((view for view in self.accessory_views
                      if view.slot_index == self.selected_accessory), None)
 
+    # ------------------------------------------------ 饰品的喜爱词条 / 预设
+    def _accessory_favorite_entries(self) -> list[tuple[int, str]]:
+        return [(entry.effect_id, entry.label) for entry in self.affix_db.all()]
+
+    def _accessory_label_entries(self, keyword: str = ""):
+        only = getattr(self, "accessory_favorite_panel", None)
+        entries = self.affix_db.search(keyword) if keyword else self.affix_db.all()
+        if only is not None and only.only_var.get():
+            allowed = set(self.userdata.favorite_ids("饰品"))
+            entries = [entry for entry in entries if entry.effect_id in allowed]
+        return tuple(entries)
+
+    def _current_accessory_favorite(self):
+        for combo in self.slot_combos:
+            entry = self.affix_by_label.get(combo.get())
+            if entry is not None:
+                return entry
+        return None
+
+    def _on_accessory_favorite_filter(self) -> None:
+        if self.selected_accessory is not None and self._selected_view() is not None:
+            self._on_accessory_selected()
+
+    def _accessory_preset_save_skip(self, view) -> set[int]:
+        skip = set(view.fixed_slots(self.affix_db, grace_db=self.grace_db))
+        skip |= set(self._grace_slot_indexes(view))
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty or self.affix_db.lookup(effect.effect_id) is None:
+                skip.add(index)
+        return skip
+
+    def _accessory_preset_apply_skip(self, view) -> set[int]:
+        return set(view.fixed_slots(self.affix_db, grace_db=self.grace_db))
+
+    def _apply_accessory_preset(self, view, scope: str, preset, edits) -> str:
+        prepared = []
+        for edit in edits:
+            entry = self.affix_db.lookup(edit["effect_id"])
+            if entry is None:
+                raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
+                                  "不在饰品词条表，已拒绝整份预设")
+            prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        known_ids = accessory_catalog_ids(self.affix_db)
+        rarity_after = self._planned_accessory_rarity(view)
+        self.decrypted = apply_edits(
+            self.decrypted, prepared, grace_db=self.grace_db, affix_db=self.affix_db,
+            known_ids=known_ids, layout=self.layout, rarity_after=rarity_after)
+        layout = inspect_layout(self.decrypted, known_ids=known_ids)
+        target = view.slot_index
+        self._populate_accessories((self.decrypted,
+                                    list_accessories(self.decrypted, layout=layout, known_ids=known_ids),
+                                    self.checksum_ok, layout), keep_selection=True)
+        self.tree.selection_set(str(target))
+        self.selected_accessory = target
+        self._on_accessory_selected()
+        kept = sorted({e["slot_index"] + 1 for e in prepared})
+        skipped = sorted(i + 1 for i in self._accessory_preset_apply_skip(view))
+        self._status(f"已把预设「{preset.name}」套到饰品 #{target} 的槽 {kept}（内存中，尚未写入存档）")
+        return (f"已套用「{preset.name}」到饰品 #{target}：套用槽 {kept}；"
+                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+
     def _affix_search_hint(self) -> str:
-        return (f"共 {len(self.affix_db)} 条合法词条；在某一槽里输入关键词只缩小"
+        return (f"当前可选 {len(self._accessory_label_entries())} 条合法词条；在某一槽里输入关键词只缩小"
                 "该槽的下拉列表，别的槽不受影响。空格分隔多个关键词＝必须同时包含"
                 "（如「星 恢复」）")
 
@@ -2399,9 +3071,10 @@ class AccessoryEditorApp(tk.Tk):
         combo = self.slot_combos[index]
         keyword = keyword.strip()
         if not keyword:
-            combo.configure(values=self.affix_db.labels())
-            return len(self.affix_db)
-        matches = self.affix_db.search(keyword)
+            entries = self._accessory_label_entries()
+            combo.configure(values=tuple(entry.label for entry in entries))
+            return len(entries)
+        matches = self._accessory_label_entries(keyword)
         combo.configure(values=(EMPTY_LABEL,)
                         + tuple(entry.label for entry in matches))
         return len(matches)
@@ -2428,11 +3101,11 @@ class AccessoryEditorApp(tk.Tk):
         typed = self.slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.affix_by_label:
             return
-        matches = self.affix_db.search(typed)
+        matches = self._accessory_label_entries(typed)
         if len(matches) == 1:
             self.slot_combos[index].set(matches[0].label)
             self._on_slot_picked(index)
-            self.slot_combos[index].configure(values=self.affix_db.labels())
+            self.slot_combos[index].configure(values=tuple(e.label for e in self._accessory_label_entries()))
             self.search_status_var.set(
                 f"槽{index + 1}: 已选中 {matches[0].label}")
         elif matches:
@@ -2447,8 +3120,9 @@ class AccessoryEditorApp(tk.Tk):
 
     def _reset_affix_lists(self) -> None:
         """Every slot gets the full catalog back (called when a record is picked)."""
+        labels = tuple(entry.label for entry in self._accessory_label_entries())
         for combo in self.slot_combos:
-            combo.configure(values=self.affix_db.labels())
+            combo.configure(values=labels)
         self.search_status_var.set(self._affix_search_hint())
 
     @staticmethod
@@ -2471,7 +3145,7 @@ class AccessoryEditorApp(tk.Tk):
         typed = self.slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.affix_by_label:
             return typed
-        matches = self.affix_db.search(typed)
+        matches = self._accessory_label_entries(typed)
         if len(matches) == 1:
             self.slot_combos[index].set(matches[0].label)
             return matches[0].label
@@ -2663,6 +3337,7 @@ class AccessoryEditorApp(tk.Tk):
 
         level_frame = ttk.LabelFrame(right, text=f"魂核等级（上限 {limits.LEVEL_CAP}）",
                                      padding=(6, 4))
+        self.soul_level_frame = level_frame
         level_frame.pack(fill=tk.X, pady=(6, 0))
         level_row = ttk.Frame(level_frame)
         level_row.pack(fill=tk.X)
@@ -2684,6 +3359,7 @@ class AccessoryEditorApp(tk.Tk):
         rarity_frame = ttk.LabelFrame(
             right, text=f"魂核稀有度（0..{limits.rarity_cap('魂核')}，字段 +0x30）",
             padding=(6, 4))
+        self.soul_rarity_frame = rarity_frame
         rarity_frame.pack(fill=tk.X, pady=(6, 0))
         rarity_row = ttk.Frame(rarity_frame)
         rarity_row.pack(fill=tk.X)
@@ -2720,6 +3396,18 @@ class AccessoryEditorApp(tk.Tk):
                   justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
         self.soul_kind_choices: dict[str, object] = {}
         self.soul_by_label = {entry.label: entry for entry in self.soul_db.all()}
+
+        self.soul_favorite_panel = FavoritePanel(
+            right, self, "魂核", entries_cb=lambda: [(e.effect_id, e.label) for e in self.soul_db.all()],
+            current_cb=self._current_soul_favorite, on_filter=self._on_soul_favorite_filter)
+        self.soul_favorite_panel.pack(fill=tk.X, pady=(6, 0))
+        self.soul_preset_panel = PresetPanel(
+            right, self, get_view=self._selected_soul,
+            scope_for=lambda view: "soul" if view is not None else None,
+            save_skip=self._soul_preset_save_skip, apply_skip=self._soul_preset_apply_skip,
+            label_for=lambda eid: self.soul_db.describe(eid),
+            apply_callback=self._apply_soul_preset)
+        self.soul_preset_panel.pack(fill=tk.X, pady=(6, 0))
 
         soul_create = ttk.LabelFrame(
             self.soul_tab, text="无中生有（实验性：新建一个魂核放进空槽）", padding=(6, 4))
@@ -2831,8 +3519,62 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_kind_filter_var.set(ALL_FILTER)
         self._refresh_soul_tree()
 
+    # ------------------------------------------------ 魂核的喜爱词条 / 预设
+    def _soul_label_entries(self, keyword: str = ""):
+        only = getattr(self, "soul_favorite_panel", None)
+        entries = self.soul_db.search(keyword) if keyword else self.soul_db.all()
+        if only is not None and only.only_var.get():
+            allowed = set(self.userdata.favorite_ids("魂核"))
+            entries = [entry for entry in entries if entry.effect_id in allowed]
+        return tuple(entries)
+
+    def _current_soul_favorite(self):
+        for combo in self.soul_slot_combos:
+            entry = self.soul_by_label.get(combo.get())
+            if entry is not None:
+                return entry
+        return None
+
+    def _on_soul_favorite_filter(self) -> None:
+        if self.selected_soul is not None and self._selected_soul() is not None:
+            self._on_soul_selected()
+
+    def _soul_preset_save_skip(self, view) -> set[int]:
+        skip = set(view.fixed_slots(self.soul_db))
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty or self.soul_db.lookup(effect.effect_id) is None:
+                skip.add(index)
+        return skip
+
+    def _soul_preset_apply_skip(self, view) -> set[int]:
+        return set(view.fixed_slots(self.soul_db))
+
+    def _apply_soul_preset(self, view, scope: str, preset, edits) -> str:
+        prepared = []
+        for edit in edits:
+            entry = self.soul_db.lookup(edit["effect_id"])
+            if entry is None:
+                raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
+                                  "不在魂核词条表，已拒绝整份预设")
+            prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        target = view.slot_index
+        self.decrypted = apply_soul_edits(
+            self.decrypted, prepared, soul_db=self.soul_db, soul_item_db=self.soul_item_db,
+            known_ids=self.soul_known_ids, layout=self.soul_layout,
+            rarity_after=self._planned_soul_rarity(view))
+        self._populate_soul_cores()
+        if self.soul_tree.exists(str(target)):
+            self.soul_tree.selection_set(str(target))
+            self.selected_soul = target
+            self._on_soul_selected()
+        kept = sorted({e["slot_index"] + 1 for e in prepared})
+        skipped = sorted(i + 1 for i in self._soul_preset_apply_skip(view))
+        self._status(f"已把预设「{preset.name}」套到魂核 #{target} 的槽 {kept}（内存中，尚未写入存档）")
+        return (f"已套用「{preset.name}」到魂核 #{target}：套用槽 {kept}；"
+                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+
     def _soul_search_hint(self) -> str:
-        return (f"共 {len(self.soul_db)} 条合法魂核词条；在某一槽里输入关键词只缩小"
+        return (f"当前可选 {len(self._soul_label_entries())} 条合法魂核词条；在某一槽里输入关键词只缩小"
                 "该槽的下拉列表，别的槽不受影响。空格分隔多个关键词＝必须同时包含")
 
     def _filter_soul_slot(self, index: int, keyword: str) -> int:
@@ -2840,9 +3582,10 @@ class AccessoryEditorApp(tk.Tk):
         combo = self.soul_slot_combos[index]
         keyword = keyword.strip()
         if not keyword:
-            combo.configure(values=self.soul_db.labels())
-            return len(self.soul_db)
-        matches = self.soul_db.search(keyword)
+            entries = self._soul_label_entries()
+            combo.configure(values=tuple(entry.label for entry in entries))
+            return len(entries)
+        matches = self._soul_label_entries(keyword)
         combo.configure(values=(EMPTY_LABEL,)
                         + tuple(entry.label for entry in matches))
         return len(matches)
@@ -2867,11 +3610,12 @@ class AccessoryEditorApp(tk.Tk):
         typed = self.soul_slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.soul_by_label:
             return
-        matches = self.soul_db.search(typed)
+        matches = self._soul_label_entries(typed)
         if len(matches) == 1:
             self.soul_slot_combos[index].set(matches[0].label)
             self._on_soul_slot_picked(index)
-            self.soul_slot_combos[index].configure(values=self.soul_db.labels())
+            self.soul_slot_combos[index].configure(
+                values=tuple(entry.label for entry in self._soul_label_entries()))
             self.soul_search_status_var.set(
                 f"槽{index + 1}: 已选中 {matches[0].label}")
         elif matches:
@@ -2885,8 +3629,9 @@ class AccessoryEditorApp(tk.Tk):
                 f"槽{index + 1}: 「{typed}」没有匹配到任何魂核词条")
 
     def _reset_soul_lists(self) -> None:
+        labels = tuple(entry.label for entry in self._soul_label_entries())
         for combo in self.soul_slot_combos:
-            combo.configure(values=self.soul_db.labels())
+            combo.configure(values=labels)
         self.soul_search_status_var.set(self._soul_search_hint())
 
     def _resolve_soul_slot_text(self, index: int) -> str:
@@ -2895,7 +3640,7 @@ class AccessoryEditorApp(tk.Tk):
         typed = self.soul_slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.soul_by_label:
             return typed
-        matches = self.soul_db.search(typed)
+        matches = self._soul_label_entries(typed)
         if len(matches) == 1:
             self.soul_slot_combos[index].set(matches[0].label)
             return matches[0].label
@@ -3027,7 +3772,7 @@ class AccessoryEditorApp(tk.Tk):
                 ["!disabled"] if affix_value_editable(entry) else ["disabled"])
         self.soul_level_var.set(str(view.level))
         self.soul_level_status_var.set(
-            f"当前 Lv{view.level}（范围 1..{MAX_ITEM_LEVEL}）。"
+            f"当前 Lv{view.level}（范围 1..{limits.level_cap(None, self.progression)}）。"
             "只改等级字段，词条数值不随等级变化；请谨慎修改并进游戏确认。"
         )
         self._refresh_soul_rarity_state(view)
@@ -3056,6 +3801,34 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_kind_combo.state(["!disabled", "readonly"] if choices
                                    else ["disabled"])
         self.soul_kind_button.state(["!disabled"] if choices else ["disabled"])
+        self._refresh_opened_soul_slots(view)
+        self.soul_preset_panel.refresh_choices(view)
+
+    def _planned_soul_rarity(self, view: SoulCoreView) -> int | None:
+        try:
+            value = int(self.soul_rarity_var.get().strip(), 10)
+        except (TypeError, ValueError):
+            return None
+        return value if value != view.rarity else None
+
+    def _on_soul_rarity_changed(self, *_args) -> None:
+        if self.selected_soul is None:
+            return
+        view = self._selected_soul()
+        if view is not None:
+            self._refresh_opened_soul_slots(view)
+
+    def _refresh_opened_soul_slots(self, view: SoulCoreView) -> None:
+        """魂核提升品质 +1 后只开放新开的最高空槽（R4 即下标 4）。"""
+        opened = opened_empty_slot_index(
+            view, rarity_after=self._planned_soul_rarity(view),
+            profile=self.progression, big="魂核")
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty and index < len(self.soul_slot_combos):
+                apply_empty_slot_state(
+                    self.soul_slot_combos[index], self.soul_slot_labels[index],
+                    self.soul_value_entries[index], self.soul_value_vars[index],
+                    allow_empty=index == opened)
 
     def _soul_edit_for(self, index: int, view: SoulCoreView) -> dict[str, int] | None:
         """Build the pending 魂核 edit for one slot (``None`` when unchanged)."""
@@ -3108,11 +3881,12 @@ class AccessoryEditorApp(tk.Tk):
             messagebox.showwarning("提示", "当前没有检测到改动")
             return
         target = view.slot_index
+        rarity_after = self._planned_soul_rarity(view)
         try:
             self.decrypted = apply_soul_edits(
                 self.decrypted, tuple(edits), soul_db=self.soul_db,
                 soul_item_db=self.soul_item_db, known_ids=self.soul_known_ids,
-                layout=self.soul_layout)
+                layout=self.soul_layout, rarity_after=rarity_after)
         except Exception as error:  # noqa: BLE001 - surfaced through the GUI
             messagebox.showerror("错误", str(error))
             return
@@ -3176,8 +3950,8 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_rarity_var.set(str(view.rarity))
         self.soul_rarity_status_var.set(
             f"当前 {view.rarity}{colored}（{view.rarity_name}）。范围 0..{cap}"
-            f"（魂核比其它大类低一档）；颜色对照 {RARITY_COLOR_HINT}；"
-            f"橙色（5）在当前周目不可达。{limits.describe_origin()}")
+            f"（魂核上限）；颜色对照 {RARITY_COLOR_HINT}；"
+            f"{limits.describe_origin(self.progression)}")
         self._set_soul_rarity_enabled(True)
 
     def apply_soul_rarity_to_selection(self) -> None:
@@ -3205,7 +3979,7 @@ class AccessoryEditorApp(tk.Tk):
             "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
             "词条、等级、标识都不动；\n"
             f"· 合法范围 {cap_text}（魂核上限比其它大类低）；\n"
-            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）在当前周目不可达；\n"
+            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份。",
             icon="warning",
         ):
@@ -3337,15 +4111,17 @@ class AccessoryEditorApp(tk.Tk):
         souls = len([view for view in self.soul_views if not view.unidentified])
         if souls:
             counts.append(f"{souls} 个魂核")
-        scrolls = int(getattr(self.layout, "scroll_count", 0) or 0)
+        scrolls = len(getattr(getattr(self, "scroll_tab", None), "views", ()) or ())
         if scrolls:
-            counts.append(f"绘卷 {scrolls} 条（暂不支持绘卷页签）")
+            counts.append(f"绘卷 {scrolls} 张")
         head = "已读取 " + ("、".join(counts) if counts else "没有可列出的记录")
         hints = ["武器/防具见上方【武器】【防具】页签"]
         if accessories:
             hints.append("饰品见【饰品】页签")
         if souls:
             hints.append("魂核见【魂核（魂之核）】页签")
+        if scrolls:
+            hints.append("绘卷见【绘卷】页签")
         self._status(f"{head}{suffix} · " + "；".join(hints))
 
     def _status(self, text: str) -> None:
@@ -3458,6 +4234,7 @@ class AccessoryEditorApp(tk.Tk):
     def _invalidate_loaded_save(self) -> None:
         """The file changed underneath us: force a re-read before any write."""
         self.decrypted = None
+        self.progression = limits.LEGACY
         self.accessory_views = []
         self.other_views = []
         for tab in getattr(self, "equipment_tabs", []):
@@ -3489,7 +4266,29 @@ class AccessoryEditorApp(tk.Tk):
         item = self.equipment_item_db.lookup(record_type)
         if item is None or not item.big:
             return None
-        return equipmentdb.rarity_cap_for_big(item.big)
+        return limits.rarity_cap(item.big, self.progression)
+
+    def _refresh_progression_widgets(self) -> None:
+        """把已读取存档的上限写进各页签的标题与默认新建等级。"""
+        profile = self.progression
+        level_cap = limits.level_cap(None, profile)
+        for owner, big in ((self, "饰品"),):
+            for name, text in (
+                ("level_frame", f"等级（上限 {level_cap}）"),
+                ("plus_frame", f"+值（0..{limits.plus_cap(big, profile)}，字段 +0x0A）"),
+                ("rarity_frame", f"稀有度（0..{limits.rarity_cap(big, profile)}，字段 +0x30）"),
+                ("soul_level_frame", f"魂核等级（上限 {level_cap}）"),
+                ("soul_rarity_frame", f"魂核稀有度（0..{limits.rarity_cap('魂核', profile)}，字段 +0x30）"),
+            ):
+                widget = getattr(owner, name, None)
+                if widget is not None:
+                    widget.configure(text=text)
+        for name in ("create_level_var", "create_soul_level_var"):
+            var = getattr(self, name, None)
+            if var is not None:
+                var.set(str(level_cap))
+        for tab in getattr(self, "equipment_tabs", []):
+            tab.apply_progression(profile)
 
     def refresh_saves(self) -> None:
         self._run_worker(self._load_saves)
@@ -3553,12 +4352,15 @@ class AccessoryEditorApp(tk.Tk):
         self.baseline = data
         self.checksum_ok = bool(checksum_ok)
         self.layout = layout
+        self.progression = progression_for_save(data, layout=layout)
+        self._refresh_progression_widgets()
         # The catalog evidence and the located array the records were *listed* with:
         # every later edit reuses these two, so a record index can never resolve to
         # a different item than the one the user selected.
         self.known_ids = accessory_catalog_ids(self.affix_db)
         self._populate_soul_cores()
         self._populate_equipment_tabs()
+        self.scroll_tab.populate(scroll_engine.list_scrolls(data))
         # Only records whose affixes really are 饰品词条 are editable accessories;
         # weapons/armour/绘卷 share the same array and are reported separately.
         # ``is_accessory is None`` means no catalog evidence was supplied, so the
@@ -3753,6 +4555,34 @@ class AccessoryEditorApp(tk.Tk):
         self._refresh_plus_state(view)
         self._refresh_rarity_state(view)
         self._refresh_kind_state(view)
+        self._refresh_opened_accessory_slots(view)
+        self.accessory_preset_panel.refresh_choices(view)
+
+    def _planned_accessory_rarity(self, view: AccessoryView) -> int | None:
+        try:
+            value = int(self.rarity_var.get().strip(), 10)
+        except (TypeError, ValueError):
+            return None
+        return value if value != view.rarity else None
+
+    def _on_accessory_rarity_changed(self, *_args) -> None:
+        if self.selected_accessory is None:
+            return
+        view = self._selected_view()
+        if view is not None:
+            self._refresh_opened_accessory_slots(view)
+
+    def _refresh_opened_accessory_slots(self, view: AccessoryView) -> None:
+        """提升品质 +1 时只开放新开的最高空槽；其余空槽保持置灰。"""
+        opened = opened_empty_slot_index(
+            view, rarity_after=self._planned_accessory_rarity(view),
+            profile=self.progression, big="饰品")
+        for index, effect in enumerate(view.effects):
+            if effect.is_empty and index < len(self.slot_combos):
+                apply_empty_slot_state(
+                    self.slot_combos[index], self.slot_labels[index],
+                    self.value_entries[index], self.value_vars[index],
+                    allow_empty=index == opened)
 
     def _set_grace_enabled(self, enabled: bool) -> None:
         state = ["!disabled"] if enabled else ["disabled"]
@@ -4134,6 +4964,9 @@ class AccessoryEditorApp(tk.Tk):
         if tab is self.soul_tab:
             self.apply_all_soul()
             return
+        if tab is getattr(self, "scroll_tab", None):
+            self.scroll_tab.apply_manual()
+            return
         messagebox.showwarning(
             "提示", "请用当前页签自己的【应用修改】按钮应用这一页的改动。")
 
@@ -4156,13 +4989,16 @@ class AccessoryEditorApp(tk.Tk):
             messagebox.showwarning("提示", "当前没有检测到改动")
             return
         known_ids = accessory_catalog_ids(self.affix_db)
+        view = self._selected_view()
+        rarity_after = self._planned_accessory_rarity(view) if view is not None else None
         try:
             # Same catalog evidence and same located array as the listing, so a
             # record index cannot resolve to a different item while editing.
             self.decrypted = apply_edits(self.decrypted, edits, grace_db=self.grace_db,
                                          affix_db=self.affix_db,
                                          known_ids=known_ids,
-                                         layout=self.layout)
+                                         layout=self.layout,
+                                         rarity_after=rarity_after)
         except Exception as error:  # noqa: BLE001 - surfaced through the GUI
             messagebox.showerror("错误", str(error))
             return
@@ -4198,8 +5034,8 @@ class AccessoryEditorApp(tk.Tk):
         self.plus_var.set(str(view.plus_value))
         self.plus_status_var.set(
             f"当前 +{view.plus_value}（字段 +0x0A，只写这两个字节；"
-            f"合法范围 0..{MAX_RECORD_PLUS}——这是实测到的取值范围，"
-            "游戏自身的上限没有可核对的依据）。"
+            f"合法范围 0..{limits.plus_cap('饰品', self.progression)}，"
+            "随存档解锁的周目上限提高，极限 +120）。"
             "该字段已由游戏内实测确认：物品卡显示的 +13/+18/+19 与存档字节一致。"
         )
         self.plus_status_label.configure(foreground="#1a7f37")
@@ -4216,8 +5052,8 @@ class AccessoryEditorApp(tk.Tk):
             self._set_level_enabled(False)
             return
         self.level_status_var.set(
-            f"当前 Lv{view.level}（合法范围 1..{MAX_ITEM_LEVEL}；"
-            f"游戏可序列化的上限就是 {MAX_ITEM_LEVEL}）。"
+            f"当前 Lv{view.level}（合法范围 1..{limits.level_cap(None, self.progression)}；"
+            f"未解锁 DLC2 的旧档为 180，解锁后为 200）。"
             "只改等级本身：存档里同种饰品的词条数值不随等级变化（已实测），"
             "但游戏是否会在读取后按等级重算显示数值无法由存档证明，"
             "所以请谨慎修改，改完进游戏确认。"
@@ -4383,7 +5219,7 @@ class AccessoryEditorApp(tk.Tk):
         self.rarity_status_var.set(
             f"当前 {view.rarity}{colored}（{view.rarity_name}）。范围 0..{cap}"
             f"（按大类「饰品」）；颜色对照 {RARITY_COLOR_HINT}；"
-            f"橙色（5）在当前周目不可达。{limits.describe_origin()}")
+            f"{limits.describe_origin(self.progression)}")
         self.rarity_status_label.configure(foreground="#1a7f37")
         self._set_rarity_enabled(True)
 
@@ -4408,7 +5244,7 @@ class AccessoryEditorApp(tk.Tk):
             "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
             "词条、等级、+值、标识都不动；\n"
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
-            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）在当前周目不可达；\n"
+            f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「回滚」恢复。",
             icon="warning",
         ):
@@ -4449,7 +5285,7 @@ class AccessoryEditorApp(tk.Tk):
             "确认修改 +值",
             f"把记录 #{target} 的 +值改成 {value}？\n\n"
             "· 只写入 +值 字段（+0x0A）与校验和，词条、等级、标识都不动；\n"
-            f"· 合法范围 0..{MAX_RECORD_PLUS}（实测范围）；\n"
+            f"· 合法范围 0..{limits.plus_cap('饰品', self.progression)}（随存档解锁上限变化）；\n"
             "· 该字段已在游戏内确认就是物品卡上的 +值，改完请进游戏复核；\n"
             "· 存档写入前会自动备份，出问题可以用「回滚」恢复。",
             icon="warning",

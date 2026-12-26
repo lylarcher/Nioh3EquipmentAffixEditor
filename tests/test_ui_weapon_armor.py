@@ -80,7 +80,7 @@ class EquipmentTabTestCase(UiTestCase):
                          (self.melee_only.effect_id, self.melee_only.value, FIXED_BIT),
                          (self.grace.effect_id, 0, GRACE_META))),
             4: support.build_record(
-                record_type=self.bow.item_id, level=120, rarity=5,
+                record_type=self.bow.item_id, level=120, rarity=4,
                 effects=((self.bow_only.effect_id, self.bow_only.value, PLAIN),)),
             5: support.build_record(
                 record_type=self.body.item_id, level=180, rarity=4, plus=30,
@@ -101,7 +101,7 @@ class EquipmentTabTestCase(UiTestCase):
         labels = [self.app.notebook.tab(tab, "text")
                   for tab in self.app.notebook.tabs()]
         self.assertEqual(labels[:2], ["饰品", "魂核（魂之核）"])
-        self.assertEqual(labels[2:], ["武器", "防具"])
+        self.assertEqual(labels[2:], ["武器", "防具", "绘卷"])
         self.assertEqual([tab.big for tab in self.app.equipment_tabs], ["武器", "防具"])
 
     def test_each_tab_lists_only_its_own_big_class(self) -> None:
@@ -575,12 +575,12 @@ class EquipmentTabTestCase(UiTestCase):
         return self.select("武器", 3)
 
     def test_the_row_lists_only_the_changeable_blessings(self) -> None:
-        """用户规则：恩宠只能换恩宠，所以下拉只列恩宠族（恩宠 10 + 上位恩宠 11）。"""
+        """恩宠只能换恩宠：DLC2 后名表收录当前版本 36 条可替换恩宠。"""
         tab = self.tab("武器")
         self.assertIn("可替换", tab.grace_frame.cget("text"))
         self.assertEqual(tuple(tab.grace_combo.cget("values")), tab.grace_values)
         self.assertEqual(len(tab.grace_values), len(self.grace_db.grace_entries()))
-        self.assertEqual(len(tab.grace_values), 21)
+        self.assertEqual(len(tab.grace_values), 36)
         kinds = {label.rsplit("（", 1)[-1].rstrip("）") for label in tab.grace_values}
         self.assertEqual(kinds, {"恩宠", "上位恩宠"})
         self.assertNotIn("武士套装", kinds)

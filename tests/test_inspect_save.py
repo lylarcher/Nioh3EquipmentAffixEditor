@@ -224,7 +224,7 @@ class ReportTests(unittest.TestCase):
                 effects=((self.affixes[0].effect_id, 20, 0x40), (0x004FA3, 0, 0))),
             2: support.build_record(
                 record_type=0x4001,
-                effects=((self.affixes[1].effect_id, 20, 0x40), (0x00FB1D, 0, 0))),
+                effects=((self.affixes[1].effect_id, 20, 0x40), (0x0000DEAD, 0, 0))),
         })
         payload = inspect_save.inspect(save, self.db)
         self.assertEqual(payload["grace_affix_total"], 2)
@@ -232,7 +232,7 @@ class ReportTests(unittest.TestCase):
                                            grace_db=GraceDb.best_effort())
         self.assertIn("稻荷神的恩宠", text)
         self.assertIn("名表未收录", text)
-        self.assertIn("0x00fb1d", text)
+        self.assertIn("0x0000dead", text)
 
     def test_report_without_a_name_table_still_lists_the_ids(self) -> None:
         save = support.build_plain_save(records_by_slot={

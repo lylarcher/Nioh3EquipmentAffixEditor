@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-equipment-items/v1",
-  "count": 2255,
-  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录（全部大类）",
+  "count": 2512,
+  "source": "仁王3词条装备库v2.21.xlsx / 物品总目录（全类别）+ PC 3.1.1.0 运行时目录增量",
   "conflicts": [
     "0x1521 表中同时是「八咫镜[武士]」与「八咫镜[忍者]」，保留「八咫镜[武士]」",
     "0x1ac2 表中同时是「使役符·饿鬼 x6」与「使役符·棘饿鬼 x6」，保留「使役符·饿鬼 x6」"
@@ -18046,6 +18046,2062 @@
       "small": "工法书",
       "big": "关键道具",
       "source": ""
+    },
+    {
+      "item_id": 40740,
+      "name": "美浓传打刀",
+      "category": "武士武器",
+      "small": "刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14809,
+      "name": "蜥蜴丸",
+      "category": "忍者武器",
+      "small": "忍刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 62620,
+      "name": "美浓传打刀双刀",
+      "category": "武士武器",
+      "small": "双刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 3435,
+      "name": "血吸·蜘蛛切",
+      "category": "忍者武器",
+      "small": "忍双刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 52146,
+      "name": "长枪",
+      "category": "武士武器",
+      "small": "枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 12226,
+      "name": "破栅之斧",
+      "category": "武士武器",
+      "small": "斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63541,
+      "name": "间谍锁镰",
+      "category": "忍者武器",
+      "small": "锁镰",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45340,
+      "name": "大和传大太刀",
+      "category": "武士武器",
+      "small": "大太刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34547,
+      "name": "紫檀旋棍",
+      "category": "忍者武器",
+      "small": "旋棍",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 40064,
+      "name": "山贼手斧",
+      "category": "忍者武器",
+      "small": "手斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 24305,
+      "name": "黑铁薙刀镰",
+      "category": "武士武器",
+      "small": "薙刀镰",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25010,
+      "name": "下忍机关棍",
+      "category": "忍者武器",
+      "small": "机关棍",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 1519,
+      "name": "皮手甲",
+      "category": "武士武器",
+      "small": "手甲",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 24705,
+      "name": "土蜘蛛众手甲钩",
+      "category": "忍者武器",
+      "small": "手甲钩",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55151,
+      "name": "步兵盾矛",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33366,
+      "name": "琉球盾矛",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63116,
+      "name": "长弓",
+      "category": "远程武器",
+      "small": "弓",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 21743,
+      "name": "种子岛枪",
+      "category": "远程武器",
+      "small": "火枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 12961,
+      "name": "手持大炮",
+      "category": "远程武器",
+      "small": "大炮",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 59792,
+      "name": "盗贼轻铠　面具",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45376,
+      "name": "盗贼轻铠　胸甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49635,
+      "name": "盗贼轻铠　臂甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 51487,
+      "name": "盗贼轻铠　膝甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 47077,
+      "name": "盗贼轻铠　腿甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 52771,
+      "name": "足轻中铠　阵笠",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5078,
+      "name": "足轻中铠　胸甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 6646,
+      "name": "足轻中铠　臂甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 48035,
+      "name": "足轻中铠　膝甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 22146,
+      "name": "足轻中铠　腿甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 53345,
+      "name": "盗贼之铠　头盔",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 9044,
+      "name": "盗贼之铠　胸甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63111,
+      "name": "盗贼之铠　臂甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 56936,
+      "name": "盗贼之铠　膝甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19224,
+      "name": "盗贼之铠　腿甲",
+      "category": "防具",
+      "small": "",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19642,
+      "name": "石田正宗",
+      "category": "武士武器",
+      "small": "刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55780,
+      "name": "波游兼光",
+      "category": "武士武器",
+      "small": "刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16126,
+      "name": "一文字宗吉",
+      "category": "武士武器",
+      "small": "刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 13393,
+      "name": "总督军刀",
+      "category": "忍者武器",
+      "small": "忍刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 46006,
+      "name": "崇信者军刀",
+      "category": "忍者武器",
+      "small": "忍刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18913,
+      "name": "了戒·无铭金重",
+      "category": "武士武器",
+      "small": "双刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 46770,
+      "name": "川童双柴刀",
+      "category": "武士武器",
+      "small": "双刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 2780,
+      "name": "佑庵忍双刀",
+      "category": "忍者武器",
+      "small": "忍双刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 13574,
+      "name": "鬼左近之枪",
+      "category": "武士武器",
+      "small": "枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 38729,
+      "name": "宝藏院十字枪",
+      "category": "武士武器",
+      "small": "枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 827,
+      "name": "狱卒鬼枪斧",
+      "category": "武士武器",
+      "small": "枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 9269,
+      "name": "酒吞童子的铁棒",
+      "category": "武士武器",
+      "small": "斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 61991,
+      "name": "肥前之熊战斧",
+      "category": "武士武器",
+      "small": "斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49404,
+      "name": "宗意锁镰",
+      "category": "忍者武器",
+      "small": "锁镰",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 44338,
+      "name": "晒衣杆",
+      "category": "武士武器",
+      "small": "大太刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45872,
+      "name": "二天大木太刀",
+      "category": "武士武器",
+      "small": "大太刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25228,
+      "name": "川童骨锯",
+      "category": "武士武器",
+      "small": "大太刀",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 23513,
+      "name": "狱妖旋棍",
+      "category": "忍者武器",
+      "small": "旋棍",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16917,
+      "name": "天龙旋棍",
+      "category": "忍者武器",
+      "small": "旋棍",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 65136,
+      "name": "狱妖手斧",
+      "category": "忍者武器",
+      "small": "手斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 558,
+      "name": "破瓶二丁斧",
+      "category": "忍者武器",
+      "small": "手斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 32227,
+      "name": "下针射手手斧",
+      "category": "忍者武器",
+      "small": "手斧",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55547,
+      "name": "肥前之熊薙刀镰",
+      "category": "武士武器",
+      "small": "薙刀镰",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 21077,
+      "name": "山姬薙刀镰",
+      "category": "武士武器",
+      "small": "薙刀镰",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20956,
+      "name": "宗意机关棍",
+      "category": "忍者武器",
+      "small": "机关棍",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45719,
+      "name": "鬼神手甲",
+      "category": "武士武器",
+      "small": "手甲",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 59508,
+      "name": "佑庵手甲钩",
+      "category": "忍者武器",
+      "small": "手甲钩",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25615,
+      "name": "打刀·阵笠",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18847,
+      "name": "天逆矛·天石盾",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 38770,
+      "name": "天逆矛·天石盾",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43037,
+      "name": "晓星剑盾",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25454,
+      "name": "晓星剑盾",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19617,
+      "name": "炼金术师剑盾",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 17874,
+      "name": "暗夜剑盾",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63648,
+      "name": "暗夜剑盾",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33286,
+      "name": "炼金兵剑盾",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63211,
+      "name": "炼金兵剑盾",
+      "category": "忍者武器",
+      "small": "忍盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19130,
+      "name": "西国无双之弓",
+      "category": "远程武器",
+      "small": "弓",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 57312,
+      "name": "下针射手火枪",
+      "category": "远程武器",
+      "small": "火枪",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 39377,
+      "name": "井上流大炮",
+      "category": "远程武器",
+      "small": "大炮",
+      "big": "武器",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 58419,
+      "name": "新选组队服　袖套",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49106,
+      "name": "新选组队服　护额",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 61160,
+      "name": "新选组队服　羽织",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 48824,
+      "name": "新选组队服　足履",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63949,
+      "name": "新选组队服　裤裙",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 24309,
+      "name": "万两义贼之铠　面具",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 61968,
+      "name": "万两义贼之铠　胸甲",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 1921,
+      "name": "万两义贼之铠　臂甲",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 42722,
+      "name": "万两义贼之铠　膝甲",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14866,
+      "name": "万两义贼之铠　腿甲",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 11317,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 53416,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20597,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 50449,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 48704,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 26635,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 478,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 39726,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 41660,
+      "name": "叛军浪士之铠　斗笠",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 23478,
+      "name": "叛军浪士之铠　胸甲",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 23255,
+      "name": "叛军浪士之铠　臂甲",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 26849,
+      "name": "叛军浪士之铠　膝甲",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5126,
+      "name": "叛军浪士之铠　腿甲",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 28301,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18843,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 48705,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 17819,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43096,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 2211,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 6304,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43048,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34493,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33762,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 7136,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 38964,
+      "name": "炼金术师装束　面具",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 46597,
+      "name": "炼金术师装束　上衣",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33998,
+      "name": "炼金术师装束　手套",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 9518,
+      "name": "炼金术师装束　下裳",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16318,
+      "name": "炼金术师装束　靴子",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 41992,
+      "name": "炼金术师装束　面具",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 23886,
+      "name": "炼金术师装束　上衣",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 46388,
+      "name": "炼金术师装束　手套",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 7236,
+      "name": "炼金术师装束　下裳",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 64340,
+      "name": "炼金术师装束　靴子",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 22923,
+      "name": "一揆众武将之铠　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 1965,
+      "name": "一揆众武将之铠　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55670,
+      "name": "一揆众武将之铠　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 10517,
+      "name": "一揆众武将之铠　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 29763,
+      "name": "一揆众武将之铠　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 53206,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 62422,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20427,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 28468,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 26023,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49624,
+      "name": "黑骑士铠甲　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 47567,
+      "name": "黑骑士铠甲　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 27170,
+      "name": "黑骑士铠甲　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 58494,
+      "name": "黑骑士铠甲　腰甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 15708,
+      "name": "黑骑士铠甲　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5883,
+      "name": "板甲　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55647,
+      "name": "板甲　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 44577,
+      "name": "板甲　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33692,
+      "name": "板甲　腰甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43119,
+      "name": "板甲　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34454,
+      "name": "板甲　头盔",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 44776,
+      "name": "板甲　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 917,
+      "name": "板甲　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5212,
+      "name": "板甲　腰甲",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63564,
+      "name": "板甲　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 26397,
+      "name": "西国无双之铠　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55588,
+      "name": "西国无双之铠　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43105,
+      "name": "西国无双之铠　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49207,
+      "name": "西国无双之铠　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 42373,
+      "name": "西国无双之铠　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 28201,
+      "name": "南蛮战甲　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 24103,
+      "name": "南蛮战甲　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19548,
+      "name": "南蛮战甲　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 40915,
+      "name": "南蛮战甲　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 36127,
+      "name": "南蛮战甲　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 35541,
+      "name": "南蛮战甲　头盔",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 36597,
+      "name": "南蛮战甲　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18825,
+      "name": "南蛮战甲　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18433,
+      "name": "南蛮战甲　膝甲",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 8571,
+      "name": "南蛮战甲　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 59899,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 4950,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18217,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 60240,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 12612,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 33153,
+      "name": "崇信者之铠　头盔",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 8074,
+      "name": "崇信者之铠　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34353,
+      "name": "崇信者之铠　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 52641,
+      "name": "崇信者之铠　下衣",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 52703,
+      "name": "崇信者之铠　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 3416,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19079,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16914,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18398,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 4873,
+      "name": "ダミー",
+      "category": "防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 8797,
+      "name": "下针射手装束　头巾",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 41826,
+      "name": "下针射手装束　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 44074,
+      "name": "下针射手装束　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43186,
+      "name": "下针射手装束　膝甲",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 7437,
+      "name": "下针射手装束　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 10346,
+      "name": "宗意轻铠　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 46328,
+      "name": "宗意轻铠　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 3476,
+      "name": "宗意轻铠　膝甲",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 30135,
+      "name": "宗意轻铠　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 63253,
+      "name": "二天装束　头巾",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 55993,
+      "name": "二天装束　上衣",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45483,
+      "name": "二天装束　袖套",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 36393,
+      "name": "二天装束　裤裙",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 41667,
+      "name": "二天装束　足履",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34187,
+      "name": "肥前之熊铠甲　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 41587,
+      "name": "肥前之熊铠甲　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 23234,
+      "name": "肥前之熊铠甲　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5949,
+      "name": "肥前之熊铠甲　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 5704,
+      "name": "肥前之熊铠甲　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 15659,
+      "name": "佑庵轻铠　护额",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16155,
+      "name": "佑庵轻铠　胸甲",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 28344,
+      "name": "佑庵轻铠　臂甲",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 12970,
+      "name": "佑庵轻铠　膝甲",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 47375,
+      "name": "佑庵轻铠　腿甲",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 42492,
+      "name": "讨伐上使之铠　头盔",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14463,
+      "name": "讨伐上使之铠　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14314,
+      "name": "讨伐上使之铠　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 9262,
+      "name": "讨伐上使之铠　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 2072,
+      "name": "讨伐上使之铠　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45421,
+      "name": "晓星之铠　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 42357,
+      "name": "晓星之铠　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 58739,
+      "name": "晓星之铠　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18813,
+      "name": "晓星之铠　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20873,
+      "name": "总督装束　帽子",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 64351,
+      "name": "总督装束　上衣",
+      "category": "忍者防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 47947,
+      "name": "总督装束　手套",
+      "category": "忍者防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14755,
+      "name": "总督装束　裤子",
+      "category": "忍者防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 39921,
+      "name": "总督装束　靴子",
+      "category": "忍者防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20967,
+      "name": "按针之铠　胸甲",
+      "category": "武士防具",
+      "small": "身体",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 7798,
+      "name": "按针之铠　臂甲",
+      "category": "武士防具",
+      "small": "手臂",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 3494,
+      "name": "按针之铠　膝甲",
+      "category": "武士防具",
+      "small": "腿部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49515,
+      "name": "按针之铠　腿甲",
+      "category": "武士防具",
+      "small": "足部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 13008,
+      "name": "善擦帽子",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 56318,
+      "name": "善擦帽子",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 21268,
+      "name": "善擦帽子",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 43645,
+      "name": "善擦帽子",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25088,
+      "name": "猪头修罗面具",
+      "category": "忍者防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 13057,
+      "name": "鸟翼修罗面具",
+      "category": "武士防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 27184,
+      "name": "女面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 42370,
+      "name": "怨灵面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 54383,
+      "name": "黑漆涂雁金形盔",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 53118,
+      "name": "翁面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 34856,
+      "name": "鬼神面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 60242,
+      "name": "天狗面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 58964,
+      "name": "般若面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 8873,
+      "name": "扇前立头盔",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 9569,
+      "name": "黑狐面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 16580,
+      "name": "白狐面",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 13547,
+      "name": "夜袭护颊",
+      "category": "防具",
+      "small": "头部",
+      "big": "防具",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 49202,
+      "name": "草薙吊饰",
+      "category": "武士饰品",
+      "small": "武士饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 50520,
+      "name": "福狸吊饰",
+      "category": "武士饰品",
+      "small": "武士饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 8453,
+      "name": "草薙吊饰",
+      "category": "忍者饰品",
+      "small": "忍者饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 20376,
+      "name": "福狸吊饰",
+      "category": "忍者饰品",
+      "small": "忍者饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 54472,
+      "name": "魂核箱",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 6632,
+      "name": "利家的算盘",
+      "category": "武士饰品",
+      "small": "武士饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 15146,
+      "name": "藤吉郎的葫芦",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 10973,
+      "name": "酒吞童子的葫芦",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 59919,
+      "name": "肩背皮带",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 15004,
+      "name": "木灵吊饰",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 57123,
+      "name": "魑魅吊饰",
+      "category": "通用饰品",
+      "small": "饰品",
+      "big": "饰品",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 25807,
+      "name": "雪入道",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 17412,
+      "name": "川童",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 51273,
+      "name": "泥入道",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 62268,
+      "name": "焚朗火",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 32095,
+      "name": "泼油翁",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 18594,
+      "name": "福河童",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 62326,
+      "name": "夜刀神",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 35343,
+      "name": "山姬",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 6659,
+      "name": "土蜘蛛",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 45210,
+      "name": "战界修罗",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 56817,
+      "name": "夜枭",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 37550,
+      "name": "祟枭",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 14436,
+      "name": "酒吞童子",
+      "category": "魂核",
+      "small": "魂核",
+      "big": "魂核",
+      "source": "PC 3.1.1.0 运行时目录实测（archive_03 ord 282 + ord 216 / archive_17 本地化）"
+    },
+    {
+      "item_id": 19786,
+      "name": "炼金术师剑盾",
+      "category": "武士武器",
+      "small": "盾矛",
+      "big": "武器",
+      "source": "PC 3.1.1.0 archive_03 ord 282 实测"
     }
   ]
 }

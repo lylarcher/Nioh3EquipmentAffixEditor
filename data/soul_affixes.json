@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-soul-affixes/v1",
-  "count": 338,
-  "source": "仁王3词条装备库v2.21.xlsx / 绘卷-魂核词条（魂核） + 绿色星号词条（魂核行）",
+  "count": 410,
+  "source": "仁王3词条装备库v2.21.xlsx / 绘卷-魂核词条（魂核） + 绿色星号词条（魂核行）; PC 3.1.1.0 archive_03 ord 901/329 与真实 v3.1.1 存档实测（DLC2/修罗新词条与 R5 词条）",
   "conflicts": [],
   "affixes": [
     {
@@ -3045,6 +3045,654 @@
       "category": "造成异常状态",
       "value_min": 160,
       "value_max": 180
+    },
+    {
+      "effect_id": 349,
+      "value": 95,
+      "flags": 4,
+      "name": "(星)强攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 95,
+      "value_max": 95
+    },
+    {
+      "effect_id": 759,
+      "value": 48,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 48,
+      "value_max": 52
+    },
+    {
+      "effect_id": 4194,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（智）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 4352,
+      "value": 55,
+      "flags": 4,
+      "name": "(星)守护灵技的精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 55,
+      "value_max": 55
+    },
+    {
+      "effect_id": 4721,
+      "value": 65,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 65,
+      "value_max": 65
+    },
+    {
+      "effect_id": 5154,
+      "value": 70,
+      "flags": 4,
+      "name": "(星)近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 70,
+      "value_max": 70
+    },
+    {
+      "effect_id": 5680,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（刚）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 8357,
+      "value": 150,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 150,
+      "value_max": 150
+    },
+    {
+      "effect_id": 8729,
+      "value": 149,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 149,
+      "value_max": 157
+    },
+    {
+      "effect_id": 9669,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（咒）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 10564,
+      "value": 36,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 36,
+      "value_max": 36
+    },
+    {
+      "effect_id": 12752,
+      "value": 78,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 78,
+      "value_max": 82
+    },
+    {
+      "effect_id": 13473,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（心）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 13491,
+      "value": 95,
+      "flags": 4,
+      "name": "(星)阴阳术伤害",
+      "category": "造成伤害",
+      "value_min": 95,
+      "value_max": 95
+    },
+    {
+      "effect_id": 13912,
+      "value": 135,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 135,
+      "value_max": 140
+    },
+    {
+      "effect_id": 14917,
+      "value": 110,
+      "flags": 4,
+      "name": "(星)阴阳术伤害",
+      "category": "造成伤害",
+      "value_min": 110,
+      "value_max": 110
+    },
+    {
+      "effect_id": 15112,
+      "value": 72,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 72,
+      "value_max": 72
+    },
+    {
+      "effect_id": 15516,
+      "value": 64,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 64,
+      "value_max": 64
+    },
+    {
+      "effect_id": 16171,
+      "value": 15,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 15,
+      "value_max": 15
+    },
+    {
+      "effect_id": 17005,
+      "value": 92,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 92,
+      "value_max": 92
+    },
+    {
+      "effect_id": 17018,
+      "value": 189,
+      "flags": 4,
+      "name": "(星)守护灵技的伤害",
+      "category": "造成伤害",
+      "value_min": 189,
+      "value_max": 189
+    },
+    {
+      "effect_id": 18218,
+      "value": 92,
+      "flags": 4,
+      "name": "(星)强攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 92,
+      "value_max": 92
+    },
+    {
+      "effect_id": 18607,
+      "value": 45,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 45,
+      "value_max": 45
+    },
+    {
+      "effect_id": 18844,
+      "value": 167,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 162,
+      "value_max": 167
+    },
+    {
+      "effect_id": 20329,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（技）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 21194,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（体）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 22110,
+      "value": 87,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 87,
+      "value_max": 87
+    },
+    {
+      "effect_id": 26059,
+      "value": 170,
+      "flags": 4,
+      "name": "(星)属性攻击伤害",
+      "category": "造成伤害",
+      "value_min": 170,
+      "value_max": 170
+    },
+    {
+      "effect_id": 26925,
+      "value": 10,
+      "flags": 0,
+      "name": "吸收精华后赋予强化状态",
+      "category": "承受伤害",
+      "value_min": 10,
+      "value_max": 10
+    },
+    {
+      "effect_id": 28072,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（心）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 28651,
+      "value": 240,
+      "flags": 4,
+      "name": "(星)属性攻击伤害",
+      "category": "造成伤害",
+      "value_min": 240,
+      "value_max": 240
+    },
+    {
+      "effect_id": 28964,
+      "value": 68,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 68,
+      "value_max": 68
+    },
+    {
+      "effect_id": 31205,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 31538,
+      "value": 120,
+      "flags": 4,
+      "name": "(星)守护灵技的伤害",
+      "category": "造成伤害",
+      "value_min": 120,
+      "value_max": 120
+    },
+    {
+      "effect_id": 32847,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（刚）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 33038,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（智）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 33856,
+      "value": 87,
+      "flags": 4,
+      "name": "(星)强攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 87,
+      "value_max": 87
+    },
+    {
+      "effect_id": 35715,
+      "value": 68,
+      "flags": 4,
+      "name": "(星)守护灵技的精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 68,
+      "value_max": 68
+    },
+    {
+      "effect_id": 36077,
+      "value": 166,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 166,
+      "value_max": 166
+    },
+    {
+      "effect_id": 37234,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（武）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 38129,
+      "value": 97,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 95,
+      "value_max": 103
+    },
+    {
+      "effect_id": 39119,
+      "value": 79,
+      "flags": 4,
+      "name": "(星)近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 79,
+      "value_max": 79
+    },
+    {
+      "effect_id": 39946,
+      "value": 155,
+      "flags": 4,
+      "name": "(星)守护灵技的伤害",
+      "category": "造成伤害",
+      "value_min": 155,
+      "value_max": 155
+    },
+    {
+      "effect_id": 41137,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（武）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 41527,
+      "value": 48,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 48,
+      "value_max": 48
+    },
+    {
+      "effect_id": 41843,
+      "value": 86,
+      "flags": 4,
+      "name": "(星)近距离攻击精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 86,
+      "value_max": 86
+    },
+    {
+      "effect_id": 42480,
+      "value": 41,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 41,
+      "value_max": 41
+    },
+    {
+      "effect_id": 43372,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（技）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 43603,
+      "value": 60,
+      "flags": 0,
+      "name": "近距离攻击伤害（常世内）",
+      "category": "造成伤害",
+      "value_min": 60,
+      "value_max": 60
+    },
+    {
+      "effect_id": 43995,
+      "value": 20,
+      "flags": 0,
+      "name": "忍术槽增加量",
+      "category": "忍术",
+      "value_min": 20,
+      "value_max": 20
+    },
+    {
+      "effect_id": 44692,
+      "value": 43,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 43,
+      "value_max": 43
+    },
+    {
+      "effect_id": 45112,
+      "value": 250,
+      "flags": 4,
+      "name": "(星)对处于异常状态敌人的近距离伤害",
+      "category": "造成异常状态",
+      "value_min": 250,
+      "value_max": 250
+    },
+    {
+      "effect_id": 46287,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（体）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 47204,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（智）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 52007,
+      "value": 88,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 88,
+      "value_max": 88
+    },
+    {
+      "effect_id": 52635,
+      "value": 80,
+      "flags": 4,
+      "name": "(星)阴阳术伤害",
+      "category": "造成伤害",
+      "value_min": 80,
+      "value_max": 80
+    },
+    {
+      "effect_id": 53385,
+      "value": 95,
+      "flags": 4,
+      "name": "(星)武技精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 95,
+      "value_max": 95
+    },
+    {
+      "effect_id": 53537,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（咒）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 54262,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（刚）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 54509,
+      "value": 5,
+      "flags": 4,
+      "name": "(星)对伤害的反映（技）",
+      "category": "造成伤害",
+      "value_min": 5,
+      "value_max": 5
+    },
+    {
+      "effect_id": 54841,
+      "value": 63,
+      "flags": 4,
+      "name": "(星)守护灵技的精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 63,
+      "value_max": 63
+    },
+    {
+      "effect_id": 55924,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（心）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 56805,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（武）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 58250,
+      "value": 57,
+      "flags": 4,
+      "name": "(星)阴阳术精力伤害",
+      "category": "造成精力伤害",
+      "value_min": 57,
+      "value_max": 57
+    },
+    {
+      "effect_id": 58706,
+      "value": 12,
+      "flags": 4,
+      "name": "(星)对伤害的反映（咒）",
+      "category": "造成伤害",
+      "value_min": 12,
+      "value_max": 12
+    },
+    {
+      "effect_id": 58792,
+      "value": 9,
+      "flags": 4,
+      "name": "(星)造成属性伤害时吸取体力",
+      "category": "恢复体力",
+      "value_min": 9,
+      "value_max": 9
+    },
+    {
+      "effect_id": 59335,
+      "value": 8,
+      "flags": 4,
+      "name": "(星)对伤害的反映（体）",
+      "category": "造成伤害",
+      "value_min": 8,
+      "value_max": 8
+    },
+    {
+      "effect_id": 61154,
+      "value": 46,
+      "flags": 0,
+      "name": "格挡成功时赋予强化状态",
+      "category": "造成伤害",
+      "value_min": 46,
+      "value_max": 46
+    },
+    {
+      "effect_id": 61301,
+      "value": 182,
+      "flags": 4,
+      "name": "(星)九十九化身时造成的伤害增加",
+      "category": "造成伤害",
+      "value_min": 182,
+      "value_max": 182
+    },
+    {
+      "effect_id": 65184,
+      "value": 190,
+      "flags": 4,
+      "name": "(星)属性攻击伤害",
+      "category": "造成伤害",
+      "value_min": 190,
+      "value_max": 190
+    },
+    {
+      "effect_id": 59675,
+      "value": 40,
+      "flags": 4,
+      "name": "(星)幸运",
+      "category": "掉落",
+      "value_min": 40,
+      "value_max": 40
+    },
+    {
+      "effect_id": 21026,
+      "value": 4,
+      "flags": 0,
+      "name": "攻击力",
+      "category": "造成伤害",
+      "value_min": 4,
+      "value_max": 4
     }
   ]
 }

@@ -92,7 +92,9 @@ class PlusValueEditTests(unittest.TestCase):
 
     def test_out_of_range_values_are_refused(self) -> None:
         db = _db()
-        for value in (-1, records.MAX_RECORD_PLUS + 1, 999):
+        # 此夹具含稀有度 5 的橙色记录：已解锁 DLC2，但未嵌入周目字段，
+        # 因此使用已解锁档位的最高 +值上限 120（不再是旧版固定的 30）。
+        for value in (-1, 121, 999):
             with self.subTest(value=value):
                 with self.assertRaises(EditorError) as caught:
                     plan_plus_edit(self.plan, self.plus_slot, value, affix_db=db)
@@ -152,7 +154,7 @@ class PlusValueGuiTests(UiTestCase):
 
     def test_an_out_of_range_value_is_refused_with_a_dialog(self) -> None:
         self._select()
-        self.app.plus_var.set(str(records.MAX_RECORD_PLUS + 5))
+        self.app.plus_var.set("125")
         with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
                 mock.patch.object(ui.messagebox, "showerror") as showerror:
             self.app.apply_plus_to_selection()

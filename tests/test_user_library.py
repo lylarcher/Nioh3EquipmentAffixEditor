@@ -1,0 +1,299 @@
+"""喜爱词条（五池独立）+ 槽位预设（九范围独立、按槽号套用、跳过固定槽）+ 绘卷词条引擎。"""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from unittest import mock
+from pathlib import Path
+
+from nioh3_equipment_affix_editor import editor, equipmentdb, records, scrolls, ui
+from nioh3_equipment_affix_editor.affixdb import AffixDb
+from nioh3_equipment_affix_editor.userdata import (
+    FAVORITE_CATEGORIES, PRESET_SCOPES, Preset, PresetSlot, UserDataError,
+    UserDataStore, preset_edits_for_target, preset_scope_for_armor_small,
+)
+from tests import support
+from tests.test_ui import TK_AVAILABLE, TK_ERROR, UiTestCase
+
+
+class UserDataTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="nioh3-library-")
+        self.addCleanup(self._tmp.cleanup)
+        self.path = Path(self._tmp.name) / "state" / "user-library.json"
+
+    def test_favorites_are_independent_per_category_and_persist(self) -> None:
+        self.assertEqual(FAVORITE_CATEGORIES, ("武器", "防具", "饰品", "绘卷", "魂核"))
+        store = UserDataStore.open(self.path)
+        self.assertTrue(store.toggle_favorite("武器", 0x1234))
+        self.assertTrue(store.toggle_favorite("武器", 0x5678))
+        self.assertTrue(store.toggle_favorite("绘卷", 0x1234))
+        self.assertEqual(store.favorite_ids("武器"), (0x1234, 0x5678))
+        self.assertEqual(store.favorite_ids("绘卷"), (0x1234,))
+        for category in ("防具", "饰品", "魂核"):
+            self.assertEqual(store.favorite_ids(category), ())
+        self.assertFalse(store.toggle_favorite("武器", 0x1234))
+        reloaded = UserDataStore.open(self.path)
+        self.assertEqual(reloaded.favorite_ids("武器"), (0x5678,))
+        self.assertEqual(reloaded.favorite_ids("绘卷"), (0x1234,))
+        self.assertTrue(self.path.exists())
+
+    def test_presets_are_independent_scopes_and_roundtrip(self) -> None:
+        self.assertEqual(len(PRESET_SCOPES), 9)
+        store = UserDataStore.open(self.path)
+        store.save_preset("weapon", "日常", {0: 11, 2: 22})
+        store.save_preset("armor_head", "头部", [PresetSlot(0, 31)])
+        store.save_preset("armor_body", "胸甲", [PresetSlot(1, 32)])
+        self.assertEqual([p.name for p in store.presets_for("weapon")], ["日常"])
+        self.assertEqual(store.find_preset("armor_head", "头部").slots, (PresetSlot(0, 31),))
+        self.assertEqual(store.find_preset("armor_body", "胸甲").slots, (PresetSlot(1, 32),))
+        store.save_preset("weapon", "日常", {1: 33})
+        reloaded = UserDataStore.open(self.path)
+        self.assertEqual(len(reloaded.presets_for("weapon")), 1)
+        self.assertEqual(reloaded.find_preset("weapon", "日常").slots, (PresetSlot(1, 33),))
+        self.assertTrue(reloaded.delete_preset("weapon", "日常"))
+        self.assertIsNone(reloaded.find_preset("weapon", "日常"))
+
+    def test_bad_file_fails_soft_without_overwriting(self) -> None:
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text("{broken", encoding="utf-8")
+        store = UserDataStore.open(self.path)
+        self.assertIn("无法解析", store.error)
+        self.assertEqual(store.favorites["武器"], [])
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
+        with self.assertRaises(UserDataError):
+            store.save_preset("weapon", "x", {})
+
+    def test_preset_maps_same_slot_numbers_and_skips_fixed_target_without_shifting(self) -> None:
+        preset = Preset("套", (PresetSlot(0, 101), PresetSlot(1, 102), PresetSlot(2, 103)))
+        target = (201, 202, 203, 0xFFFFFFFF)
+        edits = preset_edits_for_target(preset, target_effect_ids=target, fixed_slots={0})
+        self.assertEqual([e["slot_index"] for e in edits], [1, 2])
+        self.assertEqual([e["effect_id"] for e in edits], [102, 103])
+        self.assertEqual(edits[0], {"slot_index": 1, "effect_id": 102})
+        self.assertEqual(preset_edits_for_target(preset, target_effect_ids=target, fixed_slots={0, 1, 2}), ())
+        self.assertEqual([e["slot_index"] for e in preset_edits_for_target(
+            preset, target_effect_ids=(201, 202), fixed_slots=set())], [0, 1])
+
+    def test_armor_scopes_split_head_chest_arms_legs_feet(self) -> None:
+        self.assertEqual({small: preset_scope_for_armor_small(small)
+                          for small in ("头部", "身体", "手臂", "腿部", "足部")},
+                         {"头部": "armor_head", "身体": "armor_body", "手臂": "armor_arms",
+                          "腿部": "armor_legs", "足部": "armor_feet"})
+
+    def test_all_nine_preset_scopes_are_strictly_isolated(self) -> None:
+        """武器/饰品/魂核/绘卷与防具五部位各存各的，读回时绝不串范围。"""
+        store = UserDataStore.open(self.path)
+        for index, scope in enumerate(PRESET_SCOPES):
+            store.save_preset(scope, f"only-{scope}", {0: 0x1000 + index})
+        reloaded = UserDataStore.open(self.path)
+        for index, scope in enumerate(PRESET_SCOPES):
+            own = reloaded.presets_for(scope)
+            self.assertEqual([p.name for p in own], [f"only-{scope}"])
+            self.assertEqual(own[0].slots, (PresetSlot(0, 0x1000 + index),))
+            for other in PRESET_SCOPES:
+                if other != scope:
+                    self.assertEqual(reloaded.find_preset(other, f"only-{scope}"), None)
+
+
+class ScrollEngineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.db = AffixDb.from_file(Path(__file__).resolve().parents[1] / "data" / "scroll_affixes.json")
+        entries, cats = [], set()
+        for entry in cls.db.all():
+            if entry.category not in cats and entry.category != "其他":
+                entries.append(entry); cats.add(entry.category)
+            if len(entries) == 8:
+                break
+        cls.entries = entries
+
+    def _save(self) -> bytes:
+        weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")
+        data = bytearray(support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170)}))
+        start = scrolls.SCROLL_START_PC3
+        size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
+        data[start:start + size] = b"\x00" * size
+        data[start - 12:start] = (0xD73A7C7F).to_bytes(4, "little") + (size + 4).to_bytes(4, "little") + size.to_bytes(4, "little")
+        effects = tuple((e.effect_id, e.value, 0x40 | 0x0C00) for e in self.entries[:4])
+        rec = support.build_record(record_type=0xE604, level=180, rarity=4, effects=effects)
+        data[start:start + records.SCROLL_RECORD_SIZE] = rec
+        fixed_effects = ((self.entries[0].effect_id, self.entries[0].value, 0x4000),) + effects[:2]
+        rec2 = support.build_record(record_type=0xD523, level=180, rarity=4, effects=fixed_effects)
+        data[start + records.SCROLL_RECORD_SIZE:start + 2 * records.SCROLL_RECORD_SIZE] = rec2
+        return bytes(data)
+
+    def test_lists_scrolls_and_replaces_nonfixed_affix(self) -> None:
+        data = self._save()
+        self.assertEqual(scrolls.scroll_layout_info(data)[1], 2)
+        views = scrolls.list_scrolls(data)
+        self.assertEqual([v.record_type for v in views], [0xE604, 0xD523])
+        self.assertEqual(views[0].rarity, 4)
+        target = self.entries[4]
+        out = scrolls.apply_scroll_edits(data, [{"record_index": 0, "slot_index": 1,
+                                                "effect_id": target.effect_id,
+                                                "value": target.value}], scroll_db=self.db)
+        after = scrolls.list_scrolls(out)[0]
+        self.assertEqual(after.effects[1].effect_id, target.effect_id)
+        self.assertEqual((after.level, after.rarity), (180, 4))
+        self.assertEqual(after.effects[0].effect_id, self.entries[0].effect_id)
+
+    def test_fixed_scroll_slot_is_refused(self) -> None:
+        data = self._save()
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.plan_scroll_edits(data, [{"record_index": 1, "slot_index": 0,
+                                              "effect_id": self.entries[4].effect_id,
+                                              "value": self.entries[4].value}], scroll_db=self.db)
+        self.assertIn("固定词条", str(caught.exception))
+        self.assertEqual(scrolls.list_scrolls(data)[1].effects[0].effect_id, self.entries[0].effect_id)
+
+    def test_unknown_or_out_of_range_affix_is_refused(self) -> None:
+        data = self._save()
+        for eid in (0xDEAD, 0x3E3F, 0xFFFFFFFF - 10):
+            with self.subTest(eid=hex(eid)), self.assertRaises(scrolls.ScrollEditError):
+                scrolls.plan_scroll_edits(data, [{"record_index": 0, "slot_index": 1,
+                                                  "effect_id": eid, "value": 1}], scroll_db=self.db)
+
+
+@unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
+class LibraryUiTests(UiTestCase):
+    """真实 GUI：分池收藏过滤、预设保存前 N 槽、绘卷页签列表与词条替换。"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # 不用工作目录里的真实收藏文件；每个用例只在临时目录读/写。
+        self.app.userdata = UserDataStore.open(Path(self.root) / "user-library.json")
+        self.pool = equipmentdb.load_pool(equipmentdb.POOL_ARMOR)
+        self.item = next(x for x in equipmentdb.load_equipment_item_db().all()
+                         if x.big == "防具" and x.small == "身体")
+        self.entries = []
+        cats = set()
+        for entry in self.pool.db.all():
+            if (entry.is_fixed or entry.is_star or entry.category in cats
+                    or not editor.equipment_affix_allowed(self.pool, self.item, entry.effect_id)):
+                continue
+            self.entries.append(entry); cats.add(entry.category)
+            if len(self.entries) == 7:
+                break
+
+    def _data(self) -> bytes:
+        effects = tuple((e.effect_id, e.value, 0x40) for e in self.entries[:5])
+        weapon = next(x for x in equipmentdb.load_equipment_item_db().all()
+                      if x.big == "武器")
+        return support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
+            4: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=effects),
+        })
+
+    def _load(self, data: bytes) -> None:
+        layout = records.locate_layout(data)
+        known = ui.accessory_catalog_ids(self.app.affix_db)
+        self.app._populate_accessories(
+            (data, ui.list_accessories(data, layout=layout, known_ids=known), True, layout))
+
+    def _armor(self):
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
+        tab.tree.selection_set("4")
+        tab._on_selected()
+        return tab
+
+    def test_favorite_only_filters_equipment_candidates_and_is_pool_local(self) -> None:
+        self._load(self._data())
+        tab = self._armor()
+        fav = self.entries[3]
+        tab.slot_combos[0].set(fav.label)
+        tab.fav_panel.toggle_current()
+        self.assertTrue(self.app.userdata.is_favorite("防具", fav.effect_id))
+        self.assertFalse(self.app.userdata.is_favorite("武器", fav.effect_id))
+        self.assertIn(fav.effect_id, [i for i, _ in tab._favorite_entries()])
+        tab.fav_panel.only_var.set(True)
+        tab.fav_panel._filter_changed()
+        candidates = tab._candidates[1:]
+        self.assertTrue(candidates)
+        self.assertTrue(all(self.pool.db.lookup(
+            int(self.app.userdata.favorite_ids("防具")[0])) is not None for _ in candidates[:1]))
+        allowed = {self.app.userdata.favorite_ids("防具")[0]}
+        self.assertEqual({tab._candidate_entries[label].effect_id for label in candidates}, allowed)
+        tab.fav_panel.only_var.set(False)
+        tab.fav_panel._filter_changed()
+        self.assertGreater(len(tab._candidates), 2)
+
+    def test_preset_panel_saves_only_prefix_n_and_skips_fixed_source_slots(self) -> None:
+        entries = self.entries
+        effects = ((entries[0].effect_id, entries[0].value, 0x4000),) + tuple(
+            (e.effect_id, e.value, 0x40) for e in entries[1:5])
+        weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")
+        data = support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
+            4: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=effects)})
+        self._load(data)
+        tab = self._armor()
+        panel = tab.preset_panel
+        self.assertEqual(panel._scope, "armor_body")
+        panel.name_var.set("胸甲三槽"); panel.n_var.set("3")
+        panel.save_current()
+        preset = self.app.userdata.find_preset("armor_body", "胸甲三槽")
+        self.assertIsNotNone(preset)
+        # 槽1是固定词条：不保存；N=3 只取槽1..3，槽4/5不取。
+        self.assertEqual([(s.slot_index, s.effect_id) for s in preset.slots],
+                         [(1, entries[1].effect_id), (2, entries[2].effect_id)])
+        self.assertEqual(self.app.userdata.presets_for("weapon"), ())
+        self.assertEqual(self.app.userdata.presets_for("armor_head"), ())
+        # 下一次打开同一用户库仍能读到。
+        self.assertEqual(UserDataStore.open(self.app.userdata.path).find_preset("armor_body", "胸甲三槽"), preset)
+
+    def test_preset_apply_skips_fixed_target_slot_and_keeps_original_slot_numbers(self) -> None:
+        entries = self.entries
+        weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")
+        source_effects = ((entries[0].effect_id, entries[0].value, 0x4000),) + tuple(
+            (e.effect_id, e.value, 0x40) for e in entries[1:5])
+        target_effects = ((entries[0].effect_id, entries[0].value, 0x4000),
+                          (entries[5].effect_id, entries[5].value, 0x40),
+                          (entries[6].effect_id, entries[6].value, 0x40),
+                          (entries[3].effect_id, entries[3].value, 0x40),
+                          (entries[4].effect_id, entries[4].value, 0x40))
+        data = support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
+            4: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=source_effects),
+            5: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=target_effects)})
+        self._load(data)
+        tab = self._armor()
+        panel = tab.preset_panel
+        panel.name_var.set("保留槽号"); panel.n_var.set("5")
+        panel.save_current()
+        preset = self.app.userdata.find_preset("armor_body", "保留槽号")
+        self.assertEqual([s.slot_index for s in preset.slots], [1, 2, 3, 4])  # 槽1固定未保存
+        tab.tree.selection_set("5")
+        tab._on_selected()
+        self.assertEqual(panel._scope, "armor_body")
+        self.assertEqual(panel.choice_var.get(), "保留槽号")
+        panel.apply_chosen()
+        rec = records.read_item_record(self.app.decrypted, 5)
+        self.assertEqual([e.effect_id for e in rec.effects[:5]],
+                         [entries[i].effect_id for i in range(5)])
+        self.assertEqual(rec.effects[0].metadata & 0x4000, 0x4000)  # 目标固定槽原样，不套
+
+    def test_scroll_tab_lists_native_container_and_replaces_selected_affix(self) -> None:
+        ScrollEngineTests.setUpClass()
+        engine = ScrollEngineTests()
+        data = engine._save()
+        self._load(data)
+        self.assertEqual(len(self.app.scroll_tab.views), 2)
+        self.assertEqual([self.app.notebook.tab(t, "text") for t in self.app.notebook.tabs()][-1], "绘卷")
+        tab = self.app.scroll_tab
+        tab.tree.selection_set("0")
+        tab._on_selected()
+        target = engine.entries[4]
+        self.assertIn(target.label, tuple(tab.combos[1].cget("values")))
+        tab.combos[1].set(target.label)
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True):
+            tab.apply_manual()
+        views = scrolls.list_scrolls(self.app.decrypted)
+        self.assertEqual(views[0].effects[1].effect_id, target.effect_id)
+        self.assertEqual(len(tab.views), 2)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

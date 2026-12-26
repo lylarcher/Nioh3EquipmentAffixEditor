@@ -1,7 +1,7 @@
 {
   "schema": "nioh3-grace-affixes/v1",
-  "count": 77,
-  "source": "仁王3词条装备库v2.21.xlsx / 词条总目录（恩宠·套装）",
+  "count": 103,
+  "source": "仁王3词条装备库v2.21.xlsx / 词条总目录（恩宠·套装）; PC 3.1.1.0 effect 表：补入 15 条恩宠（共 36）及 10 条 DLC2 新套装名称（套装只读，不可替换）",
   "conflicts": [],
   "affixes": [
     {
@@ -542,6 +542,188 @@
       "flags": 0,
       "name": "不动明王的恩宠",
       "category": "上位恩宠"
+    },
+    {
+      "effect_id": 248,
+      "value": 0,
+      "flags": 64,
+      "name": "二天一流",
+      "category": "套装"
+    },
+    {
+      "effect_id": 292,
+      "value": 0,
+      "flags": 64,
+      "name": "猿田彦的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 320,
+      "value": 0,
+      "flags": 64,
+      "name": "伊邪那岐的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 2525,
+      "value": 0,
+      "flags": 64,
+      "name": "大山津见的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 5351,
+      "value": 0,
+      "flags": 64,
+      "name": "继承按针之名者",
+      "category": "套装"
+    },
+    {
+      "effect_id": 6993,
+      "value": 0,
+      "flags": 64,
+      "name": "动荡中的奇人",
+      "category": "套装"
+    },
+    {
+      "effect_id": 6996,
+      "value": 0,
+      "flags": 64,
+      "name": "少彦名的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 7554,
+      "value": 0,
+      "flags": 64,
+      "name": "建御名方的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 10671,
+      "value": 0,
+      "flags": 64,
+      "name": "藏王权现的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 14262,
+      "value": 0,
+      "flags": 64,
+      "name": "岛原一揆军代表",
+      "category": "套装"
+    },
+    {
+      "effect_id": 16807,
+      "value": 0,
+      "flags": 64,
+      "name": "射落悬针的狙击手",
+      "category": "套装"
+    },
+    {
+      "effect_id": 18810,
+      "value": 0,
+      "flags": 64,
+      "name": "帝国的荣光",
+      "category": "套装"
+    },
+    {
+      "effect_id": 19032,
+      "value": 0,
+      "flags": 64,
+      "name": "梦想乱世者",
+      "category": "套装"
+    },
+    {
+      "effect_id": 20120,
+      "value": 0,
+      "flags": 64,
+      "name": "牛头天王的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 20207,
+      "value": 0,
+      "flags": 64,
+      "name": "地藏菩萨的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 23234,
+      "value": 0,
+      "flags": 64,
+      "name": "琼琼杵的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 26282,
+      "value": 0,
+      "flags": 64,
+      "name": "伊邪那美的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 30966,
+      "value": 0,
+      "flags": 64,
+      "name": "经津主的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 40749,
+      "value": 0,
+      "flags": 64,
+      "name": "五州二岛的太守",
+      "category": "套装"
+    },
+    {
+      "effect_id": 44545,
+      "value": 0,
+      "flags": 64,
+      "name": "思兼神的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 49785,
+      "value": 0,
+      "flags": 64,
+      "name": "南蛮画师忍者",
+      "category": "套装"
+    },
+    {
+      "effect_id": 50238,
+      "value": 0,
+      "flags": 64,
+      "name": "讨伐军总大将",
+      "category": "套装"
+    },
+    {
+      "effect_id": 57633,
+      "value": 0,
+      "flags": 64,
+      "name": "大国主的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 60894,
+      "value": 0,
+      "flags": 64,
+      "name": "爱宕权现的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 61962,
+      "value": 0,
+      "flags": 64,
+      "name": "天手力男的恩宠",
+      "category": "恩宠"
+    },
+    {
+      "effect_id": 45384,
+      "value": 0,
+      "flags": 64,
+      "name": "西国无双的荣耀",
+      "category": "套装"
     }
   ]
 }

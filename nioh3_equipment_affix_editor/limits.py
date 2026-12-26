@@ -1,56 +1,47 @@
-"""合法修改上限的**唯一来源**（按大类），以及它的来历。
+"""合法修改上限的**唯一来源**，以及按存档进度取上限的规则。
 
-为什么单独立一个模块
---------------------
+旧版把「三周目（本体 + DLC1）」的数值写成全局常量；DLC2 + 修罗战场开放后，
+同一个游戏进度档位的上限取决于**这份存档是否已经真正解锁**，不能再一刀切。
 
-这些上限以前散落在 ``records.MAX_ITEM_LEVEL`` / ``records.MAX_RECORD_PLUS``、
-``equipmentdb.PLUS_CAP_BY_BIG`` 以及若干处硬编码的"稀有度 0..5"里。上限是**会随
-游戏进度变的**（见下），散着放迟早会漏改一处，所以收敛到这里：其它模块要么直接
-用本模块的函数，要么把常量 re-export 出去（``records`` / ``equipmentdb`` 就是这样），
-**不再各自定义数值**。
+规则（用户口径，2026-12 核对）
+------------------------------
 
-上限的来历（用户口径，2026-09 核对）
-------------------------------------
+* **解锁证据**：存档里存在任意一条橙色（稀有度 5）的物品记录——武器、防具、
+  饰品、绘卷均可；没有橙色就仍按旧上限（等级 180、武器/防具/饰品/绘卷稀有度 4、
+  魂核 3、+值 30/30/30/15/无）。
+* **已解锁 DLC2 + 修罗战场**：等级上限 200；武器/防具/饰品/绘卷稀有度 5（橙），
+  魂核 4（绿）；+值跟随该存档当前周目的已解锁上限：
 
-游戏目前开放到**三周目**（本体 + DLC1，DLC2 未出），所以：
+  ======  =====  =====  =====  =====  =====
+  周目      1      2      3      4      5
+  +值上限   5      15     30     100    120
+  ======  =====  =====  =====  =====  =====
 
-======  ======  =======  ========
-大类    等级    +値      稀有度
-======  ======  =======  ========
-武器    ≤180    ≤30      ≤4
-防具    ≤180    ≤30      ≤4
-饰品    ≤180    ≤30      ≤4
-魂核    ≤180    **≤15**  **≤3**
-绘卷    ≤180    **无**   ≤4
-======  ======  =======  ========
+  这张阶梯来自隔壁 Nioh3-Scroll-Generator 的 PC 3.x 实测表（``PLUS_CAPS``）。
+  进度字段读不出时，既然橙色已经证明解锁，则使用表里的最高上限 120（用户给出的
+  极限值），而不是误退回旧版 30 或 180。绘卷仍然没有 +值。
 
-* **等级 180** 同时也是存档可序列化的上限（参考存档实测最高正好 180）。
-* **+値**：魂核明显比其它物品低（参考存档实测 0..15，其它物品到 30）；绘卷没有 +値。
-* **稀有度**：四种物品到 4（神器），魂核到 3（特大名器）；``records.RARITY_NAMES``
-  里第 5 档"神宝"目前不可达。
-* **绘卷**本工具还没有页签，这里只记录上限，不开放编辑。
-
-稀有度的**游戏内颜色**（用户口径，2026-09 提供）
-------------------------------------------------
-
-数值 -> 颜色是**一一对应**的，与上限是两件事：``RARITY_COLOR_BY_VALUE`` 记的是"这个
-数值在游戏里显示成什么颜色"，``RARITY_CAP_BY_BIG`` 记的是"这一大类**允许**改到几"。
-所以 5 = 橙色在映射里存在，但**当前周目不可达**（三周目 / 本体 + DLC1 的上限是 4，
-魂核 3）；DLC2 开放后把上限表提到 5，橙色自然就可达了。颜色名**只用于显示**，
-任何写入校验都不看它。
-
-**DLC2 / 四周目开放之后**，等级、+値、稀有度上限都会提高 —— 届时**只改本文件下面
-这三张表**（``LEVEL_CAP`` / ``PLUS_CAP_BY_BIG`` / ``RARITY_CAP_BY_BIG``）即可，
-其余代码与测试都从这张表取数。
+颜色映射（0 白 / 1 黄 / 2 蓝 / 3 紫 / 4 绿 / 5 橙）只用于显示；能不能写由这里的
+``level_cap`` / ``plus_cap`` / ``rarity_cap`` 决定。
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 __all__ = [
+    "Progression",
+    "LEGACY",
     "LEVEL_CAP",
     "MIN_LEVEL",
+    "LEGACY_PLUS_CAP_BY_BIG",
+    "LEGACY_RARITY_CAP_BY_BIG",
     "PLUS_CAP_BY_BIG",
     "RARITY_CAP_BY_BIG",
+    "DLC2_LEVEL_CAP",
+    "DLC2_PLUS_CAPS",
+    "DLC2_PLUS_CAP_UNKNOWN_JOURNEY",
+    "DLC2_RARITY_CAP_BY_BIG",
     "RARITY_COLOR_BY_VALUE",
     "EMPTY_SLOT_EDITABLE",
     "DEFAULT_PLUS_CAP",
@@ -63,15 +54,15 @@ __all__ = [
     "describe_origin",
 ]
 
-#: 等级上限（所有物品一致；也是存档可序列化的上限）。
-#: DLC2 / 四周目开放后在此上调。
+#: 旧版（未解锁 DLC2 + 修罗战场）的等级上限，也是旧存档可序列化的上限。
 LEVEL_CAP = 180
+#: DLC2 + 修罗战场解锁后的存储等级上限（PC 3.x ``STORED_LEVEL_CAP``）。
+DLC2_LEVEL_CAP = 200
 
 #: 等级下限（0 级的空记录不算物品，所以从 1 起）。
 MIN_LEVEL = 1
 
-#: ``+値`` 上限：按大类。``None`` 表示该大类**没有** +値（绘卷）。
-#: DLC2 / 四周目开放后在此上调。
+#: 旧版 ``+値`` 上限：按大类。``None`` 表示该大类**没有** +値（绘卷）。
 PLUS_CAP_BY_BIG: dict[str, int | None] = {
     "武器": 30,
     "防具": 30,
@@ -79,9 +70,9 @@ PLUS_CAP_BY_BIG: dict[str, int | None] = {
     "魂核": 15,
     "绘卷": None,
 }
+LEGACY_PLUS_CAP_BY_BIG = PLUS_CAP_BY_BIG
 
-#: 稀有度上限：按大类（0=粗物 … 4=神器；名表见 ``records.RARITY_NAMES``）。
-#: DLC2 / 四周目开放后在此上调（那时 5=神宝 才会可达）。
+#: 旧版稀有度上限，按大类。
 RARITY_CAP_BY_BIG: dict[str, int] = {
     "武器": 4,
     "防具": 4,
@@ -89,25 +80,35 @@ RARITY_CAP_BY_BIG: dict[str, int] = {
     "魂核": 3,
     "绘卷": 4,
 }
+LEGACY_RARITY_CAP_BY_BIG = RARITY_CAP_BY_BIG
 
-#: 表里查不到的大类退回这两个文档值（与"多数物品"的口径一致）。
+#: DLC2 + 修罗战场解锁后的稀有度上限：武器/防具/饰品/绘卷 +1 -> 橙色(5)，
+#: 魂核 +1 -> 绿色(4)。
+DLC2_RARITY_CAP_BY_BIG: dict[str, int] = {
+    "武器": 5,
+    "防具": 5,
+    "饰品": 5,
+    "魂核": 4,
+    "绘卷": 5,
+}
+
+#: 各周目的 +值解锁上限（索引 = 周目 - 1）。与参考工程 PC 3.x 的 ``PLUS_CAPS``
+#: 一致：1..5 周目分别是 5 / 15 / 30 / 100 / 120，封顶 +120。
+DLC2_PLUS_CAPS: tuple[int, ...] = (5, 15, 30, 100, 120)
+#: 解锁证据成立但读不出周目时的回落（用户口径的极限值）。
+DLC2_PLUS_CAP_UNKNOWN_JOURNEY = DLC2_PLUS_CAPS[-1]
+
+#: 表里查不到的大类退回文档值（与旧版一致）。
 DEFAULT_PLUS_CAP = 30
 DEFAULT_RARITY_CAP = 4
 
-#: 空槽位是否**可以写入词条**（当前周目：**不可以**）。
-#:
-#: 用户口径（2026-09）：空槽位（既没有词条、也没有值）在当前最高周目（三周目）下
-#: 不可修改；等 DLC2 / 四周目开放后如果游戏允许，把这里改成 ``True`` 即可
-#: （只改这一处，引擎与界面都读它）。
-#:
-#: 注意：**清空一个已有词条的槽不算"修改空槽"**，任何时候都允许。
+#: 是否无条件放开**所有**空槽写入。默认 False：普通空槽仍不可写；提升品质 +1 时
+#: 只开放随之新开的最高空槽（见 ``editor.STAGE_SLOT_COUNTS`` /
+#: ``opened_empty_slot_index``，饰品/魂核/武器/防具统一走引擎的同一道闸门）。
+#: 这不随 DLC2 解锁自动变成 True —— 本工程没有照搬参考工程的空槽生成规则。
 EMPTY_SLOT_EDITABLE = False
 
 #: 稀有度数值 -> 游戏内颜色（用户实测口径，0..5 一一对应）。
-#:
-#: **只用于显示**：写入上限与它无关（见 :data:`RARITY_CAP_BY_BIG`），所以 5 = 橙色
-#: 在当前三周目（本体 + DLC1）**不可达** —— 武器/防具/饰品/绘卷 的上限是 4（绿色）、
-#: 魂核是 3（紫色）；DLC2 之后上限提到 5，橙色才会可达。
 RARITY_COLOR_BY_VALUE: dict[int, str] = {
     0: "白色",
     1: "黄色",
@@ -117,50 +118,98 @@ RARITY_COLOR_BY_VALUE: dict[int, str] = {
     5: "橙色",
 }
 
-#: 给使用者/拒绝信息看的一句话来历（界面与文档引用它，避免各写一份）。
+
+@dataclass(frozen=True, slots=True)
+class Progression:
+    """一份存档的已解锁上限。默认构造 = 未解锁的旧版上限。"""
+
+    dlc2_unlocked: bool = False
+    #: 存档进度字段的原始档位（与参考工程 PC 3.x 的 +值阶梯索引同源；4 = 当前
+    #: 只到三周目的真实 v3.1.1 存档）。显示给用户的周目见 :attr:`display_journey`。
+    journey: int | None = None
+    #: 供界面/诊断显示的证据来源，例如 ``rarity5@#12`` 或 ``rarity5+journey4``。
+    source: str = "legacy"
+
+    @property
+    def display_journey(self) -> int | None:
+        """游戏里显示的周目：原始进度档位 4 对应玩家口中的三周目（尚未四周目）。"""
+        if self.journey is None or not 1 <= self.journey <= len(DLC2_PLUS_CAPS):
+            return None
+        return max(1, self.journey - 1)
+
+    @property
+    def plus_limit(self) -> int:
+        """已解锁时的 +值上限：有周目按阶梯，读不出周目用极限值 120。"""
+        if not self.dlc2_unlocked:
+            return DEFAULT_PLUS_CAP
+        if self.journey is not None and 1 <= self.journey <= len(DLC2_PLUS_CAPS):
+            return DLC2_PLUS_CAPS[self.journey - 1]
+        return DLC2_PLUS_CAP_UNKNOWN_JOURNEY
+
+    def describe(self) -> str:
+        if not self.dlc2_unlocked:
+            return "未检测到橙色记录：沿用旧版上限（等级 180；+值 30/30/30/15；稀有度 4/3）"
+        shown = self.display_journey
+        journey = f"第 {shown} 周目" if shown else "周目未知"
+        return (f"已解锁 DLC2 + 修罗战场（{journey}，证据 {self.source}）："
+                f"等级上限 {DLC2_LEVEL_CAP}；+值上限 {self.plus_limit}；"
+                f"稀有度上限 武器/防具/饰品/绘卷 5、魂核 4")
+
+
+LEGACY = Progression()
+
+#: 未解锁时的来历文本（保留旧测试/旧界面依赖的措辞）。
 CAP_ORIGIN = ("当前游戏为三周目（本体 + DLC1）：等级上限 180；+值上限武器/防具/饰品 30、"
               "魂核 15、绘卷无 +值；稀有度上限武器/防具/饰品/绘卷 4、魂核 3。"
               "稀有度的游戏内颜色：0 白 / 1 黄 / 2 蓝 / 3 紫 / 4 绿 / 5 橙，"
               "其中橙色（5）在当前周目不可达，DLC2 之后才可能开放。"
-              "DLC2 / 四周目开放后上限会提高，届时只需改这一张表。")
+              "检测到任意橙色记录后，按存档当前周目解锁等级 200 / +值至多 120 / "
+              "武器·防具·饰品·绘卷稀有度 5、魂核 4。")
 
 
-def level_cap(big: str | None = None) -> int:
-    """等级上限（目前所有大类一致，``big`` 只是留给以后分化时用）。"""
-    return LEVEL_CAP
+def _profile(progression: Progression | None) -> Progression:
+    return LEGACY if progression is None else progression
 
 
-def plus_cap(big: str | None) -> int | None:
+def level_cap(big: str | None = None, progression: Progression | None = None) -> int:
+    """等级上限：未解锁 180，已解锁 DLC2 + 修罗战场 200。"""
+    return DLC2_LEVEL_CAP if _profile(progression).dlc2_unlocked else LEVEL_CAP
+
+
+def plus_cap(big: str | None, progression: Progression | None = None) -> int | None:
     """``+値`` 上限；``None`` = 该大类没有 +値（绘卷）。
 
-    表里没有的大类退回 :data:`DEFAULT_PLUS_CAP`；``big`` 为 ``None``（不知道大类）
-    时同样退回文档值，调用方应自己决定要不要更保守。
+    未解锁时按旧版大类表；解锁后武器/防具/饰品/魂核都跟随当前周目的上限阶梯。
     """
-    if big is None:
+    profile = _profile(progression)
+    if big == "绘卷":
+        return None
+    if profile.dlc2_unlocked:
+        return profile.plus_limit
+    if big is None or big not in PLUS_CAP_BY_BIG:
         return DEFAULT_PLUS_CAP
-    if big in PLUS_CAP_BY_BIG:
-        return PLUS_CAP_BY_BIG[big]
-    return DEFAULT_PLUS_CAP
+    return PLUS_CAP_BY_BIG[big]
 
 
-def rarity_cap(big: str | None) -> int:
-    """稀有度上限：武器/防具/饰品/绘卷 4、魂核 3。"""
+def rarity_cap(big: str | None, progression: Progression | None = None) -> int:
+    """稀有度上限：未解锁沿用旧表；解锁后武器/防具/饰品/绘卷 5、魂核 4。"""
+    table = (DLC2_RARITY_CAP_BY_BIG if _profile(progression).dlc2_unlocked
+             else RARITY_CAP_BY_BIG)
     if big is None:
-        return DEFAULT_RARITY_CAP
-    return RARITY_CAP_BY_BIG.get(big, DEFAULT_RARITY_CAP)
+        return 5 if _profile(progression).dlc2_unlocked else DEFAULT_RARITY_CAP
+    return table.get(big, max(table.values()))
 
 
 def rarity_color_name(value: object) -> str:
-    """稀有度数值对应的游戏内颜色名；**未知值返回空串**（fail-soft，不抛异常）。
-
-    只做显示：调用方（界面 / 列表）拿它拼「4 绿色」，拿不到就什么都不显示。
-    数值上限与它无关 —— 校验一律走 :func:`rarity_cap`。
-    """
+    """稀有度数值对应的游戏内颜色名；未知值返回空串（只做显示）。"""
     if not isinstance(value, int) or isinstance(value, bool):
         return ""
     return RARITY_COLOR_BY_VALUE.get(value, "")
 
 
-def describe_origin() -> str:
+def describe_origin(progression: Progression | None = None) -> str:
     """上限来历的一句话（拒绝信息与界面提示用）。"""
-    return CAP_ORIGIN
+    profile = _profile(progression)
+    if not profile.dlc2_unlocked:
+        return CAP_ORIGIN
+    return profile.describe()
