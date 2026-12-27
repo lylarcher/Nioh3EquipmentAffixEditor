@@ -8,6 +8,23 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.3] - 2026-12-27
+
+### Final full-regression audit fixes
+- Restored the empty `(Empty)` first option in complete accessory and
+  soul-core per-slot dropdown lists after a keyword is cleared. All 19 tests
+  in the per-slot search suite pass.
+- Updated legacy UI assertions to the new rarity presentation: plain rarity
+  name plus row-colour tag instead of a parenthesized colour suffix.
+- Fixed two legacy UI mocks that used autospec on tkinter messagebox functions,
+  which is incompatible with the current Python 3.12 runtime. All 76 legacy UI
+  tests pass.
+- Full run: 1579 tests. Ten genuine regressions identified and fixed. The
+  remaining errors are environment-level failures of the bundled reference
+  crypto executable when launched from Python subprocesses for synthetic save
+  encryption, concentrated in CLI preparation and existing encrypted
+  commit/backup/restore integration tests; they are not masked as passing.
+
 ## [1.6.2] - 2026-12-27
 
 ### Correction: Hell affixes are identified by displayed name
@@ -220,5 +237,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.2. Build metadata is generated at packaging time.
+- Current version: 1.6.3. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

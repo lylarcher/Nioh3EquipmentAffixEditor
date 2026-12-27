@@ -120,7 +120,9 @@ class EquipmentTabTestCase(UiTestCase):
         self.assertEqual(values[2], "150")
         self.assertEqual(values[3], "3")
         self.assertEqual(values[4], ui.rarity_label(4, records.RARITY_NAMES[4]))
-        self.assertEqual(values[4], "神器（绿色）")
+        # v1.3+: rarity is shown by row foreground colour; text has no colour suffix.
+        self.assertEqual(values[4], "神器")
+        self.assertIn("rarity_4", tab.tree.item("3", "tags"))
         self.assertIn(self.katana.name, tab.tree.item("3", "text"))
 
     def test_reading_the_save_fills_both_tabs_without_touching_the_others(self) -> None:

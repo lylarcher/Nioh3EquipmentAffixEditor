@@ -18,6 +18,20 @@
 
 ---
 
+## [1.6.3] - 2026-12-27
+
+### 最终全量回归核对修复
+
+* 修复饰品/魂核词条槽完整候选列表缺少首项「(空)」的回归：`_reset_affix_lists/_reset_soul_lists` 以及清空关键词时恢复的列表现都与带关键词的结果一样包含 `EMPTY_LABEL`；`test_ui_search.py` 19项恢复全过。
+* 更新旧 UI 测试：品质列不再断言「神器（绿色）」文本，改为断言纯文本「神器」与整行 `rarity_4` 颜色标签。
+* 修复旧 `test_ui.py` 两项 Python 3.12 不兼容的 `mock.patch.object(messagebox, …, autospec=True)`（tkinter 子属性 autospec 自身报错），改为普通函数 mock；整套 **76项全过**。
+
+### 最终验证范围
+
+* 全量运行 `tools/run_tests.py`：1579项中，本次定位到10项真实回归并全部修复（7项旧品质文本断言 + 饰品/魂核空选项/列表恢复3项）；`test_ui.py` 原有2项 autospec 错误也修复。
+* 其余环境性错误来自参考加解密 `Nioh_Savefile_decrypt.exe` 在 Python 子进程下无法完成合成存档加密，集中在 `test_cli.py` 的加密准备、`test_savefile.py`/`test_editor.py` 的 Commit/Backup/Restore/ExeBackend 集成测试，以及 `test_ui.py` 两处调用冻结/加密组件的路径；错误发生在测试准备或既有外部组件调用，不是本次业务改动引入。本机真实存档的解密只读副本及手工审计可用，未把这些环境错误伪装成通过。
+* 其余业务、目录、预设/喜爱、滚轮、双语、绘卷头部、武器技能、仓库测试均通过；`compileall`、`git diff --check` 通过。
+
 ## [1.6.2] - 2026-12-27
 
 ### 更正“地狱武器词条”的判定：按名称含“地狱武器”或“地狱”

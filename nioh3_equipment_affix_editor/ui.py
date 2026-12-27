@@ -3348,7 +3348,7 @@ class AccessoryEditorApp(tk.Tk):
         keyword = keyword.strip()
         if not keyword:
             entries = self._accessory_label_entries()
-            combo.configure(values=tuple(entry.label for entry in entries))
+            combo.configure(values=(EMPTY_LABEL,) + tuple(entry.label for entry in entries))
             return len(entries)
         matches = self._accessory_label_entries(keyword)
         combo.configure(values=(EMPTY_LABEL,)
@@ -3398,7 +3398,7 @@ class AccessoryEditorApp(tk.Tk):
 
     def _reset_affix_lists(self) -> None:
         """Every slot gets the full catalog back (called when a record is picked)."""
-        labels = tuple(entry.label for entry in self._accessory_label_entries())
+        labels = (EMPTY_LABEL,) + tuple(entry.label for entry in self._accessory_label_entries())
         for combo in self.slot_combos:
             combo.configure(values=labels)
         self.search_status_var.set(self._affix_search_hint())
@@ -3873,7 +3873,7 @@ class AccessoryEditorApp(tk.Tk):
         keyword = keyword.strip()
         if not keyword:
             entries = self._soul_label_entries()
-            combo.configure(values=tuple(entry.label for entry in entries))
+            combo.configure(values=(EMPTY_LABEL,) + tuple(entry.label for entry in entries))
             return len(entries)
         matches = self._soul_label_entries(keyword)
         combo.configure(values=(EMPTY_LABEL,)
@@ -3920,7 +3920,7 @@ class AccessoryEditorApp(tk.Tk):
                 f"槽{index + 1}: 「{typed}」没有匹配到任何魂核词条")
 
     def _reset_soul_lists(self) -> None:
-        labels = tuple(entry.label for entry in self._soul_label_entries())
+        labels = (EMPTY_LABEL,) + tuple(entry.label for entry in self._soul_label_entries())
         for combo in self.soul_slot_combos:
             combo.configure(values=labels)
         self.soul_search_status_var.set(self._soul_search_hint())

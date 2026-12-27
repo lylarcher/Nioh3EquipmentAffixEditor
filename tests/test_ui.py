@@ -906,9 +906,9 @@ class LevelAndKindWidgetTests(UiTestCase):
         # The gate lives in plan_level_edit; the GUI surfaces its message and the
         # in-memory data must be untouched.  The question dialog is answered yes so
         # the refusal provably comes from the legality gate, not from the user.
-        with mock.patch.object(ui.messagebox, "askokcancel", autospec=True,
+        with mock.patch.object(ui.messagebox, "askokcancel",
                                return_value=True), \
-                mock.patch.object(ui.messagebox, "showerror", autospec=True) as error:
+                mock.patch.object(ui.messagebox, "showerror") as error:
             self.app.apply_level_to_selection()
         self.assertTrue(error.called, "超上限的等级必须报错")
         self.assertIn("180", error.call_args.args[1])
@@ -920,7 +920,7 @@ class LevelAndKindWidgetTests(UiTestCase):
         self._select()
         self.app.level_var.set("180")
         # The confirmation dialog is stubbed to False, so answer it explicitly.
-        with mock.patch.object(ui.messagebox, "askokcancel", autospec=True,
+        with mock.patch.object(ui.messagebox, "askokcancel",
                                return_value=True):
             self.app.apply_level_to_selection()
         view = next(view for view in ui.list_accessories(self.app.decrypted)
