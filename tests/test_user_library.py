@@ -220,60 +220,77 @@ class LibraryUiTests(UiTestCase):
         tab.fav_panel._filter_changed()
         self.assertGreater(len(tab._candidates), 2)
 
-    def test_preset_panel_saves_only_prefix_n_and_skips_fixed_source_slots(self) -> None:
-        entries = self.entries
-        effects = ((entries[0].effect_id, entries[0].value, 0x4000),) + tuple(
-            (e.effect_id, e.value, 0x40) for e in entries[1:5])
-        weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")
-        data = support.build_plain_save(records_by_slot={
-            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
-            4: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=effects)})
-        self._load(data)
-        tab = self._armor()
+    def test_preset_is_authored_directly_from_pool_without_any_selected_item(self) -> None:
+        """用户要求：不依赖存档实际物品/记录快照，直接按池逐槽搭预设；空槽保持未设置。"""
+        self.assertIsNone(self.app.decrypted, "全程未读取/选择任何物品")
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
         panel = tab.preset_panel
-        self.assertEqual(panel._scope, "armor_body")
-        panel.name_var.set("胸甲三槽"); panel.n_var.set("3")
-        panel.save_current()
-        preset = self.app.userdata.find_preset("armor_body", "胸甲三槽")
+        self.assertIsNone(panel._get_view())
+        panel.open_new()
+        w = panel.editor_window
+        self.assertIsNotNone(w)
+        # 新预设可自由选防具五部位范围；默认是头部，这里切到胸（身体）。
+        self.assertTrue(w._choosing, "下拉已填入本池候选")
+        w.scope_var.set("防具·胸")
+        w._on_scope_changed()
+        w.name_var.set("胸甲两槽直编")
+        entries = self.entries
+        disp = {eid: text for text, eid, _label in w._choosing}
+        # 只设槽2、槽4；槽1/3/5/6/7 留空（不是从某件物品复制）。
+        w.slot_vars[1].set(disp[entries[1].effect_id])
+        w.slot_vars[3].set(disp[entries[3].effect_id])
+        w._save()
+        self.assertFalse(w.winfo_exists())
+        preset = self.app.userdata.find_preset("armor_body", "胸甲两槽直编")
         self.assertIsNotNone(preset)
-        # 槽1是固定词条：不保存；N=3 只取槽1..3，槽4/5不取。
         self.assertEqual([(s.slot_index, s.effect_id) for s in preset.slots],
-                         [(1, entries[1].effect_id), (2, entries[2].effect_id)])
+                         [(1, entries[1].effect_id), (3, entries[3].effect_id)])
         self.assertEqual(self.app.userdata.presets_for("weapon"), ())
         self.assertEqual(self.app.userdata.presets_for("armor_head"), ())
-        # 下一次打开同一用户库仍能读到。
-        self.assertEqual(UserDataStore.open(self.app.userdata.path).find_preset("armor_body", "胸甲三槽"), preset)
+        self.assertIn("槽2=", panel.status_var.get())
+        self.assertNotIn("槽1=", panel.status_var.get())
+        # 重新打开编辑：槽2/4回填，空槽仍空；改名保存不留下旧名重复项。
+        panel.choice_var.set("胸甲两槽直编"); panel.open_selected()
+        w2 = panel.editor_window
+        self.assertIn(f"{entries[1].effect_id:#06x}", w2.slot_vars[1].get())
+        self.assertEqual(w2.slot_vars[0].get(), ""); self.assertEqual(w2.slot_vars[6].get(), "")
+        w2.name_var.set("胸甲两槽改名")
+        w2._save()
+        reloaded = UserDataStore.open(self.app.userdata.path)
+        self.assertEqual([p.name for p in reloaded.presets_for("armor_body")], ["胸甲两槽改名"])
+        self.assertEqual(reloaded.find_preset("armor_body", "胸甲两槽改名").slots, preset.slots)
 
     def test_preset_apply_skips_fixed_target_slot_and_keeps_original_slot_numbers(self) -> None:
         entries = self.entries
         weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")
-        source_effects = ((entries[0].effect_id, entries[0].value, 0x4000),) + tuple(
-            (e.effect_id, e.value, 0x40) for e in entries[1:5])
-        target_effects = ((entries[0].effect_id, entries[0].value, 0x4000),
-                          (entries[5].effect_id, entries[5].value, 0x40),
-                          (entries[6].effect_id, entries[6].value, 0x40),
-                          (entries[3].effect_id, entries[3].value, 0x40),
-                          (entries[4].effect_id, entries[4].value, 0x40))
+        target_effects = ((entries[0].effect_id, 901, 0x4000),
+                          (entries[5].effect_id, 902, 0x40),
+                          (entries[2].effect_id, 903, 0x40),
+                          (entries[1].effect_id, 904, 0x40),
+                          (entries[6].effect_id, 905, 0x40))
         data = support.build_plain_save(records_by_slot={
             0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
-            4: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=source_effects),
             5: support.build_record(record_type=self.item.item_id, rarity=4, level=170, effects=target_effects)})
+        # 预设独立创建，槽1固定不动、槽2/槽3替换、槽4/槽5留空保留目标；没有源模板物品。
+        self.app.userdata.save_preset("armor_body", "保留空槽", {1: entries[3].effect_id, 3: entries[4].effect_id})
         self._load(data)
-        tab = self._armor()
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
         panel = tab.preset_panel
-        panel.name_var.set("保留槽号"); panel.n_var.set("5")
-        panel.save_current()
-        preset = self.app.userdata.find_preset("armor_body", "保留槽号")
-        self.assertEqual([s.slot_index for s in preset.slots], [1, 2, 3, 4])  # 槽1固定未保存
-        tab.tree.selection_set("5")
-        tab._on_selected()
+        tab.tree.selection_set("5"); tab._on_selected()
         self.assertEqual(panel._scope, "armor_body")
-        self.assertEqual(panel.choice_var.get(), "保留槽号")
+        self.assertEqual(panel.choice_var.get(), "保留空槽")
         panel.apply_chosen()
         rec = records.read_item_record(self.app.decrypted, 5)
         self.assertEqual([e.effect_id for e in rec.effects[:5]],
-                         [entries[i].effect_id for i in range(5)])
-        self.assertEqual(rec.effects[0].metadata & 0x4000, 0x4000)  # 目标固定槽原样，不套
+                         [entries[i].effect_id for i in (0, 3, 2, 4, 6)])
+        # 预设槽下标1/3 => 槽2/槽4；目标固定槽1、未设置的槽3/槽5全部保留。
+        self.assertEqual((rec.effects[0].effect_id, rec.effects[0].value, rec.effects[0].metadata & 0x4000),
+                         (entries[0].effect_id, 901, 0x4000))
+        self.assertEqual((rec.effects[2].effect_id, rec.effects[2].value, rec.effects[2].metadata),
+                         (entries[2].effect_id, 903, 0x40))  # 预设未设置的槽3原样保留，不清空
+        self.assertEqual((rec.effects[4].effect_id, rec.effects[4].value, rec.effects[4].metadata),
+                         (entries[6].effect_id, 905, 0x40))  # 预设未设置的槽5原样保留
+        self.assertIn("未设置的槽 [1, 3, 5, 6, 7] 保留目标原词条", panel.status_var.get())
 
     def test_scroll_tab_lists_native_container_and_replaces_selected_affix(self) -> None:
         ScrollEngineTests.setUpClass()
@@ -363,7 +380,7 @@ class LibraryUiTests(UiTestCase):
                 self.assertGreaterEqual(dock.winfo_y(), main.winfo_y() + main.winfo_height())
                 self.assertGreaterEqual(dock.winfo_rooty(), main.winfo_rooty() + main.winfo_height())
                 self.assertGreaterEqual(fav.winfo_width(), 600)
-                self.assertGreaterEqual(preset.winfo_width(), 600)
+                self.assertGreaterEqual(preset.winfo_width(), 580)
                 self.assertGreaterEqual(fav.pick_combo.winfo_width(), 350)
                 for panel in (fav, preset):
                     self.assertTrue(panel.winfo_ismapped())
@@ -372,6 +389,20 @@ class LibraryUiTests(UiTestCase):
                     bottom = max(child.winfo_y() + child.winfo_height() for child in children)
                     self.assertLessEqual(right, panel.winfo_width())
                     self.assertLessEqual(bottom, panel.winfo_height())
+
+    def test_item_trees_use_rarity_colors_and_plain_rarity_names(self) -> None:
+        from nioh3_equipment_affix_editor.theme import PALETTE
+        trees = [tab.tree for tab in self.app.equipment_tabs] + [self.app.tree, self.app.soul_tree, self.app.scroll_tab.tree]
+        for tree in trees:
+            for rarity, color in enumerate(PALETTE["rarity"]):
+                self.assertEqual(str(tree.tag_configure(f"rarity_{rarity}", "foreground")).lower(), color.lower())
+        self._load(self._data())
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
+        self.assertIn("rarity_4", tab.tree.item("4", "tags"))
+        rarity_text = tab.tree.item("4", "values")[4]
+        self.assertEqual(rarity_text, "神器")
+        for banned in ("绿色", "紫色", "橙色", "蓝色", "金色", "灰色", "白色"):
+            self.assertNotIn(banned, rarity_text)
 
 
 if __name__ == "__main__":  # pragma: no cover

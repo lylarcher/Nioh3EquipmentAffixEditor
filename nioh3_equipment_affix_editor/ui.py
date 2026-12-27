@@ -110,8 +110,9 @@ from .userdata import (
     preset_scope_for_armor_small, userdata_path,
 )
 from . import scrolls as scroll_engine
-from .theme import install_theme
+from .theme import configure_rarity_tags, install_theme, rarity_tag
 from .inventory_ui import InventoryTab, CodexTab
+from .preset_ui import PresetPanel
 
 DISCLAIMER = (
     "仅供测试学习用，不要用于联机影响游戏平衡。\n"
@@ -143,13 +144,12 @@ def rarity_color_of(value: object) -> str:
 
 
 def rarity_label(rarity: int, name: str) -> str:
-    """列表「品质」列的文字：保留既有游戏稀有度名，后面追加颜色名（「神器（绿色）」）。
+    """列表「品质」列只显示游戏稀有度名（如「神器」）。
 
-    颜色只做显示，**绝不替换**原来的名字（既有断言看的就是这个名字）；颜色查不到时
-    原样返回名字，不显示括号。
+    颜色改由整行前景色表达（:func:`theme.rarity_tag`），不再拼接「（绿色）」之类
+    的文字后缀；未知品质也只显示原始名称。
     """
-    color = rarity_color_of(rarity)
-    return f"{name}（{color}）" if color else name
+    return name
 
 #: Game-process state line.  Writing needs the game closed *or* an explicit
 #: acknowledgement that it sits on its title screen, so the state is shown
@@ -361,127 +361,6 @@ class FavoritePanel(ttk.LabelFrame):
         self._on_filter()
 
 
-class PresetPanel(ttk.LabelFrame):
-    """命名槽位预设：保存第 1..N 槽的已占用且可编辑词条；套用时固定目标槽跳过。"""
-
-    def __init__(self, parent, app, *, get_view, scope_for, save_skip, apply_skip,
-                 label_for, apply_callback):
-        super().__init__(parent, text="槽位预设（按槽号对应；目标固定词条槽自动跳过）", padding=(6, 4))
-        self.app = app
-        self._get_view = get_view
-        self._scope_for = scope_for
-        self._save_skip = save_skip
-        self._apply_skip = apply_skip
-        self._label_for = label_for
-        self._apply_callback = apply_callback
-        self._scope: str | None = None
-        row = ttk.Frame(self)
-        row.pack(fill=tk.X)
-        ttk.Label(row, text="范围:").pack(side=tk.LEFT)
-        self.scope_var = tk.StringVar(value="（先选记录）")
-        ttk.Label(row, textvariable=self.scope_var, width=16).pack(side=tk.LEFT)
-        ttk.Label(row, text="名称:").pack(side=tk.LEFT)
-        self.name_var = tk.StringVar(value="")
-        ttk.Entry(row, textvariable=self.name_var, width=14).pack(side=tk.LEFT, padx=2)
-        ttk.Label(row, text="保存前 N 槽:").pack(side=tk.LEFT)
-        self.n_var = tk.StringVar(value="6")
-        ttk.Spinbox(row, from_=1, to=EFFECT_COUNT, width=4, textvariable=self.n_var).pack(side=tk.LEFT, padx=2)
-        ttk.Button(row, text="保存当前为预设", command=self.save_current).pack(side=tk.LEFT, padx=3)
-        row2 = ttk.Frame(self)
-        row2.pack(fill=tk.X, pady=(3, 0))
-        ttk.Label(row2, text="已有预设:").pack(side=tk.LEFT)
-        self.choice_var = tk.StringVar(value="")
-        self.choice = ttk.Combobox(row2, state="readonly", width=22, textvariable=self.choice_var, values=())
-        self.choice.pack(side=tk.LEFT, padx=3)
-        ttk.Button(row2, text="套用到当前记录", command=self.apply_chosen).pack(side=tk.LEFT, padx=2)
-        ttk.Button(row2, text="删除所选预设", command=self.delete_chosen).pack(side=tk.LEFT, padx=2)
-        self.status_var = tk.StringVar(value="预设只保存在本机，不写入存档；固定词条槽既不保存也不覆盖。")
-        ttk.Label(self, textvariable=self.status_var, foreground="#666666",
-                  wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
-
-    def refresh_choices(self, view=None, *, select: str | None = None) -> None:
-        view = self._get_view() if view is None else view
-        scope = self._scope_for(view) if view is not None else None
-        self._scope = scope
-        if scope is None:
-            self.scope_var.set("（先选记录）")
-            self.choice.configure(values=())
-            self.choice_var.set("")
-            return
-        self.scope_var.set(PRESET_SCOPE_LABELS.get(scope, scope))
-        names = [p.name for p in self.app.userdata.presets_for(scope)]
-        self.choice.configure(values=tuple(names))
-        keep = select if select is not None else self.choice_var.get()
-        self.choice_var.set(keep if keep in names else (names[0] if names else ""))
-
-    def save_current(self) -> None:
-        view = self._get_view()
-        scope = self._scope_for(view) if view is not None else None
-        if view is None or scope is None:
-            messagebox.showwarning("提示", "请先选中一条记录；防具预设还要求能识别头/胸/手臂/腿/足部位。")
-            return
-        name = self.name_var.get().strip()
-        if not name:
-            messagebox.showwarning("提示", "请先给预设起个名字。")
-            return
-        try:
-            count = int(self.n_var.get().strip(), 10)
-        except ValueError:
-            count = 0
-        if not 1 <= count <= EFFECT_COUNT:
-            messagebox.showwarning("提示", f"N 必须是 1..{EFFECT_COUNT} 的整数；设了几个槽就只保存前几个。")
-            return
-        skip = set(self._save_skip(view))
-        slots: dict[int, int] = {}
-        for index in range(min(count, len(view.effects))):
-            effect = view.effects[index]
-            if effect.is_empty or index in skip:
-                continue
-            slots[index] = effect.effect_id
-        if not slots:
-            messagebox.showwarning("提示", "前 N 槽里没有可保存的非固定已占用词条。")
-            return
-        try:
-            self.app.userdata.save_preset(scope, name, slots)
-        except Exception as error:  # noqa: BLE001
-            messagebox.showerror("预设未保存", str(error))
-            return
-        self.refresh_choices(view, select=name)
-        self.status_var.set(f"已保存预设「{name}」到 {PRESET_SCOPE_LABELS[scope]}："
-                            + "、".join(f"槽{i + 1}" for i in sorted(slots)) + "（固定/空槽已跳过）")
-
-    def apply_chosen(self) -> None:
-        view = self._get_view()
-        scope = self._scope_for(view) if view is not None else None
-        name = self.choice_var.get().strip()
-        preset = self.app.userdata.find_preset(scope, name) if scope else None
-        if view is None or scope is None or preset is None:
-            messagebox.showwarning("提示", "请先选中记录，并选择一个适用于它当前部位/类别的预设。")
-            return
-        edits = preset_edits_for_target(
-            preset, target_effect_ids=tuple(e.effect_id for e in view.effects),
-            fixed_slots=frozenset(self._apply_skip(view)))
-        if not edits:
-            messagebox.showwarning("提示", "这个预设的槽位在目标记录上全是固定词条或不存在，没有可套用的槽。")
-            return
-        try:
-            message = self._apply_callback(view, scope, preset, edits)
-        except Exception as error:  # noqa: BLE001
-            messagebox.showerror("预设未套用", str(error))
-            return
-        self.status_var.set(message or f"已套用预设「{preset.name}」到内存（尚未写入存档）")
-        self.refresh_choices(select=preset.name)
-
-    def delete_chosen(self) -> None:
-        name = self.choice_var.get().strip()
-        scope = self._scope
-        if not name or not scope:
-            return
-        self.app.userdata.delete_preset(scope, name)
-        self.refresh_choices()
-        self.status_var.set(f"已删除预设「{name}」")
-
-
 GAME_STATUS_CLOSED = "游戏状态：未检测到仁王3 进程 —— 可以写入存档"
 GAME_STATUS_RUNNING = (
     "游戏状态：{names} 正在运行 —— 写入会被拒绝；"
@@ -669,6 +548,7 @@ class EquipmentTab(ttk.Frame):
             left, columns=("small", "grace", "level", "plus", "rarity"),
             show="tree headings", height=16,
         )
+        configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="记录")
         self.tree.heading("small", text=f"{EQUIPMENT_FILTER_LABELS['small']}（只读）")
         self.tree.heading("grace", text=EQUIPMENT_FILTER_LABELS["grace"])
@@ -748,9 +628,12 @@ class EquipmentTab(ttk.Frame):
         self.fav_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self.preset_panel = PresetPanel(
             self.library_dock, self.app, get_view=self._selected_view,
-            scope_for=self._preset_scope, save_skip=self._preset_save_skip,
+            scope_for=self._preset_scope,
             apply_skip=self._preset_apply_skip, label_for=self._preset_label,
-            apply_callback=self._apply_preset)
+            apply_callback=self._apply_preset,
+            author_scopes=(("weapon",) if self.big == "武器" else
+                           ("armor_head", "armor_body", "armor_arms", "armor_legs", "armor_feet")),
+            entries_for_scope=self._preset_entries_for_scope)
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         self.item_var = tk.StringVar(
@@ -825,7 +708,28 @@ class EquipmentTab(ttk.Frame):
         return set(view.fixed_slots(pool, grace_db=self.app.grace_db))
 
     def _preset_label(self, effect_id: int) -> str:
+        for pool in self.app.equipment_pools.values():
+            entry = pool.db.lookup(effect_id)
+            if entry is not None:
+                return entry.label
         return f"{effect_id:#010x}"
+
+    def _preset_entries_for_scope(self, scope: str) -> list[tuple[int, str]]:
+        """直接编排预设时可选的词条：本大类原生池中非固定（可手写）的全部条目。
+
+        武器范围合并近战/远程池供作者选择；套到具体近战或远程目标时仍由引擎按
+        目标真实种类标签逐条校验，选错池会整份拒绝而不是偷偷写入。
+        """
+        keys = ((equipmentdb.POOL_MELEE, equipmentdb.POOL_RANGED)
+                if scope == "weapon" else (equipmentdb.POOL_ARMOR,))
+        seen, out = set(), []
+        for key in keys:
+            for entry in equipmentdb.load_pool(key).db.all():
+                if entry.is_fixed or entry.effect_id in seen:
+                    continue
+                seen.add(entry.effect_id)
+                out.append((entry.effect_id, entry.label))
+        return out
 
     def _apply_preset(self, view, scope: str, preset, edits) -> str:
         pool = self.pool_for(view)
@@ -1123,6 +1027,7 @@ class EquipmentTab(ttk.Frame):
                 values=(view.small, self.grace_name(view), view.level,
                         str(view.plus_value),
                         rarity_label(view.rarity, view.rarity_name)),
+                tags=rarity_tag(view.rarity),
             )
         total = len(self.views)
         if all(self.filter_vars[axis].get() in ("", ALL_FILTER)
@@ -2108,6 +2013,7 @@ class ScrollTab(ttk.Frame):
                   wraplength=380, justify=tk.LEFT).pack(anchor=tk.W)
         self.tree = ttk.Treeview(left, columns=("level", "rarity", "type", "used"),
                                  show="tree headings", height=18)
+        configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="绘卷")
         self.tree.heading("level", text="等级")
         self.tree.heading("rarity", text="品质")
@@ -2155,8 +2061,10 @@ class ScrollTab(ttk.Frame):
         self.preset_panel = PresetPanel(
             self.library_dock, self.app, get_view=lambda: self._selected(),
             scope_for=lambda view: "scroll" if view is not None else None,
-            save_skip=self._preset_save_skip, apply_skip=self._preset_apply_skip,
-            label_for=lambda eid: self.db.describe(eid), apply_callback=self._apply_preset)
+            apply_skip=self._preset_apply_skip,
+            label_for=lambda eid: self.db.describe(eid), apply_callback=self._apply_preset,
+            author_scopes=("scroll",),
+            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.db.all() if not e.is_fixed])
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
         mid.add(right_scroll, weight=3)
         self.app._bind_wheel_to_children(right, right.master)
@@ -2208,7 +2116,8 @@ class ScrollTab(ttk.Frame):
         for view in self.views:
             self.tree.insert("", tk.END, iid=str(view.slot_index), text=f"绘卷 #{view.slot_index}",
                              values=(view.level, f"{view.rarity} {view.rarity_name}",
-                                     f"{view.record_type:#06x}", len(view.occupied_effects)))
+                                     f"{view.record_type:#06x}", len(view.occupied_effects)),
+                             tags=rarity_tag(view.rarity))
         count = len(self.views)
         self.status_var.set(f"已列出 {count} 张有效绘卷（空槽按原生规则不写入）。"
                             if count else "当前存档未找到有效绘卷记录。")
@@ -2665,6 +2574,7 @@ class AccessoryEditorApp(tk.Tk):
             left, columns=("level", "plus", "rarity", "type"), show="tree headings",
             height=16,
         )
+        configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="记录")
         self.tree.heading("level", text="等级")
         self.tree.heading("plus", text="+值")
@@ -2898,9 +2808,11 @@ class AccessoryEditorApp(tk.Tk):
         self.accessory_preset_panel = PresetPanel(
             self.accessory_library_dock, self, get_view=self._selected_view,
             scope_for=lambda view: "accessory" if view is not None else None,
-            save_skip=self._accessory_preset_save_skip, apply_skip=self._accessory_preset_apply_skip,
+            apply_skip=self._accessory_preset_apply_skip,
             label_for=lambda eid: self.affix_db.describe(eid),
-            apply_callback=self._apply_accessory_preset)
+            apply_callback=self._apply_accessory_preset,
+            author_scopes=("accessory",),
+            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.affix_db.all() if not e.is_fixed])
         self.accessory_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         mid.add(right_scroll, weight=3)
@@ -3044,6 +2956,7 @@ class AccessoryEditorApp(tk.Tk):
                 # the meaning rides on the column header and the cell is a plain number.
                 values=(view.level, str(view.plus_value),
                         rarity_label(view.rarity, view.rarity_name), label),
+                tags=rarity_tag(view.rarity),
             )
         total = len(self.accessory_views)
         if self.kind_filter_var.get() in ("", self.ALL_FILTER) and \
@@ -3383,6 +3296,7 @@ class AccessoryEditorApp(tk.Tk):
             left, columns=("level", "rarity", "type"), show="tree headings",
             height=16,
         )
+        configure_rarity_tags(self.soul_tree)
         self.soul_tree.heading("#0", text="记录")
         self.soul_tree.heading("level", text="等级")
         self.soul_tree.heading("rarity", text="品质")
@@ -3520,9 +3434,11 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_preset_panel = PresetPanel(
             self.soul_library_dock, self, get_view=self._selected_soul,
             scope_for=lambda view: "soul" if view is not None else None,
-            save_skip=self._soul_preset_save_skip, apply_skip=self._soul_preset_apply_skip,
+            apply_skip=self._soul_preset_apply_skip,
             label_for=lambda eid: self.soul_db.describe(eid),
-            apply_callback=self._apply_soul_preset)
+            apply_callback=self._apply_soul_preset,
+            author_scopes=("soul",),
+            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.soul_db.all() if not e.is_fixed])
         self.soul_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         soul_create = ttk.LabelFrame(
@@ -3624,6 +3540,7 @@ class AccessoryEditorApp(tk.Tk):
                 values=(f"Lv{view.level}",
                         rarity_label(view.rarity, view.rarity_name),
                         view.describe_item(self.soul_item_db)),
+                tags=rarity_tag(view.rarity),
             )
         total = sum(1 for view in self.soul_views if not view.unidentified)
         if chosen is None:

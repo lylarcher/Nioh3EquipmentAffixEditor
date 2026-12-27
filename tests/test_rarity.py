@@ -160,8 +160,9 @@ class RarityColorTests(unittest.TestCase):
         self.assertEqual(ui.rarity_color_of(4), "绿色")
         self.assertEqual(ui.rarity_color_of(7), "")
         # 颜色只是追加，既有游戏稀有度名一个字都不少。
-        self.assertEqual(ui.rarity_label(4, "神器"), "神器（绿色）")
-        self.assertEqual(ui.rarity_label(3, "特大名器"), "特大名器（紫色）")
+        # v1.3.1：品质文本不再拼颜色名；颜色由 Treeview 整行前景色 tags 表达。
+        self.assertEqual(ui.rarity_label(4, "神器"), "神器")
+        self.assertEqual(ui.rarity_label(3, "特大名器"), "特大名器")
         self.assertEqual(ui.rarity_label(9, "未知"), "未知")
         for value, name in enumerate(records.RARITY_NAMES):
             with self.subTest(value=value):

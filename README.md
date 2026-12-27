@@ -17,7 +17,29 @@ subprocess-isolated crypto, quiescence fingerprinting, atomic durable writes).
 
 Version history and the release checklist live in [CHANGELOG.md](CHANGELOG.md).
 
-## v1.3.0 — modern theme, warehouse cleanup and offline codex
+## v1.3.1 — pool-authored presets and rarity colours on every item list
+
+* **Presets no longer depend on selecting or reading an item.** The old
+  snapshot-current-record workflow is removed. Press **＋ 新建预设…** to open a
+  seven-slot editor and choose each slot's affix directly from the relevant
+  pool (with `[0x… ]` ids and live keyword filtering), or leave it blank. Name
+  it, choose the scope where applicable (all five armor parts are selectable
+  without selecting armor), and save locally. **编辑所选…** loads a preset for
+  editing/renaming without leaving duplicate old names.
+* **Blank preset slots mean “do not touch”.** Only configured slots become
+  edits. When applied, an unset preset slot leaves the target's existing
+  affix, value and metadata untouched — it never clears that slot. Fixed target
+  slots are still skipped and slot numbers never shift. If a hand-authored
+  weapon/armor preset picks an affix incompatible with the concrete target
+  kind, the engine still rejects the whole apply. Existing local presets keep
+  working because the stored format is unchanged.
+* **Rarity by row colour, not words in the cell.** Weapon, armor, accessory,
+  soul-core and scroll item lists now colour the entire row with the same six
+  rarity colours as Warehouse Cleanup (grey, gold-brown, blue, purple, green,
+  orange). Rarity cells show only the game name such as `神器`; suffixes like
+  `（绿色）` are removed. Colours are display-only.
+
+## v1.3.0 — modern theme, warehouse cleanup and offline codex (historical)
 
 * **Modern light theme:** a unified Apple-Pro inspired ttk look with neutral
   surfaces, white cards, restrained borders, blue accent, semantic danger

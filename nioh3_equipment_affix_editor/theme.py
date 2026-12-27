@@ -19,6 +19,24 @@ FONT_UI = "Microsoft YaHei UI"
 FONT_MONO = "Cascadia Mono"
 
 
+def configure_rarity_tags(tree) -> None:
+    """给物品清单 Treeview 安装六档品质整行前景色（与仓库清理一致）。"""
+    try:
+        for rarity, color in enumerate(PALETTE["rarity"]):
+            tree.tag_configure(f"rarity_{rarity}", foreground=color)
+    except Exception:  # noqa: BLE001 - 纯显示增强
+        pass
+
+
+def rarity_tag(rarity: object) -> tuple[str, ...]:
+    """Treeview tags 参数：0..5 使用对应品质色，未知值不强行染色。"""
+    try:
+        value = int(rarity)
+    except (TypeError, ValueError):
+        return ()
+    return (f"rarity_{value}",) if 0 <= value < len(PALETTE["rarity"]) else ()
+
+
 def install_theme(root) -> None:
     """给整个 Tk 根窗口安装现代 ttk 主题（失败也不影响功能）。"""
     import tkinter as tk
