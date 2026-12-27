@@ -572,7 +572,7 @@ class EquipmentTab(ttk.Frame):
         mid.add(left, weight=2)
 
         right_scroll = ttk.Frame(mid)
-        right = self.app._scrollable(right_scroll, width=540, register=False)
+        right = self.app._scrollable(right_scroll, width=540, register=False, expand_natural=True)
         ttk.Label(right, text="词条槽（下拉选择；也可在某一槽里输入关键词，"
                               "只缩小该槽的下拉列表）").pack(anchor=tk.W)
         self.search_status_var = tk.StringVar(value=self._search_hint())
@@ -775,8 +775,7 @@ class EquipmentTab(ttk.Frame):
             f"上限来历：{limits.describe_origin()}\n"
             "仅供测试学习用，不要用于联机影响游戏平衡。"
         )
-        ttk.Label(right, text=note, foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(6, 0))
+        self.app._note_button(right, note)
 
     def _build_level(self, right: ttk.Frame) -> None:
         self.level_frame = ttk.LabelFrame(right, text=f"等级（上限 {limits.LEVEL_CAP}）",
@@ -2156,7 +2155,7 @@ class ScrollTab(ttk.Frame):
         mid.add(left, weight=2)
 
         right_scroll = ttk.Frame(mid)
-        right = self.app._scrollable(right_scroll, width=560, register=False)
+        right = self.app._scrollable(right_scroll, width=560, register=False, expand_natural=True)
         ttk.Label(right, text="绘卷等级 / 品质 / 词条槽（等级写 +0x06/+0x08，品质写 +0x30/+0x31；不提供重掷/种子修改）",
                   wraplength=540, justify=tk.LEFT).pack(anchor=tk.W)
         self.detail_var = tk.StringVar(value="选择一条绘卷后显示当前词条。")
@@ -2451,9 +2450,10 @@ class AccessoryEditorApp(tk.Tk):
         self.title(f"{TITLE} · v{self._version_display}")
         # The editor column is tall (词条槽 + 等级 + +值 + 种类 + 新建), so the
         # default window is sized for it and every column scrolls as a fallback.
-        self.geometry("1280x900")
-        # 底部固定保留喜爱词条 / 槽位预设工具区；最小高度保证上方编辑器仍可见。
-        self.minsize(1040, 840)
+        self.geometry("1440x960")
+        # 内容区由最外层大画布统一纵向滚动；不再把编辑列压进一个矮的内部
+        # 滚动框。最小尺寸保留足够宽度容纳左右两列与底部并列工具面板。
+        self.minsize(1120, 720)
         install_theme(self)
 
         # Keep references: a PhotoImage that no widget holds is garbage collected
@@ -2546,6 +2546,7 @@ class AccessoryEditorApp(tk.Tk):
         if ui_language() == "en":
             self._i18n_helper.apply(True)
         self._refresh_language_buttons()
+        self.after_idle(self._fit_main_notebook)
         self.refresh_saves()
 
     def _build_crypto(self) -> SaveCrypto:
@@ -2624,8 +2625,72 @@ class AccessoryEditorApp(tk.Tk):
 
     # ------------------------------------------------------------------ UI
 
+    def _note_button(self, parent: tk.Widget, note: str) -> None:
+        """长篇规则说明收进按钮弹窗，给词条槽/等级/+值/武器技能留出可视高度。"""
+        ttk.Button(parent, text="详细说明…", command=lambda: messagebox.showinfo("详细说明", note)).pack(
+            anchor=tk.W, pady=(4, 0))
+
+    def _on_main_canvas_resize(self, _event=None) -> None:
+        try:
+            width = max(self.main_canvas.winfo_width(), 1)
+            if width > 1:
+                self.main_canvas.itemconfigure(self._main_window, width=width)
+            self._sync_main_scroll()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _sync_main_scroll(self) -> None:
+        try:
+            self.main_canvas.configure(scrollregion=(
+                0, 0, max(self.main_canvas.winfo_width(), 1),
+                max(self.notebook.winfo_height(), self.notebook.winfo_reqheight(), 1)))
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_main_tab_changed(self, _event=None) -> None:
+        self._fit_main_notebook(reset_scroll=True)
+        # 新页签首次映射后内部自然列高才结算；下一次空闲再贴合一次。
+        self.after_idle(self._fit_main_notebook)
+
+    def _fit_main_notebook(self, *, reset_scroll: bool = False) -> None:
+        """Let the selected page use its full natural height; outer canvas scrolls."""
+        try:
+            name = self.notebook.select()
+            if not name:
+                return
+            page = self.nametowidget(name)
+            self.notebook.configure(height=max(page.winfo_reqheight(), 1))
+            if reset_scroll:
+                self.main_canvas.yview_moveto(0)
+            self._on_main_canvas_resize()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _scroll_main(self, steps: int) -> None:
+        try:
+            self.main_canvas.yview_scroll(int(steps), "units")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_main_mousewheel(self, event):
+        widget = event.widget
+        try:
+            # 词条下拉自身已有“滚动外层但不改值”的控件绑定；列表/树在内部
+            # 滚动自己的行，不抢外层页面。其余空白、标签、编辑行都可滚大框。
+            if str(widget.bind("<MouseWheel>")):
+                return None
+            if widget.winfo_class() in ("Treeview", "Listbox", "Text", "TCombobox", "TSpinbox"):
+                return None
+        except Exception:  # noqa: BLE001
+            pass
+        delta = int(getattr(event, "delta", 0) or 0)
+        if delta:
+            self._scroll_main(-3 if delta > 0 else 3)
+            return "break"
+        return None
+
     def _scrollable(self, parent: tk.Widget, *, width: int,
-                    register: bool = True) -> ttk.Frame:
+                    register: bool = True, expand_natural: bool = False) -> ttk.Frame:
         """A vertically scrolling viewport inside ``parent``; returns its content.
 
         pack() clips whatever does not fit, which silently hid the lower rows of
@@ -2637,12 +2702,20 @@ class AccessoryEditorApp(tk.Tk):
         canvas = tk.Canvas(parent, highlightthickness=0, borderwidth=0, width=width)
         bar = ttk.Scrollbar(parent, orient=tk.VERTICAL, command=canvas.yview)
         canvas.configure(yscrollcommand=bar.set)
-        bar.pack(side=tk.RIGHT, fill=tk.Y)
+        if not expand_natural:
+            bar.pack(side=tk.RIGHT, fill=tk.Y)
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         inner = ttk.Frame(canvas)
         window = canvas.create_window((0, 0), window=inner, anchor="nw")
 
         def resize(_event=None) -> None:
+            if expand_natural:
+                natural = max(inner.winfo_reqheight(), 1)
+                if int(float(canvas.cget("height"))) != natural:
+                    canvas.configure(height=natural)
+                    # 选中记录/状态文字换行可能改变右侧自然高度：只扩展大框
+                    # 可滚动范围，不重置用户当前的滚动位置。
+                    self.after_idle(self._fit_main_notebook)
             canvas.configure(scrollregion=canvas.bbox("all"))
             canvas.itemconfigure(window, width=canvas.winfo_width())
 
@@ -2658,9 +2731,9 @@ class AccessoryEditorApp(tk.Tk):
         return inner
 
     def _bind_wheel_to_children(self, widget: tk.Widget, canvas: tk.Canvas) -> None:
-        """Route the wheel to the column's canvas while the pointer is inside it."""
+        """右侧编辑区控件（含下拉）滚轮只滚最外层大画布，不改词条值。"""
         def wheel(event) -> None:
-            canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+            self._scroll_main(-3 if event.delta > 0 else 3)
 
         for child in widget.winfo_children():
             child.bind("<MouseWheel>", wheel, add="+")
@@ -2766,8 +2839,22 @@ class AccessoryEditorApp(tk.Tk):
                                      justify=tk.LEFT)
         self.table_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
 
-        self.notebook = ttk.Notebook(self)
-        self.notebook.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        # 唯一的外层滚动区：Notebook 保持自然内容高度，整页由右/下侧滚轮或
+        # 滚动条上下浏览；各编辑列自身不再被压成矮框。
+        self.main_vscroll = ttk.Scrollbar(self, orient=tk.VERTICAL)
+        self.main_vscroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.main_canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
+                                     bg="#F5F5F7", yscrollincrement=28,
+                                     yscrollcommand=self.main_vscroll.set)
+        self.main_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.main_vscroll.configure(command=self.main_canvas.yview)
+        self.notebook = ttk.Notebook(self.main_canvas)
+        self._main_window = self.main_canvas.create_window(
+            (0, 0), window=self.notebook, anchor="nw")
+        self.main_canvas.bind("<Configure>", self._on_main_canvas_resize)
+        self.notebook.bind("<Configure>", lambda _event: self._sync_main_scroll())
+        self.notebook.bind("<<NotebookTabChanged>>", self._on_main_tab_changed)
+        self.bind_all("<MouseWheel>", self._on_main_mousewheel, add="+")
         self.accessory_tab = ttk.Frame(self.notebook, padding=(2, 2))
         self.soul_tab = ttk.Frame(self.notebook, padding=(2, 2))
         self.notebook.add(self.accessory_tab, text="饰品")
@@ -2845,7 +2932,7 @@ class AccessoryEditorApp(tk.Tk):
         mid.add(left, weight=2)
 
         right_scroll = ttk.Frame(mid)
-        right = self._scrollable(right_scroll, width=540)
+        right = self._scrollable(right_scroll, width=540, expand_natural=True)
         ttk.Label(right, text="词条槽（下拉选择；也可在某一槽里输入关键词，"
                               "只缩小该槽的下拉列表）").pack(anchor=tk.W)
         # 需求(4), 每槽独立：关键词过滤发生在**该槽自己的**下拉列表上。
@@ -2890,9 +2977,7 @@ class AccessoryEditorApp(tk.Tk):
                       foreground="#666666", wraplength=360,
                       justify=tk.LEFT).pack(side=tk.LEFT, padx=6)
 
-        note = ttk.Label(
-            right,
-            text=("说明：词条选择来自《仁王3词条装备库v2.21》饰品词条表，"
+        note = ("说明：词条选择来自《仁王3词条装备库v2.21》饰品词条表，"
                   "非表内词条一律拒绝。选择词条会写入该词条的 ID 与标称数值；"
                   "标识(metadata) 位不会被改写，因为其在存档中的编码尚未核实。\n"
                   "同名固定词条（表里标着「(同名固定)」、存档标识第 9 字节带 0x40 位）"
@@ -2904,10 +2989,8 @@ class AccessoryEditorApp(tk.Tk):
                   "「种类」一栏由《仁王3词条装备库v2.21》物品总目录的饰品条目解析得到。"
                   f"等级可以改（上限 {limits.LEVEL_CAP}）；「+值」也可以改（字段 +0x0A，"
                   "已由游戏内实测确认：存档字节与物品卡显示的 +13/+18/+19 一致，"
-                  f"合法范围 0..{MAX_RECORD_PLUS}，只写这一个字段）。"),
-            foreground="#666666", wraplength=520, justify=tk.LEFT,
-        )
-        note.pack(anchor=tk.W, pady=(6, 0))
+                  f"合法范围 0..{MAX_RECORD_PLUS}，只写这一个字段）。")
+        self._note_button(right, note)
 
         self.level_frame = ttk.LabelFrame(right, text=f"等级（上限 {limits.LEVEL_CAP}）",
                                           padding=(6, 4))
@@ -3563,7 +3646,7 @@ class AccessoryEditorApp(tk.Tk):
         mid.add(left, weight=2)
 
         right_scroll = ttk.Frame(mid)
-        right = self._scrollable(right_scroll, width=540)
+        right = self._scrollable(right_scroll, width=540, expand_natural=True)
         ttk.Label(right, text="魂核词条槽（下拉选择；也可在某一槽里输入关键词，"
                               "只缩小该槽的下拉列表）").pack(anchor=tk.W)
         self.soul_search_status_var = tk.StringVar(value=self._soul_search_hint())

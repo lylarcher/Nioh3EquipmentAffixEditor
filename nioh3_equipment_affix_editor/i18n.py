@@ -44,6 +44,7 @@ EN: dict[str, str] = {
     "应用修改": "Apply Changes", "写入存档": "Write Save", "预览改动": "Preview Changes",
     "写入存档前请先退出游戏，或退回到游戏标题界面；在游戏内写入会被游戏下次保存覆盖。": "Exit the game or return to its title screen before writing. Otherwise the next in-game save may overwrite your changes.",
     "已勾选【仅演练（不写入）】：写入不会生效。要真正生效，请先取消勾选。": "Dry run is enabled: writes will not take effect. Clear the dry-run checkbox first.",
+    "详细说明…": "Detailed Notes…",
     "我确认：游戏正在运行，但停留在标题界面（尚未载入存档）→ 允许写入": "The game is running but is on the title screen (save not loaded) — allow writing",
     "游戏状态：检查中…": "Game status: checking…",
     "仅供测试学习用，不要用于联机影响游戏平衡。": "For testing and learning only. Do not disrupt online game balance.",

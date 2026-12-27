@@ -8,6 +8,27 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.0] - 2026-12-27
+
+### Natural-height editors inside one outer page scroll
+- Removed the short internal vertical scroll viewport from the right editor
+  columns on Weapons, Armor, Accessories, Soul Cores and Picture Scrolls.
+  Their canvases now expand to the complete natural content height, so all
+  seven affix slots and the Level, + Value, Rarity and Weapon Skills sections
+  are fully laid out rather than clipped or hidden in a nested scroll box.
+- The Notebook lives inside one outer main canvas that follows the selected
+  page's natural height. Its scrollbar and mouse wheel scroll the whole page;
+  switching tabs starts at the top, and content growth never resets the scroll.
+  Tree/list widgets keep row scrolling and ComboBox wheel events never change
+  values.
+- Default window enlarged from 1280×900 to 1440×960 (minimum 1120×720). The
+  initial outer viewport fully shows all seven weapon affix slots, with the
+  lower Level, + Value and Weapon Skills controls reachable by outer scrolling.
+- Long rule notes in Weapon/Armor and Accessory editors moved into a
+  `Detailed Notes…` dialog button so they no longer push edit controls far
+  below the slots.
+- Added `tests/test_ui_outer_scroll.py` (2 tests) and updated wheel tests.
+
 ## [1.6.5] - 2026-12-27
 
 ### Fix frozen one-file exe smoke test exiting -1 under restricted TEMP
@@ -269,5 +290,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.5. Build metadata is generated at packaging time.
+- Current version: 1.7.0. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

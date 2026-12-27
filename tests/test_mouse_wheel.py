@@ -18,21 +18,22 @@ class MouseWheelTests(UiTestCase):
         self.app.deiconify()
         tab = self.app.equipment_tabs[1]
         self.app.notebook.select(tab)
-        self.app.update()
+        for _ in range(3):
+            self.app.update_idletasks(); self.app.update()
         combo = tab.slot_combos[0]
-        right = combo.master.master.master.master
-        canvas = right.master
-        self.assertTrue(str(combo.bind("<MouseWheel>")), "槽位下拉应把滚轮转交给编辑器滚动")
+        self.assertTrue(str(combo.bind("<MouseWheel>")), "槽位下拉应把滚轮转交给外层大画布")
+        outer = self.app.main_canvas
         combo.set("示例词条")
-        before = canvas.yview()
+        outer.yview_moveto(0); self.app.update()
+        before = outer.yview()
         combo.event_generate("<MouseWheel>", delta=-120)
         self.app.update()
         self.assertEqual(combo.get(), "示例词条", "滚轮不得改动词条槽选中的词条")
-        self.assertGreater(canvas.yview()[0], before[0], "滚轮仍应正常滚动右侧编辑器")
+        self.assertGreater(outer.yview()[0], before[0], "滚轮仍应正常滚动最外层大画布")
         combo.event_generate("<MouseWheel>", delta=120)
         self.app.update()
         self.assertEqual(combo.get(), "示例词条")
-        self.assertLessEqual(canvas.yview()[0], before[0])
+        self.assertLessEqual(outer.yview()[0], before[0])
 
     def test_preset_dialog_slot_does_not_change_after_wheel(self) -> None:
         self.app.deiconify()

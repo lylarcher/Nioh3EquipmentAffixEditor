@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.6.5 highlights
+## Version 1.7.0 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -50,6 +50,10 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 ### Modern theme and rarity colours
 - A light Apple-Pro inspired ttk theme with Microsoft YaHei UI typography,
   white cards, restrained borders, blue accents and clear hover/focus states.
+- Editors use their full natural height inside one outer page scroll instead
+  of short nested scroll panes; all seven affix slots and lower Level, +Value,
+  Rarity and Weapon Skills sections are fully visible through outer scrolling.
+  Long help text is available from a Detailed Notes dialog button.
 - All item lists — Weapons, Armor, Accessories, Soul Cores, Picture Scrolls and
   Warehouse Cleanup — colour each whole row by rarity: grey, gold-brown, blue,
   purple, green, orange. The rarity cell shows only the game rarity name such
@@ -167,7 +171,7 @@ transfer buttons are not implemented in this release.
 
 ## Version information
 
-- Current version: **1.6.5**.
+- Current version: **1.7.0**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.
