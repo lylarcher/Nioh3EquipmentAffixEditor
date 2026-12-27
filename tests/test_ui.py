@@ -107,7 +107,9 @@ class ConstructionTests(UiTestCase):
         footer = self.app.version_var.get()
         self.assertNotIn("\n", footer)
         self.assertIn(f"commit {info.commit}", footer)
-        self.assertIn(info.language, footer)
+        # v1.7.4: compact footer shows the runtime version, not the full
+        # language capability banner; the dialog keeps info.language verbatim.
+        self.assertIn(f"Python {info.python_version}", footer)
         self.assertIn("构建", footer)
 
     def test_version_button_shows_the_full_banner(self) -> None:
@@ -293,12 +295,16 @@ class SelectionTests(UiTestCase):
         self.app._populate_accessories(payload)
         self.assertIn("饰品", self.app.status_var.get())
         self.assertIn("记录表", self.app.table_var.get())
-        # The type column keeps the raw record type and adds the catalog evidence
-        # (columns are 等级 / +值 / 品质 / 种类, so the label is the last one).
+        # v1.7.4: the narrow type column keeps only the item name so it fits;
+        # catalog-hit evidence stays in the model and the selected summary.
         self.assertEqual(self.app.tree["columns"][-1], "type")
         label = self.app.tree.item("3", "values")[-1]
         self.assertIn(f"{0x4001:#06x}", label)
-        self.assertIn("词条命中 1", label)
+        self.assertNotIn("词条命中", label)
+        self.assertEqual(self.app.accessory_views[0].catalog_hits, 1)
+        self.app.tree.selection_set("3")
+        self.app._on_accessory_selected()
+        self.assertIn("词条命中 1", self.app.item_var.get())
         self.assertEqual([view.kind_name for view in views], ["饰品"])
 
     def test_selecting_an_accessory_fills_the_slots(self) -> None:

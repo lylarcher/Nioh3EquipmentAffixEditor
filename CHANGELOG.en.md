@@ -8,6 +8,34 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.4] - 2026-12-27
+
+### Review polish: remove clipped text from the new cards
+- WorkBuddy's v1.7.3 three-column workbench already puts all seven slots,
+  Level / +Value / Rarity and Weapon Skills in the initial viewport. Review of
+  its screenshots found a few hard-clipped secondary texts; this patch only
+  polishes those without changing the layout skeleton or any save/business logic.
+- Per-slot status pills now show a complete short state such as Editable,
+  Fixed, Set locked, Grace swappable, Empty or Out-of-table. The full
+  `slot_labels` detail remains available on hover/focus in the detail line;
+  numeric values already appear directly in their entries.
+- Initial candidate/search hints are shortened to fit on one line. Error and
+  typed-query feedback is unchanged, and full rules remain in Detailed Notes.
+- Accessory record rows show the complete item name without the byte offset or
+  catalog-hit suffix in the narrow column. The selected summary retains the
+  catalog-hit count; underlying model data is unchanged.
+- The compact footer now shows the build date to the minute and the Python
+  runtime version instead of the long language capability banner, so real
+  source/frozen runtimes no longer clip it inside the controls row. The full
+  banner remains unchanged in the Version Info dialog.
+- Re-ran the UI, layout, search, library, mouse-wheel, branding, localization
+  and changelog suites after WorkBuddy's commit; review fixes passed targeted
+  reruns and updated captures are stored in `build/ui-review-v1.7.4/`.
+- Boundary: with the client height squeezed to 728 px, all seven slots and
+  Level/+Value/Rarity still fit initially, but the Hell art dropdown requires
+  scrolling the outer canvas. Default, 1366x768, 1440x900 and 1440x960 layouts
+  show it initially.
+
 ## [1.7.3] - 2026-12-27
 
 ### Three-column card workbench: real information architecture, not smaller padding
@@ -405,5 +433,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.3. Build metadata is generated at packaging time.
+- Current version: 1.7.4. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 
+from nioh3_equipment_affix_editor import ui
 from tests.test_ui import TK_AVAILABLE, TK_ERROR, UiTestCase
 
 
@@ -17,6 +18,17 @@ class OuterScrollLayoutTests(UiTestCase):
     def _settle(self) -> None:
         for _ in range(4):
             self.app.update_idletasks(); self.app.update()
+
+    def test_slot_badges_distinguish_editable_value_from_fixed_affix(self) -> None:
+        badge = ui._slot_badge_text
+        self.assertEqual(badge("数值=63 标识=0x00004364（可改区间 1..63）· 可改"), "可改")
+        self.assertEqual(badge("数值=63 标识=0x00004364 ← 固定词条，词条与数值都不能改"), "固定 · 不可改")
+        self.assertEqual(badge("数值=6 标识=0x00004364（固定值 6）· 可改 · 固定值，数值不可改（词条可换）"), "数值只读")
+        self.assertEqual(badge("数值=14 标识=0x00001000（固定值 14）· ★ 词条（可改）· 固定值，数值不可改（词条可换）"), "★ 可改")
+        self.assertEqual(badge("数值=5 标识=0x00004364 ← 套装：套装与物品种类强绑定，任何替换都会被拒绝"), "套装 · 锁定")
+        self.assertEqual(badge("数值=5 ← 恩宠：在这一槽里换成另一个恩宠"), "恩宠 · 可换")
+        self.assertEqual(badge("数值=5 ← 这条不在本装备的词条表里；换掉它才能改这一槽"), "表外词条")
+        self.assertEqual(badge(""), "空槽")
 
     @staticmethod
     def _ancestor(widget, cls_name: str):

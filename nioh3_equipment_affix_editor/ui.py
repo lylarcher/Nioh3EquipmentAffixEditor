@@ -265,6 +265,32 @@ def _one_line(parent, var, *, width_px: int = 420, accent: bool = False,
                      wraplength=0, anchor=anchor)
 
 
+def _slot_badge_text(detail: str) -> str:
+    """Short, fully visible state for a slot row; full detail stays in slot_labels."""
+    text = detail.strip()
+    if not text:
+        return "空槽"
+    if "空槽" in text:
+        return "空槽"
+    if "不可替换" in text or "套装" in text:
+        return "套装 · 锁定"
+    if "恩宠" in text:
+        return "恩宠 · 可换"
+    if any(word in text for word in ("固定词条", "固定，不可修改", "固定，不可改")):
+        return "固定 · 不可改"
+    if "★" in text:
+        return "★ 可改"
+    if "固定值" in text or "数值不可改" in text:
+        return "数值只读"
+    if any(word in text for word in ("非本池", "不是表内", "非表内", "不在本装备", "表外")):
+        return "表外词条"
+    if "可改区间" in text or "合法数值" in text or "可换" in text:
+        return "可改"
+    if "不可改" in text:
+        return "只读"
+    return "已占用"
+
+
 class FavoritePanel(ttk.LabelFrame):
     """某一词条池的喜爱列表（各池独立，勾选后候选下拉只列本池收藏）。"""
 
@@ -663,6 +689,7 @@ class EquipmentTab(ttk.Frame):
         self.slot_frame.pack(fill=tk.X)
         self.slot_combos: list[ttk.Combobox] = []
         self.slot_labels: list[tk.StringVar] = []
+        self.slot_badge_vars: list[tk.StringVar] = []
         self.value_vars: list[tk.StringVar] = []
         self.value_entries: list[ttk.Entry] = []
         self._slot_detail_var = tk.StringVar(value="悬停或聚焦某一槽，可在此查看该槽完整状态提示。")
@@ -678,12 +705,17 @@ class EquipmentTab(ttk.Frame):
                        lambda _event, slot=index: self._on_slot_return(slot))
             self.slot_combos.append(combo)
             self.slot_labels.append(tk.StringVar(value=""))
+            badge_var = tk.StringVar(value="空槽")
+            self.slot_badge_vars.append(badge_var)
+            self.slot_labels[-1].trace_add(
+                "write", lambda *_a, i=index, badge=badge_var: badge.set(
+                    _slot_badge_text(self.slot_labels[i].get())))
             value_var = tk.StringVar(value="")
             entry = ttk.Entry(box, textvariable=value_var, width=7)
             entry.pack(side=tk.LEFT)
             self.value_vars.append(value_var)
             self.value_entries.append(entry)
-            hint_label = _one_line(box, self.slot_labels[index], width_px=120)
+            hint_label = _one_line(box, badge_var, width_px=120)
             hint_label.pack(side=tk.LEFT, padx=(8, 0))
             show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
                 f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
@@ -1213,10 +1245,8 @@ class EquipmentTab(ttk.Frame):
             return "选择一条记录后，这里会列出它自己的候选词条。"
         count = max(len(self._candidates) - 1, 0)
         pool = self._pool.label if self._pool is not None else "（词条表不可用）"
-        return (f"这件装备可以手写的候选词条 {count} 条（{pool}表，已按装备种类标签过滤；"
-                "同名固定词条不在候选里，它只能由「改种类」带入）；"
-                "在某一槽里输入关键词只缩小该槽的下拉列表，别的槽不受影响。"
-                "空格分隔多个关键词＝必须同时包含（如「星 恢复」）")
+        return (f"可选 {count} 条 · {pool}表 · 已按种类过滤；"
+                "输入关键词只缩小该槽的下拉列表。")
 
     def _show_slot_value(self, index: int, value: int | None, *,
                          editable: bool) -> None:
@@ -3131,11 +3161,11 @@ class AccessoryEditorApp(tk.Tk):
         self.tree.heading("plus", text="+值")
         self.tree.heading("rarity", text="品质")
         self.tree.heading("type", text="种类（只读）")
-        self.tree.column("#0", width=96, stretch=False, anchor=tk.W)
-        self.tree.column("level", width=38, stretch=False, anchor=tk.CENTER)
-        self.tree.column("plus", width=34, stretch=False, anchor=tk.CENTER)
-        self.tree.column("rarity", width=58, stretch=False, anchor=tk.CENTER)
-        self.tree.column("type", width=108, stretch=True, anchor=tk.W)
+        self.tree.column("#0", width=62, stretch=False, anchor=tk.W)
+        self.tree.column("level", width=36, stretch=False, anchor=tk.CENTER)
+        self.tree.column("plus", width=32, stretch=False, anchor=tk.CENTER)
+        self.tree.column("rarity", width=56, stretch=False, anchor=tk.CENTER)
+        self.tree.column("type", width=160, stretch=True, anchor=tk.W)
         self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewSelect>>", lambda _event: self._on_accessory_selected())
         self.filter_status_var = tk.StringVar(
@@ -3177,6 +3207,7 @@ class AccessoryEditorApp(tk.Tk):
         self.slot_frame.pack(fill=tk.X)
         self.slot_combos: list[ttk.Combobox] = []
         self.slot_labels: list[tk.StringVar] = []
+        self.slot_badge_vars: list[tk.StringVar] = []
         self.value_vars: list[tk.StringVar] = []
         self.value_entries: list[ttk.Entry] = []
         self._slot_detail_var = tk.StringVar(value="悬停或聚焦某一槽，可在此查看该槽完整状态提示。")
@@ -3192,12 +3223,17 @@ class AccessoryEditorApp(tk.Tk):
                        lambda _event, slot=index: self._on_slot_return(slot))
             self.slot_combos.append(combo)
             self.slot_labels.append(tk.StringVar(value=""))
+            badge_var = tk.StringVar(value="空槽")
+            self.slot_badge_vars.append(badge_var)
+            self.slot_labels[-1].trace_add(
+                "write", lambda *_a, i=index, badge=badge_var: badge.set(
+                    _slot_badge_text(self.slot_labels[i].get())))
             value_var = tk.StringVar(value="")
             entry = ttk.Entry(box, textvariable=value_var, width=7)
             entry.pack(side=tk.LEFT)
             self.value_vars.append(value_var)
             self.value_entries.append(entry)
-            hint_label = _one_line(box, self.slot_labels[index], width_px=120)
+            hint_label = _one_line(box, badge_var, width_px=120)
             hint_label.pack(side=tk.LEFT, padx=(8, 0))
             show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
                 f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
@@ -3497,12 +3533,12 @@ class AccessoryEditorApp(tk.Tk):
         for view in shown:
             # 种类 = the item this record is, named from 物品总目录 when available
             # (display only).  Falls back to the raw id plus the catalog evidence.
+            # The narrow browser column shows the complete item name only.
+            # Catalog-hit evidence stays available in the selected summary.
             label = self._kind_text(view)
-            if view.catalog_hits is not None:
-                label += f" 词条命中 {view.catalog_hits}"
             self.tree.insert(
                 "", "end", iid=str(view.slot_index),
-                text=f"#{view.slot_index} @ {view.offset:#x}",
+                text=f"#{view.slot_index}",
                 # Tk normalises a numeric-looking cell ("+5" comes back as "5"), so
                 # the meaning rides on the column header and the cell is a plain number.
                 values=(view.level, str(view.plus_value),
@@ -3630,9 +3666,8 @@ class AccessoryEditorApp(tk.Tk):
                 f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
 
     def _affix_search_hint(self) -> str:
-        return (f"当前可选 {len(self._accessory_label_entries())} 条合法词条；在某一槽里输入关键词只缩小"
-                "该槽的下拉列表，别的槽不受影响。空格分隔多个关键词＝必须同时包含"
-                "（如「星 恢复」）")
+        return (f"可选 {len(self._accessory_label_entries())} 条饰品词条；"
+                "输入关键词只缩小该槽的下拉列表。")
 
     def _filter_slot(self, index: int, keyword: str) -> int:
         """Point **one** slot's dropdown at the matches; return how many there are.
@@ -3879,6 +3914,7 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_slot_frame.pack(fill=tk.X)
         self.soul_slot_combos: list[ttk.Combobox] = []
         self.soul_slot_labels: list[tk.StringVar] = []
+        self.soul_slot_badge_vars: list[tk.StringVar] = []
         self.soul_value_vars: list[tk.StringVar] = []
         self.soul_value_entries: list[ttk.Entry] = []
         self.soul_choices = {entry.label: entry for entry in self.soul_db.all()}
@@ -3896,12 +3932,17 @@ class AccessoryEditorApp(tk.Tk):
                        lambda _event, slot=index: self._on_soul_slot_return(slot))
             self.soul_slot_combos.append(combo)
             self.soul_slot_labels.append(tk.StringVar(value=""))
+            soul_badge = tk.StringVar(value="空槽")
+            self.soul_slot_badge_vars.append(soul_badge)
+            self.soul_slot_labels[-1].trace_add(
+                "write", lambda *_a, i=index, badge=soul_badge: badge.set(
+                    _slot_badge_text(self.soul_slot_labels[i].get())))
             value_var = tk.StringVar(value="")
             soul_entry = ttk.Entry(box, textvariable=value_var, width=7)
             soul_entry.pack(side=tk.LEFT)
             self.soul_value_entries.append(soul_entry)
             self.soul_value_vars.append(value_var)
-            hint_label = _one_line(box, self.soul_slot_labels[index], width_px=120)
+            hint_label = _one_line(box, soul_badge, width_px=120)
             hint_label.pack(side=tk.LEFT, padx=(8, 0))
         self.soul_search_status_var = tk.StringVar(value=self._soul_search_hint())
         self.soul_search_status_label = _one_line(
@@ -4163,8 +4204,8 @@ class AccessoryEditorApp(tk.Tk):
                 f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
 
     def _soul_search_hint(self) -> str:
-        return (f"魂核没有恩宠/套装词条；同名固定不可改，改种类时自动同步。当前可选 {len(self._soul_label_entries())} 条合法魂核词条；在某一槽里输入关键词只缩小"
-                "该槽的下拉列表，别的槽不受影响。空格分隔多个关键词＝必须同时包含")
+        return (f"可选 {len(self._soul_label_entries())} 条魂核词条；"
+                "输入关键词只缩小该槽的下拉列表。")
 
     def _filter_soul_slot(self, index: int, keyword: str) -> int:
         """Per-slot filter for 魂核 (same reasoning as :meth:`_filter_slot`)."""
@@ -4643,8 +4684,11 @@ class AccessoryEditorApp(tk.Tk):
         """The footer's one-line identity; the 版本信息 dialog has the details."""
         info = version_info()
         built = info.built_at if info.built_at != UNKNOWN else "源码运行"
+        if built != "源码运行":
+            # 控制行空间有限：只显示到分钟；完整 ISO 时间/时区仍在“版本信息”弹窗。
+            built = built.replace("T", " ")[:16]
         return (f"v{info.version} · commit {info.commit}{info.dirty_suffix}"
-                f" · 构建 {built} · {info.language}")
+                f" · 构建 {built} · Python {info.python_version}")
 
     @staticmethod
     def _version_text() -> str:
@@ -5160,6 +5204,7 @@ class AccessoryEditorApp(tk.Tk):
         self.item_var.set(
             f"记录 #{view.slot_index}：{view.describe_item(self.item_db)}"
             f"  Lv{view.level} {view.rarity_name}"
+            + (f" · 词条命中 {view.catalog_hits}" if view.catalog_hits is not None else "")
         )
         self.level_var.set(str(view.level))
         self._refresh_grace_state(view)
