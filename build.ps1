@@ -562,8 +562,27 @@ function Invoke-Build {
         $smokeExe = Join-Path $smokeRoot 'Nioh3EquipmentAffixEditor.exe'
         Copy-Item -LiteralPath $script:ExePath -Destination $smokeExe -Force
 
-        $smokeOutput = Invoke-NativeCommand -FilePath $smokeExe `
-            -Arguments @('--version') -MergeError
+        # PyInstaller onefile 启动时需要先在 TEMP 创建 _MEI 解压目录。某些
+        # 受限环境（含从工具宿主启动的 PowerShell）会阻止它写系统 %TEMP%，
+        # 表现为无任何输出的 exit -1（不是应用代码错误）。仅对这次冒烟子进程
+        # 改用项目内可写的 build\smoke-tmp，退出后恢复原环境变量；正式运行
+        # 的 exe 不受影响，项目内外的其它构建步骤也不变。
+        $smokeRuntime = Join-Path $buildRoot 'smoke-tmp'
+        if (Test-Path -LiteralPath $smokeRuntime) {
+            Remove-Item -LiteralPath $smokeRuntime -Recurse -Force
+        }
+        New-Item -ItemType Directory -Path $smokeRuntime -Force | Out-Null
+        $previousTemp = $env:TEMP
+        $previousTmp = $env:TMP
+        try {
+            $env:TEMP = $smokeRuntime
+            $env:TMP = $smokeRuntime
+            $smokeOutput = Invoke-NativeCommand -FilePath $smokeExe `
+                -Arguments @('--version') -MergeError
+        } finally {
+            $env:TEMP = $previousTemp
+            $env:TMP = $previousTmp
+        }
         $smokeOutput | ForEach-Object { Write-Host $_ }
         $smokeExit = $script:LastNativeExitCode
         if ($smokeExit -ne 0) {

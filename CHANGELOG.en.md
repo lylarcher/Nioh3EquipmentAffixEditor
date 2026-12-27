@@ -8,6 +8,20 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.5] - 2026-12-27
+
+### Fix frozen one-file exe smoke test exiting -1 under restricted TEMP
+- The packaged exe needs a writable `%TEMP%` to create its PyInstaller
+  `_MEI` extraction directory. In the restricted PowerShell/tool environment
+  the smoke launch exited silently with -1 while building and icon checks
+  succeeded; the same exe works with a project-local TEMP.
+- `build.ps1` now sets TEMP/TMP to a freshly cleaned `build/smoke-tmp` only
+  for the smoke child process and restores both variables in `finally`.
+  Application code, release output, save handling and normal runtime are
+  unchanged.
+- Re-ran the normal build command without environment overrides: exit code 0,
+  smoke passed, payload/exe/icon/zip all generated.
+
 ## [1.6.4] - 2026-12-27
 
 ### Fix external crypto helper scratch directory under Python subprocesses
@@ -255,5 +269,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.4. Build metadata is generated at packaging time.
+- Current version: 1.6.5. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.
