@@ -343,6 +343,36 @@ class LibraryUiTests(UiTestCase):
         self.assertTrue(self.app.userdata.is_favorite("防具", slot_two.effect_id))
         self.assertIn(slot_two.label, tab.fav_panel.status_var.get())
 
+    def test_favorite_and_preset_panels_are_full_width_below_all_five_editors(self) -> None:
+        """用户截图回归：工具区不得再塞进右侧窄列，选择器也不得被挤成小方块。"""
+        self.app.deiconify()
+        cases = [(self.app.accessory_tab, self.app.accessory_favorite_panel,
+                  self.app.accessory_preset_panel, self.app.accessory_library_dock),
+                 (self.app.soul_tab, self.app.soul_favorite_panel,
+                  self.app.soul_preset_panel, self.app.soul_library_dock)]
+        cases += [(tab, tab.fav_panel, tab.preset_panel, tab.library_dock)
+                  for tab in (*self.app.equipment_tabs, self.app.scroll_tab)]
+        for tab, fav, preset, dock in cases:
+            with self.subTest(tab=str(tab)):
+                self.app.notebook.select(tab)
+                self.app.update_idletasks(); self.app.update()
+                main = next(child for child in tab.winfo_children()
+                            if child.winfo_class() == "TPanedwindow")
+                self.assertEqual(str(fav.master), str(dock), "喜爱面板必须位于底部工具区")
+                self.assertEqual(str(preset.master), str(dock), "预设面板必须位于底部工具区")
+                self.assertGreaterEqual(dock.winfo_y(), main.winfo_y() + main.winfo_height())
+                self.assertGreaterEqual(dock.winfo_rooty(), main.winfo_rooty() + main.winfo_height())
+                self.assertGreaterEqual(fav.winfo_width(), 600)
+                self.assertGreaterEqual(preset.winfo_width(), 600)
+                self.assertGreaterEqual(fav.pick_combo.winfo_width(), 350)
+                for panel in (fav, preset):
+                    self.assertTrue(panel.winfo_ismapped())
+                    children = panel.winfo_children()
+                    right = max(child.winfo_x() + child.winfo_width() for child in children)
+                    bottom = max(child.winfo_y() + child.winfo_height() for child in children)
+                    self.assertLessEqual(right, panel.winfo_width())
+                    self.assertLessEqual(bottom, panel.winfo_height())
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -59,6 +59,11 @@ Version history and the release checklist live in [CHANGELOG.md](CHANGELOG.md).
   with the affix name/id and count, and the picker resets for the next entry.
   The “current slot” shortcut follows the slot you actually edited instead of
   always taking slot 1. Pools remain independent and persist immediately.
+  **Favorites and slot presets now live in a full-width dock beneath the main
+  editor on all five pages**, side by side rather than inside the narrow right
+  column. At the default window size each panel is about 620 px wide and the
+  affix picker about 398 px; buttons and pickers no longer collapse into a
+  narrow strip.
 
 ## v1.2.0 — full catalogs, favorites, slot presets and picture-scroll tab (historical)
 

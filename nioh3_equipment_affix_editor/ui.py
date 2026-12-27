@@ -221,11 +221,15 @@ class FavoritePanel(ttk.LabelFrame):
         self._current_cb = current_cb
         self._on_filter = on_filter
         self.only_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(self, text="只从本池喜爱词条里选", variable=self.only_var,
+        # 先独占一行：混用 side=LEFT 与后续 side=TOP 会把后面的选择器全部挤到
+        # 右侧一条窄缝里（用户截图里的显示不全）。其它控件一律按 TOP 往下排。
+        header = ttk.Frame(self)
+        header.pack(fill=tk.X)
+        ttk.Checkbutton(header, text="只从本池喜爱词条里选", variable=self.only_var,
                         command=self._filter_changed).pack(side=tk.LEFT)
-        ttk.Button(self, text="收藏/取消当前槽词条", command=self.toggle_current).pack(side=tk.LEFT, padx=4)
-        ttk.Button(self, text="移除选中", command=self.remove_selected).pack(side=tk.LEFT, padx=2)
-        ttk.Button(self, text="清空本池", command=self.clear_all).pack(side=tk.LEFT, padx=2)
+        ttk.Button(header, text="收藏/取消当前槽词条", command=self.toggle_current).pack(side=tk.LEFT, padx=4)
+        ttk.Button(header, text="移除选中", command=self.remove_selected).pack(side=tk.LEFT, padx=2)
+        ttk.Button(header, text="清空本池", command=self.clear_all).pack(side=tk.LEFT, padx=2)
         # Direct picker: star any affix from this pool without first staging it
         # into a slot.  This is the primary interaction; "current slot" remains
         # as a shortcut for the slot the user is actually editing.
@@ -233,12 +237,12 @@ class FavoritePanel(ttk.LabelFrame):
         pick_row.pack(fill=tk.X, pady=(4, 0))
         ttk.Label(pick_row, text="本池词条:").pack(side=tk.LEFT)
         self.pick_var = tk.StringVar(value="")
-        self.pick_combo = ttk.Combobox(pick_row, textvariable=self.pick_var, width=42, values=())
+        self.pick_combo = ttk.Combobox(pick_row, textvariable=self.pick_var, width=44, values=())
         self.pick_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
         self.pick_combo.bind("<Return>", lambda _event: self.toggle_picked())
         self.pick_combo.bind("<KeyRelease>", lambda _event: self._on_pick_typed())
         ttk.Button(pick_row, text="★ 收藏 / 取消所选", command=self.toggle_picked).pack(side=tk.LEFT, padx=2)
-        self.listbox = tk.Listbox(self, height=4, exportselection=False)
+        self.listbox = tk.Listbox(self, height=3, exportselection=False)
         self.listbox.pack(fill=tk.X, pady=(3, 0))
         self.status_var = tk.StringVar(value="本池收藏 0 条")
         ttk.Label(self, textvariable=self.status_var, foreground="#666666",
@@ -732,17 +736,22 @@ class EquipmentTab(ttk.Frame):
         self._build_grace(right)
         self._build_actions(right)
         self.favorite_category = "武器" if self.big == "武器" else "防具"
+        # 喜爱词条 / 槽位预设是跨记录工具，放在左右编辑器下方的整行区域，
+        # 不占用右侧窄列的宽度；两面板并排，选择器和预设控件都有充足空间。
+        self.library_dock = ttk.Frame(self, padding=(8, 2, 8, 4))
+        # 先给底部工具区保留高度，其余空间再由中间的编辑器分栏扩展。
+        self.library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
         self.fav_panel = FavoritePanel(
-            right, self.app, self.favorite_category,
+            self.library_dock, self.app, self.favorite_category,
             entries_cb=self._favorite_entries, current_cb=self._current_favorite_entry,
             on_filter=self._on_favorite_filter_changed)
-        self.fav_panel.pack(fill=tk.X, pady=(6, 0))
+        self.fav_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self.preset_panel = PresetPanel(
-            right, self.app, get_view=self._selected_view,
+            self.library_dock, self.app, get_view=self._selected_view,
             scope_for=self._preset_scope, save_skip=self._preset_save_skip,
             apply_skip=self._preset_apply_skip, label_for=self._preset_label,
             apply_callback=self._apply_preset)
-        self.preset_panel.pack(fill=tk.X, pady=(6, 0))
+        self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         self.item_var = tk.StringVar(
             value=f"选择一条{self.title}记录后，这里会显示它是什么装备。")
@@ -2137,16 +2146,18 @@ class ScrollTab(ttk.Frame):
             ttk.Label(row, textvariable=var, foreground="#666666",
                       wraplength=180, justify=tk.LEFT).pack(side=tk.LEFT, padx=4)
         ttk.Button(right, text="应用绘卷词条修改（仅内存）", command=self.apply_manual).pack(anchor=tk.W, pady=(4, 0))
+        self.library_dock = ttk.Frame(self, padding=(8, 2, 8, 4))
+        self.library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
         self.fav_panel = FavoritePanel(
-            right, self.app, "绘卷", entries_cb=lambda: [(e.effect_id, e.label) for e in self.db.all()],
+            self.library_dock, self.app, "绘卷", entries_cb=lambda: [(e.effect_id, e.label) for e in self.db.all()],
             current_cb=self._current_favorite, on_filter=self._on_favorite_filter)
-        self.fav_panel.pack(fill=tk.X, pady=(6, 0))
+        self.fav_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self.preset_panel = PresetPanel(
-            right, self.app, get_view=lambda: self._selected(),
+            self.library_dock, self.app, get_view=lambda: self._selected(),
             scope_for=lambda view: "scroll" if view is not None else None,
             save_skip=self._preset_save_skip, apply_skip=self._preset_apply_skip,
             label_for=lambda eid: self.db.describe(eid), apply_callback=self._apply_preset)
-        self.preset_panel.pack(fill=tk.X, pady=(6, 0))
+        self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
         mid.add(right_scroll, weight=3)
         self.app._bind_wheel_to_children(right, right.master)
         if self.app.scroll_db_error:
@@ -2310,7 +2321,8 @@ class AccessoryEditorApp(tk.Tk):
         # The editor column is tall (词条槽 + 等级 + +值 + 种类 + 新建), so the
         # default window is sized for it and every column scrolls as a fallback.
         self.geometry("1280x900")
-        self.minsize(1040, 660)
+        # 底部固定保留喜爱词条 / 槽位预设工具区；最小高度保证上方编辑器仍可见。
+        self.minsize(1040, 840)
         install_theme(self)
 
         # Keep references: a PhotoImage that no widget holds is garbage collected
@@ -2876,17 +2888,20 @@ class AccessoryEditorApp(tk.Tk):
                                     justify=tk.LEFT)
         self.item_label.pack(anchor=tk.W, pady=(6, 0))
 
+        self.accessory_library_dock = ttk.Frame(self.accessory_tab, padding=(8, 2, 8, 4))
+        self.accessory_library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
         self.accessory_favorite_panel = FavoritePanel(
-            right, self, "饰品", entries_cb=lambda: [(e.effect_id, e.label) for e in self.affix_db.all()],
+            self.accessory_library_dock, self, "饰品",
+            entries_cb=lambda: [(e.effect_id, e.label) for e in self.affix_db.all()],
             current_cb=self._current_accessory_favorite, on_filter=self._on_accessory_favorite_filter)
-        self.accessory_favorite_panel.pack(fill=tk.X, pady=(6, 0))
+        self.accessory_favorite_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self.accessory_preset_panel = PresetPanel(
-            right, self, get_view=self._selected_view,
+            self.accessory_library_dock, self, get_view=self._selected_view,
             scope_for=lambda view: "accessory" if view is not None else None,
             save_skip=self._accessory_preset_save_skip, apply_skip=self._accessory_preset_apply_skip,
             label_for=lambda eid: self.affix_db.describe(eid),
             apply_callback=self._apply_accessory_preset)
-        self.accessory_preset_panel.pack(fill=tk.X, pady=(6, 0))
+        self.accessory_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         mid.add(right_scroll, weight=3)
 
@@ -3495,17 +3510,20 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_kind_choices: dict[str, object] = {}
         self.soul_by_label = {entry.label: entry for entry in self.soul_db.all()}
 
+        self.soul_library_dock = ttk.Frame(self.soul_tab, padding=(8, 2, 8, 4))
+        self.soul_library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
         self.soul_favorite_panel = FavoritePanel(
-            right, self, "魂核", entries_cb=lambda: [(e.effect_id, e.label) for e in self.soul_db.all()],
+            self.soul_library_dock, self, "魂核",
+            entries_cb=lambda: [(e.effect_id, e.label) for e in self.soul_db.all()],
             current_cb=self._current_soul_favorite, on_filter=self._on_soul_favorite_filter)
-        self.soul_favorite_panel.pack(fill=tk.X, pady=(6, 0))
+        self.soul_favorite_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
         self.soul_preset_panel = PresetPanel(
-            right, self, get_view=self._selected_soul,
+            self.soul_library_dock, self, get_view=self._selected_soul,
             scope_for=lambda view: "soul" if view is not None else None,
             save_skip=self._soul_preset_save_skip, apply_skip=self._soul_preset_apply_skip,
             label_for=lambda eid: self.soul_db.describe(eid),
             apply_callback=self._apply_soul_preset)
-        self.soul_preset_panel.pack(fill=tk.X, pady=(6, 0))
+        self.soul_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         soul_create = ttk.LabelFrame(
             self.soul_tab, text="无中生有（实验性：新建一个魂核放进空槽）", padding=(6, 4))
