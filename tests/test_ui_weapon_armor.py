@@ -1435,3 +1435,25 @@ class GraceInSlotTests(EquipmentTabTestCase):
         self.assertEqual(after.effects[5].effect_id, self.grace.effect_id)
         self.assertEqual(after.effects[5].metadata, before.effects[4].metadata)
         self.assertIn("恩宠", tab.slot_combos[5].get())
+        # v1.7.6: the old fifth slot vacated by migration is writable again.
+        self.assertTrue(after.effects[4].is_empty)
+        self.assertNotIn("disabled", str(tab.slot_combos[4].state()))
+        self.assertNotIn("锁定", tab.slot_labels[4].get())
+        self.assertIn("迁出后的旧槽", tab.slot_labels[4].get())
+        self.assertIn("恩宠", tab.slot_badge_vars[5].get())
+        used_categories = {self.melee.db.lookup(e.effect_id).category
+                           for e in after.effects[:4] if not e.is_empty}
+        target = _first(self.melee.db.all(),
+                        lambda e: e.label in tab._candidate_entries
+                        and e.category not in used_categories)
+        tab.slot_combos[4].set(target.label)
+        edits = tab.current_edits()
+        self.assertEqual([(e["slot_index"], e["effect_id"]) for e in edits],
+                         [(4, target.effect_id)])
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_all()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        written = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(written.effects[4].effect_id, target.effect_id)
+        self.assertEqual(written.effects[5].effect_id, self.grace.effect_id)

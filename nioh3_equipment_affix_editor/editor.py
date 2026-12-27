@@ -2234,6 +2234,7 @@ def opened_empty_slot_index(
     rarity_after: int | None = None,
     profile: limits.Progression | None = None,
     big: str | None = None,
+    grace_db: GraceDb | None = None,
 ) -> int | None:
     """这一条记录当前可以被写入的「新解锁空槽」下标；没有则返回 ``None``。
 
@@ -2249,6 +2250,10 @@ def opened_empty_slot_index(
     重新打开后也仍然可写第六槽。R0 满 2 槽的旧饰品平时没有空槽可写，R0→R1
     才开放下标 2。稀疏夹具里低于最高槽的洞不算“升级新开的槽”，
     维持原有的空槽保护。
+
+    v1.7.5 追加：若品质已提升且恩宠/套装已自动迁到当前品质的末槽，则紧邻末槽
+    之前、因迁出而留下的那个空槽也可重新写入普通词条/数值（只认名表确认的
+    恩宠/套装仍占末槽的布局，不放开任意空槽）。
     """
     effects = getattr(view, "effects", ())
     current = getattr(view, "rarity", None)
@@ -2263,10 +2268,23 @@ def opened_empty_slot_index(
         return None
     if big is None:
         big = getattr(view, "big", None)
+    top = STAGE_SLOT_COUNTS[target] - 1
+    # A grace/set already settled at the current rarity's last native slot
+    # leaves its former slot writable. This is a layout rule, not a new rarity
+    # unlock, so it does not depend on the progression cap being refreshed yet.
+    if (grace_db is not None and target == current and top < len(effects)
+            and not effects[top].is_empty
+            and grace_family_for_id(effects[top].effect_id, grace_db) in ("恩宠", "套装")):
+        vacated = top - 1
+        if (vacated >= 0 and effects[vacated].is_empty
+                and all(not effects[index].is_empty for index in range(vacated))):
+            return vacated
+        return None
     if target > limits.rarity_cap(big, limits.LEGACY if profile is None else profile):
         return None
-    top = STAGE_SLOT_COUNTS[target] - 1
-    if top >= len(effects) or not effects[top].is_empty:
+    if top >= len(effects):
+        return None
+    if not effects[top].is_empty:
         return None
     if not all(not effects[index].is_empty for index in range(top)):
         return None
@@ -2284,7 +2302,8 @@ def _rarity_after_for(rarity_after, record_index: int) -> int | None:
 
 
 def _opened_empty_slots(views: Mapping[int, object], rarity_after, *,
-                        profile: limits.Progression, big_for_view) -> frozenset[tuple[int, int]]:
+                        profile: limits.Progression, big_for_view,
+                        grace_db: GraceDb | None = None) -> frozenset[tuple[int, int]]:
     if rarity_after is not None and not isinstance(rarity_after, Mapping) and not (
             isinstance(rarity_after, int) and not isinstance(rarity_after, bool)):
         raise EditorError("计划提升的品质必须是整数（或 记录索引→品质 的映射）")
@@ -2292,7 +2311,8 @@ def _opened_empty_slots(views: Mapping[int, object], rarity_after, *,
     for index, view in views.items():
         target = _rarity_after_for(rarity_after, index)
         slot = opened_empty_slot_index(view, rarity_after=target,
-                                       profile=profile, big=big_for_view(view))
+                                       profile=profile, big=big_for_view(view),
+                                       grace_db=grace_db)
         if slot is not None:
             allowed.add((index, slot))
     return frozenset(allowed)
@@ -2457,7 +2477,8 @@ def plan_edits(
         assert_single_grace(tuple(plans), grace_db)
     profile = progression_for_save(decrypted, layout=layout)
     allowed_empty = _opened_empty_slots(known, rarity_after, profile=profile,
-                                        big_for_view=lambda _view: "饰品")
+                                        big_for_view=lambda _view: "饰品",
+                                        grace_db=grace_db)
     _assert_no_empty_slot_writes(_empty_slot_writes(
         known, normalized, allowed_empty=allowed_empty))
     return tuple(plans)
@@ -2766,7 +2787,7 @@ def plan_equipment_edits(
     profile = progression_for_save(decrypted, layout=layout)
     allowed_empty = _opened_empty_slots(
         known, rarity_after, profile=profile,
-        big_for_view=lambda view: view.big)
+        big_for_view=lambda view: view.big, grace_db=grace_db)
     _assert_no_empty_slot_writes(_empty_slot_writes(
         known, edits, allowed_empty=allowed_empty))
     return tuple(plans)

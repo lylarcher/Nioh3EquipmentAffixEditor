@@ -203,9 +203,11 @@ def _normalize(edit: dict, db: AffixDb, grace_db=None) -> dict[str, int]:
     return out
 
 
-def _opened_scroll_empty(view: ScrollView, profile: limits.Progression) -> int | None:
+def _opened_scroll_empty(view: ScrollView, profile: limits.Progression,
+                         grace_db=None) -> int | None:
     from . import editor as _editor
-    return _editor.opened_empty_slot_index(view, profile=profile, big="绘卷")
+    return _editor.opened_empty_slot_index(view, profile=profile, big="绘卷",
+                                          grace_db=grace_db)
 
 
 def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
@@ -230,7 +232,7 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
     plans: list[ScrollEditPlan] = []
     for index, record_edits in sorted(by_record.items()):
         view = views[index]
-        opened = _opened_scroll_empty(view, profile)
+        opened = _opened_scroll_empty(view, profile, grace_db=grace_db)
         prepared = []
         for edit in record_edits:
             slot = edit["slot_index"]

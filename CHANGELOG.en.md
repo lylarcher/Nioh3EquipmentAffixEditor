@@ -8,6 +8,33 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.6] - 2026-12-27
+
+### Fix: the original slot is editable again after automatic rarity migration
+- Reported from a screenshot: after rarity 4 -> 5 moved the blessing from slot 5
+  to slot 6, slot 5 became empty but stayed greyed out under the old
+  "only the newly opened highest slot is writable" rule.
+- `opened_empty_slot_index(..., grace_db=...)` now recognises the vacated source:
+  when the current rarity's last native slot (slot 6 for R5) is still occupied
+  by a catalogued grace/set, the slot immediately before it is empty, and all
+  earlier slots are occupied, that vacated slot accepts ordinary affixes and
+  values again. The rule reads the persisted slot layout, so it also holds after
+  reopening the save.
+- Weapons/armor, accessories and picture scrolls pass the grace catalogue into
+  both engine gates and GUI state. After migration slot 5's combo and value box
+  are enabled and labelled as the old slot freed by migration; a user can pick a
+  legal normal affix and Apply it. The seventh array slot, unrelated empty slots,
+  occupied destinations and anomalous sparse layouts remain protected/locked.
+- Also fixed the status badge in the screenshot: a blessing's explanation ends
+  with a “sets cannot be edited manually” reminder, and the old badge saw the
+  word "set" and labelled the actual blessing as a locked set. Badge family now
+  follows the slot category immediately after the arrow: blessings show
+  “Blessing · swappable”, only real sets show “Set · locked”.
+- Added weapon/accessory/scroll engine tests that refill the vacated fifth slot
+  after upgrade while the seventh slot is still refused, and real-GUI tests that
+  edit and apply an ordinary affix into that freed slot. The new rule suite has
+  21 passing tests.
+
 ## [1.7.5] - 2026-12-27
 
 ### Original blessing slots become editable; set slots stay locked for people
@@ -474,5 +501,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.5. Build metadata is generated at packaging time.
+- Current version: 1.7.6. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

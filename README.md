@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.5 highlights
+## Version 1.7.6 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -177,7 +177,7 @@ transfer buttons are not implemented in this release.
 
 ## Version information
 
-- Current version: **1.7.5**.
+- Current version: **1.7.6**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

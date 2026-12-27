@@ -27,6 +27,16 @@ class OuterScrollLayoutTests(UiTestCase):
         self.assertEqual(badge("数值=14 标识=0x00001000（固定值 14）· ★ 词条（可改）· 固定值，数值不可改（词条可换）"), "★ 可改")
         self.assertEqual(badge("数值=5 标识=0x00004364 ← 套装：套装与物品种类强绑定，任何替换都会被拒绝"), "套装 · 锁定")
         self.assertEqual(badge("数值=5 ← 恩宠：在这一槽里换成另一个恩宠"), "恩宠 · 可换")
+        # v1.7.6 screenshot regression: blessing explanation ends with a set disclaimer;
+        # that must not misclassify the actual trailing blessing as a locked set.
+        self.assertEqual(badge(
+            "数值=0 ← 恩宠：在这一槽里换成另一个恩宠、清空为(空)，"
+            "或改为本装备可用的普通词条（套装不可手改）"), "恩宠 · 可换")
+        self.assertEqual(badge(
+            "数值=0 标识=0x00020c00 ← 恩宠：可换成另一个恩宠、清空为(空)"
+            "或改为本池合法的普通词条（套装不可手改）"), "恩宠 · 可换")
+        self.assertEqual(badge(
+            "数值=0 标识=0x00024c00 ← 套装：任何替换都会被拒绝"), "套装 · 锁定")
         self.assertEqual(badge("数值=5 ← 这条不在本装备的词条表里；换掉它才能改这一槽"), "表外词条")
         self.assertEqual(badge(""), "空槽")
 

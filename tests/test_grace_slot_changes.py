@@ -69,6 +69,12 @@ def _melee_entries():
 
 
 MELEE_ENTRIES = _melee_entries()
+EXTRA_MELEE = next(
+    e for e in sorted(MELEE.db.all(), key=lambda e: e.effect_id)
+    if not e.is_fixed and not e.is_star
+    and e.category not in {x.category for x in MELEE_ENTRIES}
+    and editor.equipment_affix_allowed(MELEE, KATANA, e.effect_id)
+    and e.effect_id not in {x.effect_id for x in MELEE_ENTRIES})
 
 
 def _equipment_record(item, rarity, effects):
@@ -249,6 +255,82 @@ class RarityMigrationTests(unittest.TestCase):
         self.assertEqual(after_rec.rarity, 5)
         self._assert_moved(before_rec, after_rec.record, 4, 5)
         self.assertEqual(after_rec.effects[5].effect_id, SET_ENTRY.effect_id)
+
+    def test_vacated_old_slot_is_editable_again_after_upgrade(self):
+        # Weapon: R4 [4 normals, blessing@4] -> R5 [4 normals, EMPTY@4, blessing@5].
+        effects = [(e.effect_id, e.value, PLAIN) for e in MELEE_ENTRIES[:4]]
+        effects.append((BLESSING.effect_id, 9, GRACE_META))
+        data = _equipment_save(KATANA, 4, effects)
+        plan = plan_rarity_edit(data, 0, 5, affix_db=ACC_DB, layout=LEGACY,
+                                progression_profile=PROFILE)
+        raised = apply_rarity_edits(data, [plan], grace_db=GRACE_DB)
+        v = records.read_item_record(raised, 0)
+        self.assertTrue(v.effects[4].is_empty)
+        self.assertEqual(v.effects[5].effect_id, BLESSING.effect_id)
+        filled = apply_equipment_edits(
+            raised, [{"record_index": 0, "slot_index": 4,
+                      "effect_id": EXTRA_MELEE.effect_id, "value": EXTRA_MELEE.value}],
+            grace_db=GRACE_DB, layout=LEGACY)
+        after = records.read_item_record(filled, 0)
+        self.assertEqual(after.effects[4].effect_id, EXTRA_MELEE.effect_id)
+        self.assertEqual(after.effects[5].effect_id, BLESSING.effect_id)
+        self.assertEqual(after.rarity, 5)
+        # The seventh array slot remains locked even with a migrated blessing present.
+        with self.assertRaises(EditorError) as caught:
+            apply_equipment_edits(
+                raised, [{"record_index": 0, "slot_index": 6,
+                          "effect_id": EXTRA_MELEE.effect_id, "value": EXTRA_MELEE.value}],
+                grace_db=GRACE_DB, layout=LEGACY)
+        self.assertIn("空槽位不可修改", str(caught.exception))
+
+    def test_accessory_vacated_slot_and_scroll_vacated_slot_are_editable_after_upgrade(self):
+        # Accessory: real catalog affixes, set migrated to slot 6.
+        # Build a full R4 prefix: 4 ordinary accessory affixes + blessing at index 4.
+        normals = [e for e in ACC_DB.all() if not e.is_fixed and not e.is_star
+                   and GRACE_DB.lookup(e.effect_id) is None]
+        chosen, cats = [], set()
+        for e in normals:
+            if e.category not in cats and e.category != "其他":
+                chosen.append(e); cats.add(e.category)
+        self.assertGreaterEqual(len(chosen), 5)
+        acc_effects = [(e.effect_id, e.value, PLAIN) for e in chosen[:4]]
+        acc_effects.append((BLESSING.effect_id, BLESSING.value, GRACE_META))
+        acc_data = support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=ACCESSORY.item_id, rarity=4, level=160,
+                                    effects=tuple(acc_effects))})
+        acc_plan = plan_rarity_edit(acc_data, 0, 5, affix_db=ACC_DB, layout=LEGACY,
+                                    progression_profile=PROFILE)
+        acc_raised = apply_rarity_edits(acc_data, [acc_plan], grace_db=GRACE_DB)
+        target = chosen[4]
+        acc_filled = apply_edits(
+            acc_raised, [{"record_index": 0, "slot_index": 4,
+                          "effect_id": target.effect_id, "value": target.value}],
+            affix_db=ACC_DB, grace_db=GRACE_DB, layout=LEGACY)
+        av = records.read_item_record(acc_filled, 0)
+        self.assertEqual(av.effects[4].effect_id, target.effect_id)
+        self.assertEqual(av.effects[5].effect_id, BLESSING.effect_id)
+
+        # Scroll: R4 -> R5, then fill the vacated fifth slot with a fifth-category affix.
+        scroll_data = RarityMigrationTests()._scroll_save(SET_ENTRY, SET_META, count=5)
+        scroll_raised = scrolls.apply_scroll_header_edits(
+            scroll_data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        scroll_target = scrolls_db()[4]
+        scroll_filled = scrolls.apply_scroll_edits(
+            scroll_raised, [{"record_index": 0, "slot_index": 4,
+                             "effect_id": scroll_target.effect_id,
+                             "value": scroll_target.value}],
+            scroll_db=_scroll_db(), grace_db=GRACE_DB)
+        sv = scrolls.list_scrolls(scroll_filled)[0]
+        self.assertEqual(sv.effects[4].effect_id, scroll_target.effect_id)
+        self.assertEqual(sv.effects[5].effect_id, SET_ENTRY.effect_id)
+        self.assertEqual(sv.rarity, 5)
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.apply_scroll_edits(
+                scroll_raised, [{"record_index": 0, "slot_index": 6,
+                                 "effect_id": scroll_target.effect_id,
+                                 "value": scroll_target.value}],
+                scroll_db=_scroll_db(), grace_db=GRACE_DB)
+        self.assertIn("空槽不可修改", str(caught.exception))
 
     def _scroll_save(self, special, meta, count=5, rarity=4):
         data = bytearray(support.build_plain_save())
@@ -492,6 +574,10 @@ class AccessoryGraceUiTests(UiTestCase):
         self.assertTrue(view.effects[4].is_empty)
         self.assertEqual(view.effects[5].effect_id, BLESSING.effect_id)
         self.assertEqual(view.effects[5].metadata, GRACE_META)
+        self.assertNotIn("disabled", str(self.app.slot_combos[4].state()))
+        self.assertIn("迁出后的旧槽", self.app.slot_labels[4].get())
+        self.assertIn("恩宠", self.app.slot_badge_vars[5].get())
+        self.assertNotIn("锁定", self.app.slot_badge_vars[5].get())
 
 
 @unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
@@ -562,6 +648,8 @@ class ScrollGraceUiTests(UiTestCase):
         self.assertEqual(v.effects[5].effect_id, SET_ENTRY.effect_id)
         self.assertEqual(v.effects[5].metadata, SET_META)
         self.assertTrue(editor.save_checksum_is_valid(self.app.decrypted))
+        self.assertNotIn("disabled", str(tab.combos[4].state()))
+        self.assertIn("迁出后的旧槽", tab.slot_vars[4].get())
 
     def test_real_gui_scroll_blessing_can_switch_to_another_blessing(self):
         data = self._scroll_save(BLESSING, GRACE_META)
