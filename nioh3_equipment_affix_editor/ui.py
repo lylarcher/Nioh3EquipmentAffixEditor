@@ -31,7 +31,6 @@ from .affixdb import (
 from .bootstrap import ensure_once, last_report
 from .config import ConfigError, EditorConfig, load_config
 from .editor import (
-    STAGE_SLOT_COUNTS,
     apply_equipment_grace_edit,
     grace_family_of,
     grace_family_for_id,
@@ -80,10 +79,12 @@ from .editor import (
     plan_plus_edit,
     plan_rarity_edit,
     progression_for_save,
+    rarity_upgrade_destination,
     resolve_grace_id,
     restore_backup,
     save_checksum_is_valid,
     soul_catalog_ids,
+    vacated_grace_slot_index,
 )
 from .paths import default_soul_items_path, resource_root
 from .records import (
@@ -314,20 +315,16 @@ def _rarity_upgrade_moves_special(view, target, grace_db) -> bool:
                     for effect in getattr(view, "effects", ())))
 
 
+def _rarity_upgrade_reserved_slot(view, target, grace_db) -> int | None:
+    """Destination which will be occupied by automatic migration, if any."""
+    if not _rarity_upgrade_moves_special(view, target, grace_db):
+        return None
+    return rarity_upgrade_destination(view.effects, view.rarity, target)
+
+
 def _is_vacated_grace_slot(view, index, grace_db) -> bool:
     """The empty slot just below an already migrated trailing grace/set."""
-    if not isinstance(index, int):
-        return False
-    effects = getattr(view, "effects", ())
-    rarity = getattr(view, "rarity", None)
-    if (not isinstance(rarity, int) or isinstance(rarity, bool)
-            or not 0 <= rarity < len(STAGE_SLOT_COUNTS)):
-        return False
-    top = STAGE_SLOT_COUNTS[rarity] - 1
-    return (index == top - 1 and index >= 0 and index < len(effects)
-            and top < len(effects) and effects[index].is_empty
-            and not effects[top].is_empty
-            and grace_family_for_id(effects[top].effect_id, grace_db) in ("恩宠", "套装"))
+    return isinstance(index, int) and vacated_grace_slot_index(view, grace_db) == index
 
 
 class FavoritePanel(ttk.LabelFrame):
@@ -634,6 +631,8 @@ class EquipmentTab(ttk.Frame):
             grace_db=getattr(self.app, "grace_db", None))
         reserved = _rarity_upgrade_moves_special(
             view, planned, getattr(self.app, "grace_db", None))
+        reserved_index = _rarity_upgrade_reserved_slot(
+            view, planned, getattr(self.app, "grace_db", None))
         for index, effect in enumerate(view.effects):
             if not effect.is_empty:
                 continue
@@ -642,7 +641,7 @@ class EquipmentTab(ttk.Frame):
                 self.slot_combos[index], self.slot_labels[index],
                 self.value_entries[index], self.value_vars[index],
                 allow_empty=can_write)
-            if reserved and index == opened:
+            if reserved_index is not None and index == reserved_index:
                 self.slot_labels[index].set(
                     "提升品质后由原恩宠/套装自动迁入 · 此新增槽不可手写")
             elif can_write and _is_vacated_grace_slot(
@@ -2570,9 +2569,8 @@ class ScrollTab(ttk.Frame):
             and grace_family_for_id(effect.effect_id, self.app.grace_db) in ("恩宠", "套装")
             for effect in view.effects)
         migrates = has_special and planned_rarity > view.rarity
-        reserved_index = (STAGE_SLOT_COUNTS[planned_rarity] - 1
-                          if migrates and 0 <= planned_rarity < len(STAGE_SLOT_COUNTS)
-                          else None)
+        reserved_index = (_rarity_upgrade_reserved_slot(
+            view, planned_rarity, self.app.grace_db) if migrates else None)
         for index, combo in enumerate(self.combos):
             effect = view.effects[index]
             var = self.slot_vars[index]
@@ -5389,6 +5387,7 @@ class AccessoryEditorApp(tk.Tk):
             view, rarity_after=planned,
             profile=self.progression, big="饰品", grace_db=self.grace_db)
         reserved = _rarity_upgrade_moves_special(view, planned, self.grace_db)
+        reserved_index = _rarity_upgrade_reserved_slot(view, planned, self.grace_db)
         for index, effect in enumerate(view.effects):
             if effect.is_empty and index < len(self.slot_combos):
                 can_write = index == opened and not reserved
@@ -5396,7 +5395,7 @@ class AccessoryEditorApp(tk.Tk):
                     self.slot_combos[index], self.slot_labels[index],
                     self.value_entries[index], self.value_vars[index],
                     allow_empty=can_write)
-                if reserved and index == opened:
+                if reserved_index is not None and index == reserved_index:
                     self.slot_labels[index].set(
                         "提升品质后由原恩宠/套装自动迁入 · 此新增槽不可手写")
                 elif can_write and _is_vacated_grace_slot(view, index, self.grace_db):

@@ -1457,3 +1457,56 @@ class GraceInSlotTests(EquipmentTabTestCase):
         written = next(v for v in tab.views if v.slot_index == 3)
         self.assertEqual(written.effects[4].effect_id, target.effect_id)
         self.assertEqual(written.effects[5].effect_id, self.grace.effect_id)
+
+    def test_ui_r4_already_six_slots_moves_blessing_to_seventh_then_sixth_editable(self) -> None:
+        """用户情况：原品质4已有6槽；升品质5时恩宠到第7槽，原第6槽恢复可写。"""
+        chosen, cats = [], set()
+        for entry in sorted(self.melee.db.all(), key=lambda e: e.effect_id):
+            if (entry.is_fixed or entry.is_star or entry.category in cats
+                    or entry.category == "其他"
+                    or not editor.equipment_affix_allowed(self.melee, self.katana, entry.effect_id)):
+                continue
+            chosen.append(entry); cats.add(entry.category)
+            if len(chosen) == 6:
+                break
+        self.assertEqual(len(chosen), 6)
+        effects = tuple((e.effect_id, e.value, PLAIN) for e in chosen[:5])
+        effects += ((self.grace.effect_id, self.grace.value, GRACE_META),)
+        self._load({
+            3: support.build_record(record_type=self.katana.item_id, level=170,
+                                    rarity=4, effects=effects),
+            # Orange record supplies DLC2 progression evidence in this synthetic save.
+            4: support.build_record(record_type=self.bow.item_id, level=170, rarity=5),
+        })
+        tab = self.select("武器", 3)
+        before = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(len(before.occupied_effects), 6)
+        self.assertEqual(before.effects[5].effect_id, self.grace.effect_id)
+        tab.rarity_var.set("5")
+        self.assertIn("disabled", str(tab.slot_combos[6].state()))
+        self.assertIn("自动迁入", tab.slot_labels[6].get())
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_rarity()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        after = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(after.rarity, 5)
+        self.assertTrue(after.effects[5].is_empty)
+        self.assertEqual(after.effects[6].effect_id, self.grace.effect_id)
+        self.assertEqual(after.effects[6].metadata, before.effects[5].metadata)
+        self.assertNotIn("disabled", str(tab.slot_combos[5].state()))
+        self.assertIn("迁出后的旧槽", tab.slot_labels[5].get())
+        self.assertIn("恩宠", tab.slot_badge_vars[6].get())
+        # The freed sixth slot accepts a legal normal affix through the GUI.
+        target = chosen[5]
+        tab.slot_combos[5].set(target.label)
+        edits = tab.current_edits()
+        self.assertEqual([(e["slot_index"], e["effect_id"]) for e in edits],
+                         [(5, target.effect_id)])
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_all()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        written = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(written.effects[5].effect_id, target.effect_id)
+        self.assertEqual(written.effects[6].effect_id, self.grace.effect_id)

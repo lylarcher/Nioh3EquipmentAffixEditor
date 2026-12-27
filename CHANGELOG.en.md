@@ -8,6 +8,36 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.7] - 2026-12-27
+
+### Handle historical six-slot rarity-4 records: R4 -> R5 moves the special to slot 7
+- Raised by the user: some records at rarity 4 already occupy six slots
+  (a historical extra). On rarity 4 -> 5 the newly added slot is the seventh
+  array slot, not always the sixth. v1.7.6's fixed target-native-stage rule
+  missed this case; destination calculation is now based on the actual layout.
+- Added `rarity_upgrade_destination`: target native last-slot index, plus one
+  when the actual highest occupied index already exceeds the old rarity's
+  native last slot. For R4 -> R5: five occupied slots go to slot 6 (index 5);
+  six occupied slots go to slot 7 (index 6). The same rule handles analogous
+  historical extras at lower rarities. A record already occupying all seven
+  slots has nowhere to migrate and is refused without overwriting anything.
+- `vacated_grace_slot_index` now follows the actual trailing occupied slot:
+  when it is still a catalogued grace/set and the slot immediately before it
+  is empty with a full earlier prefix, that preceding source slot is writable
+  again. Normal five-slot upgrade -> special at 6, old slot 5 editable;
+  historical six-slot upgrade -> special at 7, old slot 6 editable. Engine
+  gates and Weapons/Armor, Accessory and Picture Scroll GUI share this check;
+  it also works after reloading the save.
+- Pre-upgrade GUI reservation uses the same computed destination, so a
+  six-slot R4 marks slot 7 as reserved for automatic migration instead of the
+  already occupied slot 6. After applying, slot 6 is enabled and accepts a
+  legal ordinary affix through the GUI.
+- `tests/test_grace_slot_changes.py` now has 23 passing tests: new engine tests
+  for weapon, accessory and scroll six-slot R4 -> R5 movement to slot 7 and
+  refilling the freed sixth slot, plus real-GUI tests for scroll and weapon
+  reservation/editing. Tests for the regular five-slot R4 -> R5 move to slot 6
+  remain passing.
+
 ## [1.7.6] - 2026-12-27
 
 ### Fix: the original slot is editable again after automatic rarity migration
@@ -501,5 +531,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.6. Build metadata is generated at packaging time.
+- Current version: 1.7.7. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

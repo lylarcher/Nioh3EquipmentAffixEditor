@@ -115,6 +115,8 @@ __all__ = [
     "resolve_item_id",
     "restore_backup",
     "relocate_grace_for_rarity_upgrade",
+    "rarity_upgrade_destination",
+    "vacated_grace_slot_index",
     "soul_catalog_ids",
     "DONOR_SAME_KIND",
     "DONOR_SAME_TYPE",
@@ -849,6 +851,26 @@ class GraceMigration:
     name: str
 
 
+def rarity_upgrade_destination(effects, old_rarity: int, new_rarity: int) -> int | None:
+    """Slot which becomes the new trailing slot when raising rarity.
+
+    Normal records use the target native stage's last slot. A record already
+    carrying a historical extra occupied slot beyond its old native stage gets
+    one further slot: the real R4-with-six-occupied case raises to R5 and its
+    grace/set goes to the seventh array slot (index 6).
+    """
+    if (new_rarity <= old_rarity
+            or not 0 <= new_rarity < len(STAGE_SLOT_COUNTS)):
+        return None
+    actual_highest = max((index for index, effect in enumerate(effects)
+                          if not effect.is_empty), default=-1)
+    old_native_top = (STAGE_SLOT_COUNTS[old_rarity] - 1
+                      if isinstance(old_rarity, int) and not isinstance(old_rarity, bool)
+                      and 0 <= old_rarity < len(STAGE_SLOT_COUNTS) else -1)
+    historically_over = actual_highest > old_native_top
+    return STAGE_SLOT_COUNTS[new_rarity] - 1 + (1 if historically_over else 0)
+
+
 def relocate_grace_for_rarity_upgrade(
     record: bytes,
     *,
@@ -859,8 +881,13 @@ def relocate_grace_for_rarity_upgrade(
     """Move a grace/set affix into the newly available last slot on rarity up.
 
     The destination is the highest slot of the **target** native stage
-    (R1/R2: index 2, R3: 3, R4: 4, R5: 5).  For the normal R4 -> R5 upgrade
-    that is the newly opened sixth slot (index 5), not the seventh array slot.
+    (R1/R2: index 2, R3: 3, R4: 4, R5: 5).  For a normal R4 -> R5 upgrade
+    (five occupied slots) that is the newly opened sixth slot (index 5).
+    Some real R4 records already have six occupied slots (a historical extra
+    beyond the native R4 stage); raising one of those to R5 adds the seventh
+    slot instead (index 6).  ``actual_highest_occupied > old_native_top``
+    detects that case and shifts the destination by one.
+
     All lower slots must already be occupied and the destination empty; raising
     rarity never overwrites an ordinary affix.  The complete source slot
     (prefix/id/value/metadata/tails) is copied and the old slot is cleared.
@@ -885,9 +912,15 @@ def relocate_grace_for_rarity_upgrade(
     if not 0 <= new_rarity < len(STAGE_SLOT_COUNTS):
         raise EditorError(f"无法确定品质 {new_rarity} 的新增可修改槽；原记录未修改")
     source = specials[0]
-    destination = STAGE_SLOT_COUNTS[new_rarity] - 1
+    destination = rarity_upgrade_destination(effects, old_rarity, new_rarity)
+    if destination is None:
+        raise EditorError(f"无法确定品质 {new_rarity} 的新增可修改槽；原记录未修改")
+    actual_highest = max((slot.slot_index for slot in effects if not slot.is_empty), default=-1)
     if not 0 <= destination < len(effects):
-        raise EditorError(f"记录没有品质 {new_rarity} 对应的最后槽位；原记录未修改")
+        raise EditorError(
+            f"原记录已经有 {actual_highest + 1} 个占用槽（含历史额外槽），"
+            f"提升到品质 {new_rarity} 需迁入第{destination + 1}槽，但记录只有"
+            f"{len(effects)}个槽位；不会覆盖或挤出已有词条，本次未修改")
     entry = grace_db.lookup(source.effect_id)
     family = grace_family_of(entry.category) if entry is not None else ""
     name = entry.name if entry is not None else f"{source.effect_id:#010x}"
@@ -902,7 +935,7 @@ def relocate_grace_for_rarity_upgrade(
         )
     if not all(not effects[index].is_empty for index in range(destination)):
         raise EditorError(
-            f"提升品质后无法确定新增的可修改槽：品质 {new_rarity} 的末槽应为"
+            f"提升品质后无法确定新增的可修改槽：按原记录实际槽位，目标应为"
             f"槽{destination + 1}，但它之前的槽位并不连续占用（存在更早的空槽）。"
             "为避免把恩宠/套装迁错位置，本次未修改。"
         )
@@ -2228,6 +2261,39 @@ def assert_single_grace(plans: tuple[EditPlan, ...], grace_db: GraceDb) -> None:
 STAGE_SLOT_COUNTS: tuple[int, ...] = (2, 3, 3, 4, 5, 6)
 
 
+def vacated_grace_slot_index(view, grace_db: GraceDb | None) -> int | None:
+    """Empty slot immediately below a settled trailing grace/set after migration.
+
+    The trailing special may be at the native last slot (normal R4->R5:
+    blessing at index 5, old slot index 4 empty) or at the seventh array slot
+    for a historically six-slot R4 upgraded to R5 (blessing index 6, old slot
+    index 5 empty).  Earlier slots must form a complete occupied prefix.
+    """
+    if grace_db is None:
+        return None
+    effects = getattr(view, "effects", ())
+    rarity = getattr(view, "rarity", None)
+    if (not isinstance(rarity, int) or isinstance(rarity, bool)
+            or not 0 <= rarity < len(STAGE_SLOT_COUNTS)):
+        return None
+    native_top = STAGE_SLOT_COUNTS[rarity] - 1
+    occupied = [index for index, effect in enumerate(effects) if not effect.is_empty]
+    if not occupied:
+        return None
+    actual_top = occupied[-1]
+    if actual_top < native_top:
+        return None
+    top_effect = effects[actual_top]
+    if grace_family_for_id(top_effect.effect_id, grace_db) not in ("恩宠", "套装"):
+        return None
+    vacated = actual_top - 1
+    if vacated < 0 or not effects[vacated].is_empty:
+        return None
+    if not all(not effects[index].is_empty for index in range(vacated)):
+        return None
+    return vacated
+
+
 def opened_empty_slot_index(
     view,
     *,
@@ -2269,17 +2335,13 @@ def opened_empty_slot_index(
     if big is None:
         big = getattr(view, "big", None)
     top = STAGE_SLOT_COUNTS[target] - 1
-    # A grace/set already settled at the current rarity's last native slot
-    # leaves its former slot writable. This is a layout rule, not a new rarity
-    # unlock, so it does not depend on the progression cap being refreshed yet.
-    if (grace_db is not None and target == current and top < len(effects)
-            and not effects[top].is_empty
-            and grace_family_for_id(effects[top].effect_id, grace_db) in ("恩宠", "套装")):
-        vacated = top - 1
-        if (vacated >= 0 and effects[vacated].is_empty
-                and all(not effects[index].is_empty for index in range(vacated))):
+    # A grace/set already settled at the trailing occupied slot leaves its
+    # former slot writable. This is a layout rule, not a new rarity unlock, so
+    # it does not depend on the progression cap being refreshed yet.
+    if target == current and grace_db is not None:
+        vacated = vacated_grace_slot_index(view, grace_db)
+        if vacated is not None:
             return vacated
-        return None
     if target > limits.rarity_cap(big, limits.LEGACY if profile is None else profile):
         return None
     if top >= len(effects):

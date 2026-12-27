@@ -332,6 +332,84 @@ class RarityMigrationTests(unittest.TestCase):
                 scroll_db=_scroll_db(), grace_db=GRACE_DB)
         self.assertIn("空槽不可修改", str(caught.exception))
 
+    def test_r4_already_six_occupied_moves_special_to_seventh_slot_and_frees_sixth(self):
+        """User case: historical six-slot R4 -> R5 appends the seventh array slot."""
+        # Weapon: indices 0..4 normals, blessing at index 5 (the sixth slot).
+        effects = [(e.effect_id, e.value, PLAIN) for e in MELEE_ENTRIES[:5]]
+        effects.append((BLESSING.effect_id, 19, GRACE_META))
+        self.assertEqual(len(effects), 6)
+        data = _equipment_save(KATANA, 4, effects)
+        before = records.read_item_record(data, 0)
+        self.assertEqual(before.effects[5].effect_id, BLESSING.effect_id)
+        plan = plan_rarity_edit(data, 0, 5, affix_db=ACC_DB, layout=LEGACY,
+                                progression_profile=PROFILE)
+        raised = apply_rarity_edits(data, [plan], grace_db=GRACE_DB)
+        after = records.read_item_record(raised, 0)
+        self.assertEqual(after.rarity, 5)
+        self.assertEqual(after.effects[5].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
+        self.assertEqual(after.effects[6].to_tuple(), before.effects[5].to_tuple())
+        # The sixth slot (old blessing slot) is editable again; seventh is occupied.
+        self.assertEqual(editor.opened_empty_slot_index(
+            after, profile=PROFILE, big="武器", grace_db=GRACE_DB), 5)
+        filled = apply_equipment_edits(
+            raised, [{"record_index": 0, "slot_index": 5,
+                      "effect_id": EXTRA_MELEE.effect_id, "value": EXTRA_MELEE.value}],
+            grace_db=GRACE_DB, layout=LEGACY)
+        ff = records.read_item_record(filled, 0)
+        self.assertEqual(ff.effects[5].effect_id, EXTRA_MELEE.effect_id)
+        self.assertEqual(ff.effects[6].effect_id, BLESSING.effect_id)
+
+        # Accessory: five distinct ordinary categories plus a set at index 5.
+        chosen, cats = [], set()
+        for e in ACC_DB.all():
+            if (e.is_fixed or e.is_star or e.category in cats or e.category == "其他"
+                    or GRACE_DB.lookup(e.effect_id) is not None):
+                continue
+            chosen.append(e); cats.add(e.category)
+            if len(chosen) == 6:
+                break
+        self.assertEqual(len(chosen), 6)
+        acc_effects = [(e.effect_id, e.value, PLAIN) for e in chosen[:5]]
+        acc_effects.append((SET_ENTRY.effect_id, SET_ENTRY.value, SET_META))
+        acc_data = support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=ACCESSORY.item_id, rarity=4, level=160,
+                                    effects=tuple(acc_effects))})
+        acc_plan = plan_rarity_edit(acc_data, 0, 5, affix_db=ACC_DB, layout=LEGACY,
+                                    progression_profile=PROFILE)
+        acc_raised = apply_rarity_edits(acc_data, [acc_plan], grace_db=GRACE_DB)
+        av = records.read_item_record(acc_raised, 0)
+        self.assertEqual(av.effects[5].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
+        self.assertEqual(av.effects[6].effect_id, SET_ENTRY.effect_id)
+        self.assertEqual(editor.opened_empty_slot_index(
+            av, profile=PROFILE, big="饰品", grace_db=GRACE_DB), 5)
+        acc_filled = apply_edits(
+            acc_raised, [{"record_index": 0, "slot_index": 5,
+                          "effect_id": chosen[5].effect_id, "value": chosen[5].value}],
+            affix_db=ACC_DB, grace_db=GRACE_DB, layout=LEGACY)
+        af = records.read_item_record(acc_filled, 0)
+        self.assertEqual(af.effects[5].effect_id, chosen[5].effect_id)
+        self.assertEqual(af.effects[6].effect_id, SET_ENTRY.effect_id)
+
+        # Scroll: R4 already six occupied (five normals + blessing index5) -> R5 index6.
+        scroll_data = self._scroll_save(BLESSING, GRACE_META, count=6)
+        scroll_before = scrolls.list_scrolls(scroll_data)[0]
+        self.assertEqual(scroll_before.effects[5].effect_id, BLESSING.effect_id)
+        scroll_raised = scrolls.apply_scroll_header_edits(
+            scroll_data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        sv = scrolls.list_scrolls(scroll_raised)[0]
+        self.assertEqual(sv.rarity, 5)
+        self.assertEqual(sv.effects[5].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
+        self.assertEqual(sv.effects[6].to_tuple(), scroll_before.effects[5].to_tuple())
+        scroll_target = scrolls_db()[5]
+        scroll_filled = scrolls.apply_scroll_edits(
+            scroll_raised, [{"record_index": 0, "slot_index": 5,
+                             "effect_id": scroll_target.effect_id,
+                             "value": scroll_target.value}],
+            scroll_db=_scroll_db(), grace_db=GRACE_DB)
+        sf = scrolls.list_scrolls(scroll_filled)[0]
+        self.assertEqual(sf.effects[5].effect_id, scroll_target.effect_id)
+        self.assertEqual(sf.effects[6].effect_id, BLESSING.effect_id)
+
     def _scroll_save(self, special, meta, count=5, rarity=4):
         data = bytearray(support.build_plain_save())
         start = scrolls.SCROLL_START_PC3
@@ -379,7 +457,9 @@ class RarityMigrationTests(unittest.TestCase):
     def test_occupied_destination_is_never_overwritten(self):
         effects = [(e.effect_id, e.value, PLAIN) for e in MELEE_ENTRIES[:4]]
         effects.append((BLESSING.effect_id, 9, GRACE_META))
-        effects.append((MELEE_ENTRIES[0].effect_id, 11, PLAIN))  # index 5 already occupied
+        # A seven-occupied anomalous R4: historical-extra destination index 6 is occupied.
+        effects += [(MELEE_ENTRIES[0].effect_id, 11, PLAIN),
+                    (MELEE_ENTRIES[1].effect_id, 12, PLAIN)]
         data = support.build_plain_save(records_by_slot={
             0: _equipment_record(KATANA, 4, effects)})
         plan = plan_rarity_edit(
@@ -405,7 +485,7 @@ def scrolls_db():
     for e in db.all():
         if e.category not in cats and e.category != "其他" and not e.is_fixed:
             chosen.append(e); cats.add(e.category)
-        if len(chosen) == 5:
+        if len(chosen) == 6:
             return chosen
     return chosen
 
@@ -582,13 +662,13 @@ class AccessoryGraceUiTests(UiTestCase):
 
 @unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
 class ScrollGraceUiTests(UiTestCase):
-    def _scroll_save(self, special, meta):
+    def _scroll_save(self, special, meta, *, count=5):
         data = bytearray(support.build_plain_save())
         start = scrolls.SCROLL_START_PC3
         size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
         data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
                                          + b"\x00" * size)
-        effects = [(e.effect_id, e.value, 0x40) for e in scrolls_db()[:4]]
+        effects = [(e.effect_id, e.value, 0x40) for e in scrolls_db()[:count - 1]]
         effects.append((special.effect_id, special.value, meta))
         rec = support.build_record(record_type=0xE604, level=180, rarity=4,
                                    effects=tuple(effects))
@@ -665,6 +745,34 @@ class ScrollGraceUiTests(UiTestCase):
         self.assertEqual(v.effects[4].effect_id, BLESSING2.effect_id)
         self.assertEqual(v.effects[4].metadata, GRACE_META)
         self.assertEqual(v.rarity, 4)
+
+    def test_real_gui_r4_with_six_slots_reserves_seventh_then_frees_old_sixth(self):
+        data = self._scroll_save(BLESSING, GRACE_META, count=6)
+        tab = self._load(data)
+        self.assertEqual(tab.combos[5].get(), f"{BLESSING.effect_id:#06x} "
+                         f"{BLESSING.name}（{BLESSING.category}）")
+        self.assertNotIn("disabled", str(tab.combos[5].state()))
+        self.assertIn("disabled", str(tab.combos[6].state()))
+        tab.rarity_var.set("5 神宝")
+        self.assertIn("disabled", str(tab.combos[6].state()))
+        self.assertIn("自动迁入", tab.slot_vars[6].get())
+        with mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab._apply_scroll_changes(write_after=False)
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        v = scrolls.list_scrolls(self.app.decrypted)[0]
+        self.assertEqual(v.rarity, 5)
+        self.assertEqual(v.effects[5].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
+        self.assertEqual(v.effects[6].effect_id, BLESSING.effect_id)
+        self.assertNotIn("disabled", str(tab.combos[5].state()))
+        self.assertIn("迁出后的旧槽", tab.slot_vars[5].get())
+        target = scrolls_db()[5]
+        tab.combos[5].set(target.label)
+        with mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab._apply_scroll_changes(write_after=False)
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        v = scrolls.list_scrolls(self.app.decrypted)[0]
+        self.assertEqual(v.effects[5].effect_id, target.effect_id)
+        self.assertEqual(v.effects[6].effect_id, BLESSING.effect_id)
 
 
 if __name__ == "__main__":  # pragma: no cover
