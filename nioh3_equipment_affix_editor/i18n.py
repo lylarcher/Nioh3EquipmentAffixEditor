@@ -38,7 +38,7 @@ EN: dict[str, str] = {
     # Branding / top toolbar
     "勾玉": "Magatama",
     "仁王3 装备词条修改器（仅供测试学习用）": "Nioh 3 Equipment Affix Editor (for testing & learning only)",
-    "武器 / 防具 / 饰品 / 魂核 词条 · 取自《仁王3词条装备库v2.21》 · 修改结果直接写回存档": "Weapons · Armor · Accessories · Soul Cores — Nioh 3 Affix Library v2.21 · edits written back to save",
+    "武器 / 防具 / 饰品 / 魂核 / 绘卷 · 词条与属性工作台": "Weapons · Armor · Accessories · Soul Cores · Scrolls — Affix & Stat Workbench",
     "存档:": "Save:", "刷新": "Refresh", "读取数据": "Load Save", "备份存档": "Back Up Save", "恢复备份": "Restore Backup",
     "仅演练（不写入）": "Dry run (do not write)", "写入校验": "Verify on write", "版本信息": "Version Info", "处理中…": "Working…",
     "应用修改": "Apply Changes", "写入存档": "Write Save", "预览改动": "Preview Changes",
@@ -120,6 +120,22 @@ EN: dict[str, str] = {
     # Codex
     "离线图鉴": "Offline Codex", "词条 · 恩宠/套装 · 装备种类   |   完全本地，无需联网": "Affixes · Graces/Sets · Equipment kinds   |   100% local, no network needed",
     "搜索": "Search", "查找": "Find", "清空": "Clear", "类型": "Type", "池 / 归属": "Pool / Group", "本地条目": "Local entries",
+    # v1.7.3 three-column workbench
+    "武器记录": "Weapon Records", "防具记录": "Armor Records", "饰品记录": "Accessory Records",
+    "魂核记录": "Soul Core Records", "绘卷列表": "Picture Scrolls", "独立绘卷容器": "Dedicated container",
+    "词条槽": "Affix Slots", "魂核词条槽": "Soul Core Slots", "绘卷词条槽": "Scroll Affix Slots",
+    "下拉选择，或在任槽输入关键词只筛选本槽；小框改数值": "Pick from dropdown or type to filter this slot only; small box sets value",
+    "下拉替换词条；空槽按品质解锁规则可写": "Replace via dropdown; empty slots unlock by rarity rule",
+    "悬停或聚焦某一槽，可在此查看该槽完整状态提示。": "Hover or focus a slot to see its full status note here.",
+    "悬停数值框查看当前值与上限说明；改动统一应用。": "Hover a field to see current value and cap; changes apply together.",
+    "词条、等级、+值、稀有度一次应用（只写真正改过的项）": "Applies affixes, level, +value and rarity together (only changes written)",
+    "等级与品质（0..200 / 3..5）": "Level & Rarity (0..200 / 3..5)",
+    "不改种子、类型、推荐等级与转移次数": "Seed, type, recommended level and transfers stay unchanged",
+    "武器技能（强化武技 / 地狱武技）": "Weapon Skills (Enhanced / Hell)",
+    "强化武技:": "Enhanced art:", "地狱武技:": "Hell art:",
+    "应用强化武技": "Apply Enhanced", "转为地狱武器": "Convert to Hell", "转为普通武器": "Convert to Normal",
+    "修改地狱武技": "Change Hell Art", "恩宠/套装:": "Grace/Set:",
+    "范围": "Range",
 }
 
 
@@ -142,6 +158,14 @@ def translate(text: str) -> str:
         (r"^筛选后 (\d+) / (\d+) 件饰品$", r"Filtered \1 / \2 accessories"),
         (r"^共 (\d+) 个魂核（未筛选）$", r"\1 soul cores (unfiltered)"),
         (r"^筛选后 (\d+) / (\d+) 个魂核$", r"Filtered \1 / \2 soul cores"),
+        (r"^槽(\d+)$", r"Slot \1"),
+        (r"^槽(\d+)：(.*)$", r"Slot \1: \2"),
+        (r"^\+值（0\.\.(\d+)）$", r"+ Value (0..\1)"),
+        (r"^稀有度（0\.\.(\d+)）$", r"Rarity (0..\1)"),
+        (r"^魂核稀有度（0\.\.(\d+)）$", r"Soul Core Rarity (0..\1)"),
+        (r"^上限 (\d+)$", r"Max \1"),
+        (r"^范围 0\.\.(\d+)$", r"Range 0..\1"),
+        (r"^品质 0\.\.(\d+)$", r"Rarity 0..\1"),
     )
     for pattern, replacement in patterns:
         if re.match(pattern, text):

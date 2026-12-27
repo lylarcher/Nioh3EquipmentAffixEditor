@@ -214,7 +214,7 @@ class PresetPanel(ttk.LabelFrame):
 
     def __init__(self, parent, app, *, get_view, scope_for, apply_skip,
                  label_for, apply_callback, author_scopes, entries_for_scope):
-        super().__init__(parent, text="槽位预设（直接按词条池编辑；空槽套用时保留目标原词条）", padding=(6, 4))
+        super().__init__(parent, text="槽位预设（直接按词条池编辑；空槽套用时保留目标原词条）", padding=(8, 2))
         self.app = app
         self._get_view = get_view
         self._scope_for = scope_for
@@ -227,26 +227,26 @@ class PresetPanel(ttk.LabelFrame):
         self.editor_window: PresetEditorDialog | None = None
         p = PALETTE
         row = ttk.Frame(self)
-        row.pack(fill=tk.X)
-        ttk.Label(row, text="预设范围:").pack(side=tk.LEFT)
+        row.pack(fill=tk.X, side=tk.TOP)
+        ttk.Label(row, text="预设范围:", font=(FONT_UI, 9)).pack(side=tk.LEFT)
         self.scope_var = tk.StringVar(value=PRESET_SCOPE_LABELS.get(self._author_scopes[0], self._author_scopes[0]))
         labels = tuple(PRESET_SCOPE_LABELS.get(s, s) for s in self._author_scopes)
         self.author_combo = ttk.Combobox(row, state="readonly", width=14, textvariable=self.scope_var, values=labels)
-        self.author_combo.pack(side=tk.LEFT, padx=(4, 10))
+        self.author_combo.pack(side=tk.LEFT, padx=(4, 8))
         self.author_combo.bind("<<ComboboxSelected>>", lambda _event: self.refresh_choices())
-        ttk.Button(row, text="＋ 新建预设…", style="Accent.TButton", command=self.open_new).pack(side=tk.LEFT, padx=2)
-        ttk.Button(row, text="编辑所选…", command=self.open_selected).pack(side=tk.LEFT, padx=2)
+        ttk.Button(row, text="＋ 新建预设…", style="AccentSmall.TButton", command=self.open_new).pack(side=tk.LEFT, padx=2)
+        ttk.Button(row, text="编辑所选…", style="Small.TButton", command=self.open_selected).pack(side=tk.LEFT, padx=2)
         row2 = ttk.Frame(self)
-        row2.pack(fill=tk.X, pady=(3, 0))
-        ttk.Label(row2, text="已有预设:").pack(side=tk.LEFT)
+        row2.pack(fill=tk.X, side=tk.TOP, pady=(2, 0))
+        ttk.Label(row2, text="已有预设:", font=(FONT_UI, 9)).pack(side=tk.LEFT)
         self.choice_var = tk.StringVar(value="")
-        self.choice = ttk.Combobox(row2, state="readonly", width=22, textvariable=self.choice_var, values=())
-        self.choice.pack(side=tk.LEFT, padx=3)
-        ttk.Button(row2, text="套用到当前物品", command=self.apply_chosen).pack(side=tk.LEFT, padx=2)
-        ttk.Button(row2, text="删除所选预设", command=self.delete_chosen).pack(side=tk.LEFT, padx=2)
+        self.choice = ttk.Combobox(row2, state="readonly", width=18, textvariable=self.choice_var, values=())
+        self.choice.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
+        ttk.Button(row2, text="套用到当前物品", style="Small.TButton", command=self.apply_chosen).pack(side=tk.LEFT, padx=2)
+        ttk.Button(row2, text="删除所选预设", style="Small.TButton", command=self.delete_chosen).pack(side=tk.LEFT, padx=2)
         self.status_var = tk.StringVar(value="无需先选物品：点【＋ 新建预设…】直接按词条池搭七槽。只存本机；未设置的槽套用时不会清空目标。")
-        ttk.Label(self, textvariable=self.status_var, foreground=p["muted"],
-                  wraplength=560, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
+        ttk.Label(self, textvariable=self.status_var, style="Muted.TLabel",
+                  anchor=tk.W, width=68).pack(side=tk.TOP, fill=tk.X, pady=(1, 0))
         self.refresh_choices()
 
     def _author_scope_key(self) -> str:

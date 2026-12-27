@@ -106,7 +106,8 @@ class HeaderLogoTests(DialogSilencingMixin, unittest.TestCase):
                   if str(label.cget("image"))]
         self.assertTrue(images, "标题区没有显示 logo")
         image = images[0].cget("image")
-        logo = ui._load_image(paths.logo_path(64))
+        # Compact header uses the 32px logo asset (since v1.7.2).
+        logo = ui._load_image(paths.logo_path(32))
         self.assertIsNotNone(logo)
         # 64 px asset used at native resolution: no blurry resampling.
         self.assertEqual((self.app.tk.call("image", "width", image),

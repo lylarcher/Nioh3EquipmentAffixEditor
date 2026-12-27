@@ -110,12 +110,12 @@ from .userdata import (
     preset_scope_for_armor_small, userdata_path,
 )
 from . import scrolls as scroll_engine
-from .theme import configure_rarity_tags, install_theme, rarity_tag
+from .theme import FONT_UI, PALETTE, configure_rarity_tags, install_theme, rarity_tag
 from .checksum import patch_user_checksum
 from .inventory_ui import InventoryTab, CodexTab
 from .weaponskills import WeaponSkillDb, apply_weapon_skill_edits, load_skill_db, read_weapon_skills
 from .preset_ui import PresetPanel
-from .i18n import _WidgetI18n, language as ui_language, load_language, save_language, set_language_code
+from .i18n import _WidgetI18n, language as ui_language, load_language, save_language, set_language_code, tr
 
 DISCLAIMER = (
     "仅供测试学习用，不要用于联机影响游戏平衡。\n"
@@ -129,8 +129,7 @@ WRITE_REQUIREMENT_SHORT = (
 )
 
 TITLE = "仁王3 装备词条修改器（仅供测试学习用）"
-SUBTITLE = ("武器 / 防具 / 饰品 / 魂核 词条 · 取自《仁王3词条装备库v2.21》"
-            " · 修改结果直接写回存档")
+SUBTITLE = "武器 / 防具 / 饰品 / 魂核 / 绘卷 · 词条与属性工作台"
 EMPTY_LABEL = "(空)"
 #: Sentinel for "no filter" in the 种类 / 恩宠 filter comboboxes (需求 3).
 ALL_FILTER = "(全部)"
@@ -212,44 +211,99 @@ def apply_empty_slot_state(combo, label_var, value_entry, value_var, *,
     return False
 
 
+def _card(parent, *, padx: int = 10, pady: int = 8):
+    """White 1px-bordered card; returns ``(shell, body)`` where ttk children go in body."""
+    shell = tk.Frame(parent, bg=PALETTE["panel"], highlightbackground=PALETTE["line"],
+                     highlightthickness=1, borderwidth=0)
+    body = ttk.Frame(shell, padding=(padx, pady))
+    body.pack(fill=tk.BOTH, expand=True)
+    return shell, body
+
+
+def _paned_left_ratio(paned: ttk.Panedwindow, ratio: float = 0.28,
+                      min_left: int = 320, max_left: int = 430) -> None:
+    """Set the initial browser/editor split once from real mapped width (never 940:455)."""
+    state = {"done": False}
+
+    def sync(_event=None) -> None:
+        if state["done"]:
+            return
+        width = paned.winfo_width()
+        if width < 500:
+            return
+        target = max(min_left, min(max_left, int(width * ratio)))
+        try:
+            paned.sashpos(0, target)
+            state["done"] = True
+        except tk.TclError:
+            pass
+
+    paned.bind("<Configure>", sync, add="+")
+    paned.after_idle(sync)
+
+
+def _slot_box_parent(parent, index: int) -> ttk.Frame:
+    box = ttk.Frame(parent)
+    box.pack(fill=tk.X, pady=(0, 3))
+    ttk.Label(box, text=f"槽{index + 1}", width=5, anchor=tk.W,
+              font=(FONT_UI, 10, "bold"), foreground=PALETTE["accent"]).pack(side=tk.LEFT)
+    return box
+
+
+
+def _one_line(parent, var, *, width_px: int = 420, accent: bool = False,
+                  on_canvas: bool = False, anchor: str = tk.W):
+    """Single-line ttk.Label with bounded character width and no wrapping.
+
+    Text longer than the label parcel is cleanly clipped on one line (never wraps or
+    paints outside its widget rectangle); full text is shown in the adjacent detail bar
+    or hover readout.
+    """
+    chars = max(6, int(width_px / 8.2))
+    style = "CanvasBg.TLabel" if on_canvas else ("AccentText.TLabel" if accent else "Muted.TLabel")
+    return ttk.Label(parent, textvariable=var, style=style, width=chars,
+                     wraplength=0, anchor=anchor)
+
+
 class FavoritePanel(ttk.LabelFrame):
     """某一词条池的喜爱列表（各池独立，勾选后候选下拉只列本池收藏）。"""
 
     def __init__(self, parent, app, category: str, *, entries_cb, current_cb, on_filter):
         super().__init__(parent, text=f"★ 喜爱词条 · {category}（本池独立，不与其他池共享）",
-                         padding=(6, 2))
+                         padding=(8, 2))
         self.app = app
         self.category = category
         self._entries_cb = entries_cb
         self._current_cb = current_cb
         self._on_filter = on_filter
         self.only_var = tk.BooleanVar(value=False)
-        # 先独占一行：混用 side=LEFT 与后续 side=TOP 会把后面的选择器全部挤到
-        # 右侧一条窄缝里（用户截图里的显示不全）。其它控件一律按 TOP 往下排。
         header = ttk.Frame(self)
-        header.pack(fill=tk.X)
+        header.pack(fill=tk.X, side=tk.TOP)
         ttk.Checkbutton(header, text="只从本池喜爱词条里选", variable=self.only_var,
                         command=self._filter_changed).pack(side=tk.LEFT)
-        ttk.Button(header, text="收藏/取消当前槽词条", command=self.toggle_current).pack(side=tk.LEFT, padx=4)
-        ttk.Button(header, text="移除选中", command=self.remove_selected).pack(side=tk.LEFT, padx=2)
-        ttk.Button(header, text="清空本池", command=self.clear_all).pack(side=tk.LEFT, padx=2)
-        # Direct picker: star any affix from this pool without first staging it
-        # into a slot.  This is the primary interaction; "current slot" remains
-        # as a shortcut for the slot the user is actually editing.
+        ttk.Button(header, text="清空本池", style="Small.TButton",
+                   command=self.clear_all).pack(side=tk.RIGHT, padx=(2, 0))
+        ttk.Button(header, text="移除选中", style="Small.TButton",
+                   command=self.remove_selected).pack(side=tk.RIGHT, padx=2)
+        ttk.Button(header, text="收藏/取消当前槽词条", style="Small.TButton",
+                   command=self.toggle_current).pack(side=tk.RIGHT, padx=(2, 6))
         pick_row = ttk.Frame(self)
-        pick_row.pack(fill=tk.X, pady=(4, 0))
-        ttk.Label(pick_row, text="本池词条:").pack(side=tk.LEFT)
+        pick_row.pack(fill=tk.X, side=tk.TOP, pady=(2, 0))
+        ttk.Label(pick_row, text="本池词条:", font=(FONT_UI, 9)).pack(side=tk.LEFT)
         self.pick_var = tk.StringVar(value="")
-        self.pick_combo = ttk.Combobox(pick_row, textvariable=self.pick_var, width=44, values=())
+        self.pick_combo = ttk.Combobox(pick_row, textvariable=self.pick_var, width=30, values=())
         self.pick_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
         self.pick_combo.bind("<Return>", lambda _event: self.toggle_picked())
         self.pick_combo.bind("<KeyRelease>", lambda _event: self._on_pick_typed())
-        ttk.Button(pick_row, text="★ 收藏 / 取消所选", command=self.toggle_picked).pack(side=tk.LEFT, padx=2)
-        self.listbox = tk.Listbox(self, height=2, exportselection=False)
-        self.listbox.pack(fill=tk.X, pady=(3, 0))
+        ttk.Button(pick_row, text="★ 收藏 / 取消所选", style="Small.TButton",
+                   command=self.toggle_picked).pack(side=tk.LEFT, padx=2)
+        self.listbox = tk.Listbox(self, height=1, exportselection=False,
+                                  font=(FONT_UI, 9), activestyle="none")
+        self.listbox.pack(fill=tk.X, side=tk.TOP, pady=(2, 0))
         self.status_var = tk.StringVar(value="本池收藏 0 条")
-        ttk.Label(self, textvariable=self.status_var, foreground="#666666",
-                  wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
+        # Direct child of FavoritePanel: test_i18n and callers locate it via fav.winfo_children().
+        ttk.Label(self, textvariable=self.status_var, style="Muted.TLabel",
+                  anchor=tk.W, width=64).pack(side=tk.TOP, fill=tk.X, pady=(1, 0))
         self.refresh()
 
     def _pick_choices(self) -> list[tuple[str, int, str]]:
@@ -471,7 +525,7 @@ class EquipmentTab(ttk.Frame):
 
     def __init__(self, master: tk.Widget, app: "AccessoryEditorApp", *,
                  big: str, title: str) -> None:
-        super().__init__(master, padding=(2, 2))
+        super().__init__(master, padding=(0, 0), style="CanvasBg.TFrame")
         self.app = app
         self.big = big
         self.title = title
@@ -526,72 +580,96 @@ class EquipmentTab(ttk.Frame):
     # ------------------------------------------------------------- 构 建
     def _build(self) -> None:
         mid = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
-        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
+        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=(6, 4))
 
-        left = ttk.Frame(mid)
-        ttk.Label(left, text=f"{self.title}记录（选择后编辑右侧词条槽）").pack(anchor=tk.W)
-        # 四个筛选轴：类型（小类）/ 种类（具体物品）/ 恩宠·套装 / 武士·忍者。
-        filter_row = ttk.Frame(left)
-        filter_row.pack(fill=tk.X, pady=(2, 2))
+        # 左栏：记录浏览卡片（2x2 筛选网格，杜绝横向挤出「清除筛选」按钮）
+        left_shell, left = _card(mid, padx=10, pady=8)
+        head = ttk.Frame(left)
+        head.pack(fill=tk.X)
+        ttk.Label(head, text=f"{self.title}记录", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Button(head, text="清除筛选", style="Small.TButton",
+                   command=self.clear_filters).pack(side=tk.RIGHT)
+
+        filter_grid = ttk.Frame(left)
+        filter_grid.pack(fill=tk.X, pady=(6, 4))
+        for col in (0, 1):
+            filter_grid.columnconfigure(col, weight=1, uniform="flt")
         self.filter_vars: dict[str, tk.StringVar] = {}
         self.filter_combos: dict[str, ttk.Combobox] = {}
-        for axis in EQUIPMENT_FILTER_AXES:
-            ttk.Label(filter_row, text=f"{self._axis_label(axis)}:").pack(side=tk.LEFT)
+        for pos, axis in enumerate(EQUIPMENT_FILTER_AXES):
+            cell = ttk.Frame(filter_grid)
+            cell.grid(row=pos // 2, column=pos % 2, sticky="ew",
+                      padx=(0 if pos % 2 == 0 else 5, 0), pady=2)
+            cell.columnconfigure(1, weight=1)
+            ttk.Label(cell, text=f"{self._axis_label(axis)}:",
+                      style="Muted.TLabel").grid(row=0, column=0, sticky="w")
             var = tk.StringVar(value=ALL_FILTER)
-            combo = ttk.Combobox(filter_row, state="readonly", width=16,
+            combo = ttk.Combobox(cell, state="readonly", width=9,
                                  textvariable=var, values=(ALL_FILTER,))
-            combo.pack(side=tk.LEFT, padx=2)
+            combo.grid(row=0, column=1, sticky="ew", padx=(4, 0))
             combo.bind("<<ComboboxSelected>>", lambda _event: self.refresh_tree())
             self.filter_vars[axis] = var
             self.filter_combos[axis] = combo
-        ttk.Button(filter_row, text="清除筛选",
-                   command=self.clear_filters).pack(side=tk.LEFT, padx=2)
 
+        tree_wrap = ttk.Frame(left)
+        tree_wrap.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree = ttk.Treeview(
-            left, columns=("small", "grace", "level", "plus", "rarity"),
-            show="tree headings", height=16,
+            tree_wrap, columns=("small", "grace", "level", "plus", "rarity"),
+            show="tree headings", height=15,
         )
+        tree_bar = ttk.Scrollbar(tree_wrap, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_bar.set)
+        tree_bar.pack(side=tk.RIGHT, fill=tk.Y)
         configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="记录")
-        self.tree.heading("small", text=f"{EQUIPMENT_FILTER_LABELS['small']}（只读）")
+        self.tree.heading("small", text=EQUIPMENT_FILTER_LABELS['small'])
         self.tree.heading("grace", text=EQUIPMENT_FILTER_LABELS["grace"])
         self.tree.heading("level", text="等级")
         self.tree.heading("plus", text="+值")
         self.tree.heading("rarity", text="品质")
-        self.tree.column("small", width=64, anchor=tk.W)
-        self.tree.column("grace", width=150, anchor=tk.W)
-        self.tree.column("level", width=52, anchor=tk.CENTER)
-        self.tree.column("plus", width=44, anchor=tk.CENTER)
-        self.tree.column("rarity", width=76, anchor=tk.CENTER)
-        self.tree.pack(fill=tk.BOTH, expand=True)
+        self.tree.column("#0", width=112, stretch=False, anchor=tk.W)
+        self.tree.column("small", width=44, stretch=False, anchor=tk.W)
+        self.tree.column("grace", width=62, stretch=True, anchor=tk.W)
+        self.tree.column("level", width=36, stretch=False, anchor=tk.CENTER)
+        self.tree.column("plus", width=32, stretch=False, anchor=tk.CENTER)
+        self.tree.column("rarity", width=58, stretch=False, anchor=tk.CENTER)
+        self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewSelect>>", lambda _event: self._on_selected())
         self.filter_status_var = tk.StringVar(
             value="筛选会级联：四个轴互相收窄，选了任意一个，其余三个只列出还有记录的取值")
-        ttk.Label(left, textvariable=self.filter_status_var, foreground="#666666",
-                  wraplength=420, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
-        mid.add(left, weight=2)
+        ttk.Label(left, textvariable=self.filter_status_var, style="Muted.TLabel",
+                  wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
+        mid.add(left_shell, weight=1)
 
+        # 右侧编辑区：自然高度容器（无内部纵向滚动条），内部并排放七槽卡与检查器
         right_scroll = ttk.Frame(mid)
-        right = self.app._scrollable(right_scroll, width=540, register=False, expand_natural=True)
-        ttk.Label(right, text="词条槽（下拉选择；也可在某一槽里输入关键词，"
-                              "只缩小该槽的下拉列表）").pack(anchor=tk.W)
-        self.search_status_var = tk.StringVar(value=self._search_hint())
-        ttk.Label(right, textvariable=self.search_status_var, foreground="#1a4f8f",
-                  wraplength=520, justify=tk.LEFT).pack(anchor=tk.W)
-        slot_frame = ttk.Frame(right)
-        slot_frame.pack(fill=tk.BOTH, expand=True)
+        right = self.app._scrollable(right_scroll, width=900, register=False, expand_natural=True)
+        right.configure(style="CanvasBg.TFrame")
+        work_row = tk.Frame(right, bg=PALETTE["bg"])
+        work_row.pack(fill=tk.X)
+        for _col in range(5):
+            work_row.columnconfigure(_col, weight=1, uniform="wcols")
+
+        slots_shell, slots_body = _card(work_row, padx=10, pady=6)
+        slots_shell.grid(row=0, column=0, columnspan=3, sticky="nsew", padx=(0, 5))
+        shead = ttk.Frame(slots_body)
+        shead.pack(fill=tk.X)
+        ttk.Label(shead, text="词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
+
+        self._build_note(shead)
+        ttk.Label(slots_body, text="下拉选择，或在任槽输入关键词只筛选本槽；小框改数值",
+                  style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
+        self.slot_frame = ttk.Frame(slots_body)
+        self.slot_frame.pack(fill=tk.X)
         self.slot_combos: list[ttk.Combobox] = []
         self.slot_labels: list[tk.StringVar] = []
         self.value_vars: list[tk.StringVar] = []
         self.value_entries: list[ttk.Entry] = []
+        self._slot_detail_var = tk.StringVar(value="悬停或聚焦某一槽，可在此查看该槽完整状态提示。")
         for index in range(EFFECT_COUNT):
-            box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(0, 0))
-            top = ttk.Frame(box)
-            top.pack(fill=tk.X)
-            ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
-            combo = ttk.Combobox(top, width=46, values=(EMPTY_LABEL,))
-            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            box = _slot_box_parent(self.slot_frame, index)
+            combo = ttk.Combobox(box, width=34, values=(EMPTY_LABEL,))
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8))
             combo.bind("<<ComboboxSelected>>",
                        lambda _event, slot=index: self._on_slot_picked(slot))
             combo.bind("<KeyRelease>",
@@ -600,31 +678,70 @@ class EquipmentTab(ttk.Frame):
                        lambda _event, slot=index: self._on_slot_return(slot))
             self.slot_combos.append(combo)
             self.slot_labels.append(tk.StringVar(value=""))
-            bottom = ttk.Frame(box)
-            bottom.pack(fill=tk.X)
-            ttk.Label(bottom, text="数值:", width=5).pack(side=tk.LEFT)
             value_var = tk.StringVar(value="")
-            entry = ttk.Entry(bottom, textvariable=value_var, width=7)
+            entry = ttk.Entry(box, textvariable=value_var, width=7)
             entry.pack(side=tk.LEFT)
             self.value_vars.append(value_var)
             self.value_entries.append(entry)
-            ttk.Label(bottom, textvariable=self.slot_labels[index],
-                      foreground="#666666", wraplength=360,
-                      justify=tk.LEFT).pack(side=tk.LEFT, padx=6)
+            hint_label = _one_line(box, self.slot_labels[index], width_px=120)
+            hint_label.pack(side=tk.LEFT, padx=(8, 0))
+            show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
+                f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
+            for widget in (box, combo, hint_label):
+                widget.bind("<Enter>", show_hint, add="+")
+                widget.bind("<FocusIn>", show_hint, add="+")
+        _one_line(slots_body, self._slot_detail_var, width_px=500).pack(fill=tk.X, pady=(2, 1))
+        self.search_status_var = tk.StringVar(value=self._search_hint())
+        self.search_status_label = _one_line(slots_body, self.search_status_var,
+                                            width_px=500, accent=True)
+        self.search_status_label.pack(anchor=tk.W, fill=tk.X)
+        self.search_status_label.bind(
+            "<Enter>", lambda _e: self._slot_detail_var.set(self.search_status_var.get()), add="+")
 
-        self._build_note(right)
-        self._build_level(right)
-        self._build_plus(right)
-        self._build_rarity(right)
+        # 检查器：当前选中摘要 + 等级/+值/稀有度紧凑网格 + 应用动作 + 武器技能
+        inspector = tk.Frame(work_row, bg=PALETTE["bg"])
+        inspector.grid(row=0, column=3, columnspan=2, sticky="nsew", padx=(5, 0))
+
+        stats_grid = tk.Frame(inspector, bg=PALETTE["bg"])
+        stats_grid.pack(fill=tk.X)
+        for col in range(3):
+            stats_grid.columnconfigure(col, weight=1, uniform="stat")
+        self._build_level(stats_grid)
+        self._build_plus(stats_grid)
+        self._build_rarity(stats_grid)
+        self.level_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
+        self.plus_frame.grid(row=0, column=1, sticky="nsew", padx=3)
+        self.rarity_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
+        self._field_hint_var = tk.StringVar(
+            value="悬停数值框查看当前值与上限说明；改动统一应用。")
+        _one_line(inspector, self._field_hint_var, width_px=330,
+                  on_canvas=True).pack(fill=tk.X, pady=(3, 5))
+        for _entry, _var in ((self.level_entry, self.level_status_var),
+                             (self.plus_entry, self.plus_status_var),
+                             (self.rarity_entry, self.rarity_status_var)):
+            _entry.bind("<Enter>", lambda _e, v=_var: self._field_hint_var.set(v.get()), add="+")
+            _entry.bind("<FocusIn>", lambda _e, v=_var: self._field_hint_var.set(v.get()), add="+")
+
+        act_shell, act_body = _card(inspector, padx=10, pady=6)
+        act_shell.pack(fill=tk.X, pady=(0, 6))
+        self._build_actions(act_body)
         self._build_grace(right)
-        self._build_actions(right)
         if self.big == "武器":
-            self._build_weapon_skills(right)
+            self._build_weapon_skills(inspector)
+
+        sum_shell, sum_body = _card(inspector, padx=10, pady=6)
+        sum_shell.pack(fill=tk.X, pady=(6, 0))
+        self.item_var = tk.StringVar(
+            value=f"选择一条{self.title}记录后，这里会显示它是什么装备。")
+        ttk.Label(sum_body, textvariable=self.item_var, foreground=PALETTE["accent"],
+                  font=(FONT_UI, 10, "bold"), wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X)
+        self.detail_var = tk.StringVar(value="")
+        ttk.Label(sum_body, textvariable=self.detail_var, style="Muted.TLabel",
+                  wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(2, 0))
+
         self.favorite_category = "武器" if self.big == "武器" else "防具"
-        # 喜爱词条 / 槽位预设是跨记录工具，放在左右编辑器下方的整行区域，
-        # 不占用右侧窄列的宽度；两面板并排，选择器和预设控件都有充足空间。
-        # 固定在外层窗口底部的独立工具区（由 App 按当前页签显示本页那一套）。
-        self.library_dock = ttk.Frame(self.app.library_host, padding=(8, 2, 8, 4))
+        self.library_dock = ttk.Frame(self.app.library_host, style="CanvasBg.TFrame",
+                                      padding=(8, 3, 8, 3))
         self.fav_panel = FavoritePanel(
             self.library_dock, self.app, self.favorite_category,
             entries_cb=self._favorite_entries, current_cb=self._current_favorite_entry,
@@ -640,22 +757,13 @@ class EquipmentTab(ttk.Frame):
             entries_for_scope=self._preset_entries_for_scope)
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
-        self.item_var = tk.StringVar(
-            value=f"选择一条{self.title}记录后，这里会显示它是什么装备。")
-        ttk.Label(right, textvariable=self.item_var, foreground="#1a4f8f",
-                  wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(6, 0))
-        self.detail_var = tk.StringVar(value="")
-        ttk.Label(right, textvariable=self.detail_var, foreground="#1a4f8f",
-                  wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
         mid.add(right_scroll, weight=3)
-        # This tab wires its own scrolling column (see ``register=False`` above),
-        # now that every child of the column exists.
         self.app._bind_wheel_to_children(right, right.master)
+        _paned_left_ratio(mid, ratio=0.28, min_left=340, max_left=430)
 
-        # 无中生有自成一块：与上方"选记录 → 改词条 / 等级 / +值 / 稀有度"的编辑区
-        # 用分隔线隔开，避免误触 —— 它新建一条记录，而【应用修改】只作用于当前选中的
-        # 已有记录（这里也写在框内的说明里）。
-        ttk.Separator(self, orient=tk.HORIZONTAL).pack(fill=tk.X, padx=8, pady=(8, 0))
+        # 无中生有自成一块，放在编辑区下方的外层大画布内（仍隔离在右侧编辑列之外）
+        ttk.Separator(self, orient=tk.HORIZONTAL).pack(
+            side=tk.TOP, fill=tk.X, padx=10, pady=(6, 0))
         self._build_create(self)
 
     # ------------------------------------------------- 喜爱词条 / 槽位预设
@@ -756,7 +864,7 @@ class EquipmentTab(ttk.Frame):
         return (f"已套用「{preset.name}」到{self.title} #{view.slot_index}："
                 f"套用槽 {kept}；目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
 
-    def _build_note(self, right: ttk.Frame) -> None:
+    def _build_note(self, parent: ttk.Frame) -> None:
         note = (
             f"{self.title}词条来自《仁王3词条装备库v2.21》的对应词条表，"
             "非表内词条一律拒绝。\n"
@@ -772,72 +880,63 @@ class EquipmentTab(ttk.Frame):
             f"稀有度的游戏内颜色：{RARITY_COLOR_HINT}"
             "；橙色（5）在当前周目（三周目 / 本体+DLC1）不可达，DLC2 之后才可能开放。\n"
             f"上限来历：{limits.describe_origin()}\n"
+            "武器技能规则：强化武技仅限普通（非地狱）品质5近战武器，且需 DLC2+修罗解锁；"
+            "改为地狱武器会写地狱标记/所选地狱武技并清空强化武技（保留现有词条）；"
+            "改回普通武器会移除全部名称带“地狱武器/地狱”的词条并清空地狱武技。"
+            "修改先到内存，再统一写入存档。\n"
             "仅供测试学习用，不要用于联机影响游戏平衡。"
         )
-        self.app._note_button(right, note)
+        self.app._note_button(parent, note)
 
     def _build_level(self, right: ttk.Frame) -> None:
         self.level_frame = ttk.LabelFrame(right, text=f"等级（上限 {limits.LEVEL_CAP}）",
-                                          padding=(6, 4))
-        self.level_frame.pack(fill=tk.X, pady=(6, 0))
+                                          padding=(5, 3))
         row = ttk.Frame(self.level_frame)
         row.pack(fill=tk.X)
-        ttk.Label(row, text="改成:").pack(side=tk.LEFT)
         self.level_var = tk.StringVar(value="")
-        self.level_entry = ttk.Entry(row, textvariable=self.level_var, width=8)
-        self.level_entry.pack(side=tk.LEFT, padx=4)
-        # 单独按钮已撤下：统一由【应用修改】一次应用。控件对象保留给既有的
-        # enable/disable 逻辑与测试复用，不再显示在界面上。
+        self.level_entry = ttk.Entry(row, textvariable=self.level_var, width=6)
+        self.level_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.level_button = ttk.Button(row, text="应用等级", command=self.apply_level)
         self.level_status_var = tk.StringVar(
             value=f"选择一条{self.title}记录后，这里会显示它的等级。")
-        ttk.Label(self.level_frame, textvariable=self.level_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+        self.level_caption_label = ttk.Label(self.level_frame, text=f"上限 {limits.LEVEL_CAP}",
+                                             style="Muted.TLabel", anchor=tk.W)
+        self.level_caption_label.pack(fill=tk.X, pady=(2, 0))
         self._set_level_enabled(False)
 
     def _build_plus(self, right: ttk.Frame) -> None:
         caps = self._caps_for_big()
         self.plus_frame = ttk.LabelFrame(
-            right, text=f"+值（0..{caps}，字段 +0x0A）", padding=(6, 4))
-        self.plus_frame.pack(fill=tk.X, pady=(6, 0))
+            right, text=f"+值（0..{caps}）", padding=(5, 3))
         row = ttk.Frame(self.plus_frame)
         row.pack(fill=tk.X)
-        ttk.Label(row, text="改成:").pack(side=tk.LEFT)
         self.plus_var = tk.StringVar(value="")
-        self.plus_entry = ttk.Entry(row, textvariable=self.plus_var, width=8)
-        self.plus_entry.pack(side=tk.LEFT, padx=4)
+        self.plus_entry = ttk.Entry(row, textvariable=self.plus_var, width=6)
+        self.plus_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.plus_button = ttk.Button(row, text="应用 +值", command=self.apply_plus)
         self.plus_status_var = tk.StringVar(
             value=f"选择一条{self.title}记录后，这里会显示它的 +值。")
-        ttk.Label(self.plus_frame, textvariable=self.plus_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+        self.plus_caption_label = ttk.Label(self.plus_frame, text=f"范围 0..{caps}",
+                                            style="Muted.TLabel", anchor=tk.W)
+        self.plus_caption_label.pack(fill=tk.X, pady=(2, 0))
         self._set_plus_enabled(False)
 
     def _build_rarity(self, right: ttk.Frame) -> None:
-        """稀有度（品质）修改：与等级 / +值 完全同构的一行。
-
-        当前值用 ``records.record_rarity`` 的口径显示，范围按**记录所属大类**取
-        （武器 / 防具 0..4）；序号对应的游戏内颜色一并显示，说明里给出完整对照。
-        """
+        """稀有度（品质）修改：紧凑输入卡，范围按记录所属大类取。"""
         self.rarity_frame = ttk.LabelFrame(
-            right, text=f"稀有度（0..{limits.rarity_cap(self.big)}，字段 +0x30）",
-            padding=(6, 4))
-        self.rarity_frame.pack(fill=tk.X, pady=(6, 0))
+            right, text=f"稀有度（0..{limits.rarity_cap(self.big)}）", padding=(5, 3))
         row = ttk.Frame(self.rarity_frame)
         row.pack(fill=tk.X)
-        ttk.Label(row, text="改成:").pack(side=tk.LEFT)
         self.rarity_var = tk.StringVar(value="")
-        self.rarity_entry = ttk.Entry(row, textvariable=self.rarity_var, width=8)
-        self.rarity_entry.pack(side=tk.LEFT, padx=4)
+        self.rarity_entry = ttk.Entry(row, textvariable=self.rarity_var, width=6)
+        self.rarity_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.rarity_button = ttk.Button(row, text="应用稀有度",
                                         command=self.apply_rarity)
         self.rarity_status_var = tk.StringVar(
             value=f"选择一条{self.title}记录后，这里会显示它的稀有度。")
-        ttk.Label(self.rarity_frame, textvariable=self.rarity_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+        self.rarity_caption_label = ttk.Label(self.rarity_frame, text=f"品质 0..{limits.rarity_cap(self.big)}",
+                                              style="Muted.TLabel", anchor=tk.W)
+        self.rarity_caption_label.pack(fill=tk.X, pady=(2, 0))
         self._set_rarity_enabled(False)
 
     def _build_grace(self, right: ttk.Frame) -> None:
@@ -867,52 +966,49 @@ class EquipmentTab(ttk.Frame):
         self._set_grace_enabled(False)
 
     def _build_actions(self, right: ttk.Frame) -> None:
-        """【预览改动】+【应用修改】：本记录的所有改动一次算完。
-
-        词条、等级、+值、稀有度、恩宠全部由这一个按钮应用，不再逐项点小按钮。
-        """
+        """【预览改动】+【应用修改】：本记录的所有改动一次算完。"""
         self.actions_frame = ttk.Frame(right)
-        self.actions_frame.pack(fill=tk.X, pady=(6, 0))
+        self.actions_frame.pack(fill=tk.X)
         self.preview_button = ttk.Button(self.actions_frame, text="预览改动",
+                                         style="Small.TButton",
                                          command=self.preview_edits)
-        self.preview_button.pack(side=tk.LEFT, padx=2)
+        self.preview_button.pack(side=tk.LEFT)
         self.apply_button = ttk.Button(self.actions_frame, text="应用修改",
+                                       style="AccentSmall.TButton",
                                        command=self.apply_all)
-        self.apply_button.pack(side=tk.LEFT, padx=2)
-        ttk.Label(self.actions_frame,
-                  text="词条、等级、+值、稀有度、恩宠一次应用（只写真正改过的项）",
-                  foreground="#666666").pack(side=tk.LEFT, padx=8)
+        self.apply_button.pack(side=tk.LEFT, padx=(6, 0))
+        ttk.Label(right, text="词条、等级、+值、稀有度一次应用（只写真正改过的项）",
+                  style="Muted.TLabel", wraplength=330,
+                  justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
 
     def _build_create(self, parent: ttk.Frame) -> None:
-        # 独立大块：标题 + 分隔线由调用方给出，这里只管内容。
         self.create_frame = ttk.LabelFrame(
-            parent, text="无中生有（实验性：需要进游戏实测确认）", padding=(6, 4))
-        self.create_frame.pack(fill=tk.X, padx=8, pady=(6, 8))
+            parent, text="无中生有（实验性：需要进游戏实测确认）", padding=(10, 6))
         row = ttk.Frame(self.create_frame)
         row.pack(fill=tk.X)
         ttk.Label(row, text="种类:").pack(side=tk.LEFT)
         self.create_kind_combo = ttk.Combobox(
             row, state="readonly", width=28,
             values=tuple(self.kind_choices))
-        self.create_kind_combo.pack(side=tk.LEFT, padx=4)
+        self.create_kind_combo.pack(side=tk.LEFT, padx=(4, 12), fill=tk.X, expand=True)
         ttk.Label(row, text="等级:").pack(side=tk.LEFT)
         self.create_level_var = tk.StringVar(value=str(MAX_ITEM_LEVEL))
         ttk.Entry(row, textvariable=self.create_level_var,
-                  width=6).pack(side=tk.LEFT, padx=2)
+                  width=6).pack(side=tk.LEFT, padx=(4, 8))
         ttk.Label(row, text="+值:").pack(side=tk.LEFT)
         self.create_plus_var = tk.StringVar(value="0")
         ttk.Entry(row, textvariable=self.create_plus_var,
-                  width=4).pack(side=tk.LEFT, padx=2)
+                  width=4).pack(side=tk.LEFT, padx=(4, 8))
         ttk.Label(row, text="稀有度:").pack(side=tk.LEFT)
-        # 留空 = 沿用模板；取值范围按本大类上限（武器 / 防具 / 饰品 ≤4，魂核 ≤3）。
         self.create_rarity_var = tk.StringVar(value="")
         self.create_rarity_combo = ttk.Combobox(
             row, state="readonly", width=3, textvariable=self.create_rarity_var,
             values=("",) + tuple(str(value)
                                  for value in range(0, limits.rarity_cap(self.big) + 1)))
-        self.create_rarity_combo.pack(side=tk.LEFT, padx=2)
-        self.create_button = ttk.Button(row, text="新建到空槽", command=self.create_item)
-        self.create_button.pack(side=tk.LEFT, padx=4)
+        self.create_rarity_combo.pack(side=tk.LEFT, padx=(4, 8))
+        self.create_button = ttk.Button(row, text="新建到空槽", style="Small.TButton",
+                                        command=self.create_item)
+        self.create_button.pack(side=tk.LEFT, padx=2)
         self.create_status_var = tk.StringVar(
             value="实验性功能：需要进游戏实测确认后才算数。这里新建的是**一条新记录**，"
                   "上方【应用修改】只作用于当前选中的已有记录，两者互不影响。"
@@ -920,8 +1016,9 @@ class EquipmentTab(ttk.Frame):
                   "稀有度留空表示沿用模板。模板优先取同种类；没有同种类时改用"
                   "同类型（小类）记录并清空不适用的槽，原因会写在这里。")
         ttk.Label(self.create_frame, textvariable=self.create_status_var,
-                  foreground="#666666", wraplength=560,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+                  style="Muted.TLabel", wraplength=1100,
+                  justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
+        self.create_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(6, 8))
 
     # ------------------------------------------------------- 列 表 / 筛 选
     def populate(self, views) -> None:
@@ -1064,9 +1161,12 @@ class EquipmentTab(ttk.Frame):
         profile = getattr(self.app, "progression", limits.LEGACY) if profile is None else profile
         self.level_frame.configure(text=f"等级（上限 {limits.level_cap(self.big, profile)}）")
         self.plus_frame.configure(
-            text=f"+值（0..{limits.plus_cap(self.big, profile) or MAX_RECORD_PLUS}，字段 +0x0A）")
+            text=f"+值（0..{limits.plus_cap(self.big, profile) or MAX_RECORD_PLUS}）")
         self.rarity_frame.configure(
-            text=f"稀有度（0..{limits.rarity_cap(self.big, profile)}，字段 +0x30）")
+            text=f"稀有度（0..{limits.rarity_cap(self.big, profile)}）")
+        self.level_caption_label.configure(text=f"上限 {limits.level_cap(self.big, profile)}")
+        self.plus_caption_label.configure(text=f"范围 0..{limits.plus_cap(self.big, profile) or MAX_RECORD_PLUS}")
+        self.rarity_caption_label.configure(text=f"品质 0..{limits.rarity_cap(self.big, profile)}")
         for name in ("create_level_var",):
             var = getattr(self, name, None)
             if var is not None:
@@ -1386,7 +1486,7 @@ class EquipmentTab(ttk.Frame):
         self.plus_var.set(str(view.plus_value))
         if limits is not None:
             self.level_frame.configure(text=f"等级（上限 {limits.max_level}）")
-            self.plus_frame.configure(text=f"+值（0..{limits.max_plus}，字段 +0x0A）")
+            self.plus_frame.configure(text=f"+值（0..{limits.max_plus}）")
             self.level_status_var.set(
                 f"当前 Lv{view.level}；{limits.describe()}")
             self.plus_status_var.set(
@@ -1401,31 +1501,38 @@ class EquipmentTab(ttk.Frame):
             self._refresh_weapon_skill_widgets(view)
 
     def _build_weapon_skills(self, right: ttk.Frame) -> None:
-        self.skill_frame = ttk.LabelFrame(right, text="武器技能（强化武技 / 地狱武技）", padding=(6, 4))
-        self.skill_frame.pack(fill=tk.X, pady=(6, 0))
+        self.skill_frame = ttk.LabelFrame(right, text="武器技能（强化武技 / 地狱武技）", padding=(8, 5))
+        self.skill_frame.pack(fill=tk.X)
         self.skill_state_var = tk.StringVar(value="选择一把武器查看可修改的专属技能。")
-        ttk.Label(self.skill_frame, textvariable=self.skill_state_var, foreground="#1a4f8f",
-                  wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
+        ttk.Label(self.skill_frame, textvariable=self.skill_state_var, style="AccentText.TLabel",
+                  wraplength=290, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X)
         self.enhanced_var = tk.StringVar(value="")
         self.hell_var = tk.StringVar(value="")
         self.enhanced_skill_map: dict[str, int] = {}
         self.hell_skill_map: dict[str, int] = {}
-        er = ttk.Frame(self.skill_frame); er.pack(fill=tk.X, pady=(4, 2))
-        ttk.Label(er, text="强化武技:", width=10).pack(side=tk.LEFT)
-        self.enhanced_combo = ttk.Combobox(er, state="readonly", width=34, textvariable=self.enhanced_var, values=())
-        self.enhanced_combo.pack(side=tk.LEFT, padx=3)
-        self.enhanced_button = ttk.Button(er, text="应用强化武技", command=self._apply_enhanced_skill)
-        self.enhanced_button.pack(side=tk.LEFT, padx=3)
-        hr = ttk.Frame(self.skill_frame); hr.pack(fill=tk.X, pady=(2, 0))
-        ttk.Label(hr, text="地狱武技:", width=10).pack(side=tk.LEFT)
-        self.hell_combo = ttk.Combobox(hr, state="readonly", width=34, textvariable=self.hell_var, values=())
-        self.hell_combo.pack(side=tk.LEFT, padx=3)
-        self.to_hell_button = ttk.Button(hr, text="转为地狱武器", command=self._convert_to_hell)
+        er = ttk.Frame(self.skill_frame)
+        er.pack(fill=tk.X, pady=(4, 2))
+        ttk.Label(er, text="强化武技:", width=8).pack(side=tk.LEFT)
+        self.enhanced_combo = ttk.Combobox(er, state="readonly", width=20,
+                                           textvariable=self.enhanced_var, values=())
+        self.enhanced_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
+        hr = ttk.Frame(self.skill_frame)
+        hr.pack(fill=tk.X, pady=(2, 4))
+        ttk.Label(hr, text="地狱武技:", width=8).pack(side=tk.LEFT)
+        self.hell_combo = ttk.Combobox(hr, state="readonly", width=20,
+                                       textvariable=self.hell_var, values=())
+        self.hell_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
+        br = ttk.Frame(self.skill_frame)
+        br.pack(fill=tk.X)
+        self.enhanced_button = ttk.Button(br, text="应用强化武技", style="Small.TButton",
+                                          command=self._apply_enhanced_skill)
+        self.enhanced_button.pack(side=tk.LEFT, padx=(0, 3))
+        self.to_hell_button = ttk.Button(br, text="转为地狱武器", style="Small.TButton",
+                                         command=self._convert_to_hell)
         self.to_hell_button.pack(side=tk.LEFT, padx=3)
-        self.to_normal_button = ttk.Button(hr, text="转为普通武器", command=self._convert_to_normal)
-        self.to_normal_button.pack(side=tk.LEFT, padx=3)
-        ttk.Label(self.skill_frame, text="规则：强化武技仅限普通（非地狱）品质5近战武器，且需 DLC2+修罗解锁；改为地狱武器会写地狱标记/所选地狱武技并清空强化武技（保留现有词条）；改回普通武器会移除全部名称带“地狱武器/地狱”的词条并清空地狱武技。修改先到内存，再统一写入存档。",
-                  foreground="#666666", wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 0))
+        self.to_normal_button = ttk.Button(br, text="转为普通武器", style="Small.TButton",
+                                           command=self._convert_to_normal)
+        self.to_normal_button.pack(side=tk.LEFT, padx=(3, 0))
 
     def _refresh_weapon_skill_widgets(self, view: EquipmentView) -> None:
         if not hasattr(self, "skill_frame"):
@@ -1459,7 +1566,7 @@ class EquipmentTab(ttk.Frame):
             self.hell_var.set(hv.get(view.hell_skill, next(iter(self.hell_skill_map), "")))
             cur_affix = view.effects[0].effect_id if view.effects else 0
             if self.hell_skill_map:
-                self.to_hell_button.configure(text="修改地狱武技"); self.to_hell_button.state(["!disabled"])
+                self.to_hell_button.configure(text=tr("修改地狱武技")); self.to_hell_button.state(["!disabled"])
             self.to_normal_button.state(["!disabled"])
         else:
             en = next((x.name for x in db.enhanced if x.skill == view.enhanced_skill), f"{view.enhanced_skill:#06x}") if view.enhanced_skill else "无"
@@ -1476,7 +1583,7 @@ class EquipmentTab(ttk.Frame):
                 state += "。可将此武器转为地狱武器并选择地狱武技。"
                 self.hell_combo.configure(values=tuple(self.hell_skill_map)); self.hell_combo.state(["!disabled"])
                 self.hell_var.set(next(iter(self.hell_skill_map), ""))
-                self.to_hell_button.configure(text="转为地狱武器"); self.to_hell_button.state(["!disabled"])
+                self.to_hell_button.configure(text=tr("转为地狱武器")); self.to_hell_button.state(["!disabled"])
             else:
                 state += "。此种类没有原生的地狱武器资格，不能转换。"
                 self.hell_combo.configure(values=()); self.hell_var.set("")
@@ -1701,14 +1808,14 @@ class EquipmentTab(ttk.Frame):
             # 表外 id：引擎也会拒绝（fail closed），这里先说清楚，不猜一个上限。
             self.rarity_var.set("")
             self.rarity_frame.configure(
-                text=f"稀有度（{view.record_type:#06x} 不在物品总目录里）")
+                text=f"稀有度（{view.record_type:#06x} 表外）")
             self.rarity_status_var.set(
                 f"不可改：记录 #{view.slot_index} 的种类 {view.record_type:#06x} "
                 "不在物品总目录（data/equipment_items.json）里，无法确定稀有度上限。")
             self._set_rarity_enabled(False)
             return
         self.rarity_var.set(str(view.rarity))
-        self.rarity_frame.configure(text=f"稀有度（0..{cap}，字段 +0x30）")
+        self.rarity_frame.configure(text=f"稀有度（0..{cap}）")
         self.rarity_status_var.set(
             f"当前 {view.rarity}{colored}（{view.rarity_name}）。范围 0..{cap}"
             f"（按大类「{self.big}」）；颜色对照 {RARITY_COLOR_HINT}；"
@@ -2120,7 +2227,7 @@ class ScrollTab(ttk.Frame):
     """
 
     def __init__(self, master, app: "AccessoryEditorApp") -> None:
-        super().__init__(master, padding=(2, 2))
+        super().__init__(master, padding=(0, 0), style="CanvasBg.TFrame")
         self.app = app
         self.db = app.scroll_db
         self.by_label = {entry.label: entry for entry in self.db.all()}
@@ -2131,58 +2238,65 @@ class ScrollTab(ttk.Frame):
 
     def _build(self) -> None:
         mid = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
-        mid.pack(fill=tk.BOTH, expand=True, padx=8, pady=4)
-        left = ttk.Frame(mid)
-        ttk.Label(left, text="绘卷列表（独立绘卷容器，只读定位）").pack(anchor=tk.W)
+        mid.pack(fill=tk.BOTH, expand=True, padx=8, pady=(6, 4))
+        left_shell, left = _card(mid, padx=10, pady=8)
+        lhead = ttk.Frame(left)
+        lhead.pack(fill=tk.X)
+        ttk.Label(lhead, text="绘卷列表", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Label(lhead, text="独立绘卷容器", style="Muted.TLabel").pack(side=tk.LEFT, padx=6)
         self.status_var = tk.StringVar(value="读取存档后在这里选择绘卷。")
-        ttk.Label(left, textvariable=self.status_var, foreground="#666666",
-                  wraplength=380, justify=tk.LEFT).pack(anchor=tk.W)
-        self.tree = ttk.Treeview(left, columns=("level", "rarity", "type", "used"),
-                                 show="tree headings", height=18)
+        ttk.Label(left, textvariable=self.status_var, style="Muted.TLabel",
+                  wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(2, 4))
+        tree_wrap = ttk.Frame(left)
+        tree_wrap.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.tree = ttk.Treeview(tree_wrap, columns=("level", "rarity", "type", "used"),
+                                 show="tree headings", height=15)
+        tree_bar = ttk.Scrollbar(tree_wrap, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_bar.set)
+        tree_bar.pack(side=tk.RIGHT, fill=tk.Y)
         configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="绘卷")
         self.tree.heading("level", text="等级")
         self.tree.heading("rarity", text="品质")
         self.tree.heading("type", text="类型")
         self.tree.heading("used", text="词条")
-        self.tree.column("level", width=50, anchor=tk.CENTER)
-        self.tree.column("rarity", width=64, anchor=tk.CENTER)
-        self.tree.column("type", width=64, anchor=tk.CENTER)
-        self.tree.column("used", width=56, anchor=tk.CENTER)
-        self.tree.pack(fill=tk.BOTH, expand=True)
+        self.tree.column("#0", width=86, stretch=True, anchor=tk.W)
+        self.tree.column("level", width=44, stretch=False, anchor=tk.CENTER)
+        self.tree.column("rarity", width=64, stretch=False, anchor=tk.CENTER)
+        self.tree.column("type", width=58, stretch=False, anchor=tk.CENTER)
+        self.tree.column("used", width=40, stretch=False, anchor=tk.CENTER)
+        self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewSelect>>", lambda _e: self._on_selected())
-        mid.add(left, weight=2)
+        mid.add(left_shell, weight=1)
 
         right_scroll = ttk.Frame(mid)
-        right = self.app._scrollable(right_scroll, width=560, register=False, expand_natural=True)
-        ttk.Label(right, text="绘卷等级 / 品质 / 词条槽（等级写 +0x06/+0x08，品质写 +0x30/+0x31；不提供重掷/种子修改）",
-                  wraplength=540, justify=tk.LEFT).pack(anchor=tk.W)
+        right = self.app._scrollable(right_scroll, width=900, register=False, expand_natural=True)
+        right.configure(style="CanvasBg.TFrame")
+        work_row = tk.Frame(right, bg=PALETTE["bg"])
+        work_row.pack(fill=tk.X)
+        for _col in range(5):
+            work_row.columnconfigure(_col, weight=1, uniform="wcols")
+
+        slots_shell, slots_body = _card(work_row, padx=10, pady=6)
+        slots_shell.grid(row=0, column=0, columnspan=3, sticky="nsew", padx=(0, 5))
+        shead = ttk.Frame(slots_body)
+        shead.pack(fill=tk.X)
+        ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
+                       "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
+                       "提升品质 +1 后新开的最高空槽才可写入词条。")
+        self.app._note_button(shead, scroll_note)
+        ttk.Label(slots_body, text="下拉替换词条；空槽按品质解锁规则可写",
+                  style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
         self.detail_var = tk.StringVar(value="选择一条绘卷后显示当前词条。")
-        ttk.Label(right, textvariable=self.detail_var, foreground="#1a4f8f",
-                  wraplength=540, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 4))
-        meta = ttk.Frame(right)
-        meta.pack(fill=tk.X, pady=(2, 4))
-        ttk.Label(meta, text="等级:").pack(side=tk.LEFT)
-        self.level_var = tk.StringVar(value="")
-        self.level_entry = ttk.Entry(meta, textvariable=self.level_var, width=7)
-        self.level_entry.pack(side=tk.LEFT, padx=(4, 16))
-        ttk.Label(meta, text="品质:").pack(side=tk.LEFT)
-        self.rarity_var = tk.StringVar(value="")
-        self.rarity_choices = tuple(f"{r} {records.RARITY_NAMES[r]}" for r in (3, 4, 5))
-        self.rarity_combo = ttk.Combobox(meta, state="readonly", width=14, textvariable=self.rarity_var,
-                                         values=self.rarity_choices)
-        self.rarity_combo.pack(side=tk.LEFT, padx=4)
-        ttk.Label(meta, text="（等级 0..200；品质 3..5；不改种子/类型/推荐等级）",
-                  foreground="#666666").pack(side=tk.LEFT, padx=6)
-        self.rarity_var.trace_add("write", lambda *_args: self._apply_scroll_slot_states())
+        self.slot_frame = ttk.Frame(slots_body)
+        self.slot_frame.pack(fill=tk.X)
         self.combos: list[ttk.Combobox] = []
         self.slot_vars: list[tk.StringVar] = []
         for index in range(EFFECT_COUNT):
-            row = ttk.Frame(right)
-            row.pack(fill=tk.X, pady=2)
-            ttk.Label(row, text=f"槽{index + 1}:", width=6).pack(side=tk.LEFT)
-            combo = ttk.Combobox(row, width=48, values=self._labels())
-            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            box = _slot_box_parent(self.slot_frame, index)
+            combo = ttk.Combobox(box, width=34, values=self._labels())
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8))
             combo.bind("<<ComboboxSelected>>",
                        lambda _event, slot=index: setattr(self, "_active_slot_index", slot))
             combo.bind("<FocusIn>",
@@ -2190,14 +2304,50 @@ class ScrollTab(ttk.Frame):
             self.combos.append(combo)
             var = tk.StringVar(value="")
             self.slot_vars.append(var)
-            ttk.Label(row, textvariable=var, foreground="#666666",
-                      wraplength=180, justify=tk.LEFT).pack(side=tk.LEFT, padx=4)
-        action_row = ttk.Frame(right)
-        action_row.pack(anchor=tk.W, pady=(4, 0))
-        ttk.Button(action_row, text="应用绘卷修改到内存", command=self.apply_manual).pack(side=tk.LEFT, padx=(0, 4))
+            _one_line(box, var, width_px=210).pack(side=tk.LEFT, padx=(6, 0))
+        self.slot_combos = self.combos
+
+        inspector = tk.Frame(work_row, bg=PALETTE["bg"])
+        inspector.grid(row=0, column=3, columnspan=2, sticky="nsew", padx=(5, 0))
+        sum_shell, sum_body = _card(inspector, padx=10, pady=6)
+        sum_shell.pack(fill=tk.X, pady=(0, 6))
+        ttk.Label(sum_body, textvariable=self.detail_var, foreground=PALETTE["accent"],
+                  font=(FONT_UI, 10, "bold"), wraplength=320,
+                  justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X)
+
+        meta_frame = ttk.LabelFrame(inspector, text="等级与品质（0..200 / 3..5）", padding=(10, 6))
+        meta_frame.pack(fill=tk.X, pady=(0, 6))
+        self.meta = ttk.Frame(meta_frame)
+        self.meta.pack(fill=tk.X)
+        ttk.Label(self.meta, text="等级:", style="Muted.TLabel").pack(side=tk.LEFT)
+        self.level_var = tk.StringVar(value="")
+        self.level_entry = ttk.Entry(self.meta, textvariable=self.level_var, width=7)
+        self.level_entry.pack(side=tk.LEFT, padx=(4, 14))
+        ttk.Label(self.meta, text="品质:", style="Muted.TLabel").pack(side=tk.LEFT)
+        self.rarity_var = tk.StringVar(value="")
+        self.rarity_choices = tuple(f"{r} {records.RARITY_NAMES[r]}" for r in (3, 4, 5))
+        self.rarity_combo = ttk.Combobox(self.meta, state="readonly", width=12,
+                                         textvariable=self.rarity_var,
+                                         values=self.rarity_choices)
+        self.rarity_combo.pack(side=tk.LEFT, padx=4, fill=tk.X, expand=True)
+        ttk.Label(meta_frame, text="不改种子、类型、推荐等级与转移次数",
+                  style="Muted.TLabel", wraplength=300).pack(anchor=tk.W, pady=(4, 0))
+        self.rarity_var.trace_add("write", lambda *_args: self._apply_scroll_slot_states())
+
+        act_shell, act_body = _card(inspector, padx=10, pady=8)
+        act_shell.pack(fill=tk.X)
+        action_row = ttk.Frame(act_body)
+        action_row.pack(fill=tk.X)
+        ttk.Button(action_row, text="应用绘卷修改到内存",
+                   command=self.apply_manual).pack(fill=tk.X, pady=(0, 5))
         ttk.Button(action_row, text="写入存档（含绘卷修改）…", style="Accent.TButton",
-                   command=self.apply_and_write).pack(side=tk.LEFT, padx=4)
-        self.library_dock = ttk.Frame(self.app.library_host, padding=(8, 2, 8, 4))
+                   command=self.apply_and_write).pack(fill=tk.X)
+        if self.app.scroll_db_error:
+            ttk.Label(act_body, text=f"绘卷词条库不可用：{self.app.scroll_db_error}",
+                      foreground=PALETTE["warning"], wraplength=280).pack(anchor=tk.W, pady=(4, 0))
+
+        self.library_dock = ttk.Frame(self.app.library_host, style="CanvasBg.TFrame",
+                                      padding=(8, 3, 8, 3))
         self.fav_panel = FavoritePanel(
             self.library_dock, self.app, "绘卷", entries_cb=lambda: [(e.effect_id, e.label) for e in self.db.all()],
             current_cb=self._current_favorite, on_filter=self._on_favorite_filter)
@@ -2212,9 +2362,7 @@ class ScrollTab(ttk.Frame):
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
         mid.add(right_scroll, weight=3)
         self.app._bind_wheel_to_children(right, right.master)
-        if self.app.scroll_db_error:
-            ttk.Label(right, text=f"绘卷词条库不可用：{self.app.scroll_db_error}",
-                      foreground="#b03030").pack(anchor=tk.W)
+        _paned_left_ratio(mid, ratio=0.28, min_left=340, max_left=430)
 
     def _labels(self) -> tuple[str, ...]:
         panel = getattr(self, "fav_panel", None)
@@ -2579,37 +2727,47 @@ class AccessoryEditorApp(tk.Tk):
                 pass
 
     def _header_logo(self) -> None:
-        """Logo + wordmark row above the save selector."""
-        header = ttk.Frame(self, padding=(8, 2, 8, 0))
+        """紧凑白色品牌栏：Logo + 标题/副标题 + 学习用途提示 + 语言切换。"""
+        header = tk.Frame(self, bg=PALETTE["panel"])
         header.pack(fill=tk.X)
+        row = ttk.Frame(header, padding=(10, 3, 10, 2))
+        row.pack(fill=tk.X)
 
         logo = _load_image(paths.logo_path(32), self)
         if logo is not None:
             self._images["header"] = logo
-            ttk.Label(header, image=logo).pack(side=tk.LEFT)
+            ttk.Label(row, image=logo).pack(side=tk.LEFT)
         else:
-            ttk.Label(header, text="勾玉", font=("Yu Mincho", 20)).pack(side=tk.LEFT)
+            ttk.Label(row, text="勾玉", font=("Yu Mincho", 18)).pack(side=tk.LEFT)
 
-        # Language switch is always visible, independent of the selected tab.
-        lang_box = ttk.Frame(header)
-        lang_box.pack(side=tk.RIGHT, padx=(8, 4))
-        self.lang_zh_button = ttk.Button(lang_box, text="中文", width=5, command=lambda: self.set_language("zh_CN"))
+        lang_box = ttk.Frame(row)
+        lang_box.pack(side=tk.RIGHT, padx=(8, 0))
+        self.lang_zh_button = ttk.Button(lang_box, text="中文", width=5,
+                                         style="Small.TButton",
+                                         command=lambda: self.set_language("zh_CN"))
         self.lang_zh_button.pack(side=tk.LEFT, padx=2)
-        self.lang_en_button = ttk.Button(lang_box, text="EN", width=5, command=lambda: self.set_language("en"))
+        self.lang_en_button = ttk.Button(lang_box, text="EN", width=5,
+                                         style="Small.TButton",
+                                         command=lambda: self.set_language("en"))
         self.lang_en_button.pack(side=tk.LEFT, padx=2)
 
-        text = ttk.Frame(header, padding=(10, 0, 0, 0))
+        ttk.Label(row, text=DISCLAIMER.splitlines()[0], style="Muted.TLabel",
+                  foreground=PALETTE["warning"], font=(FONT_UI, 9)).pack(side=tk.RIGHT, padx=(8, 10))
+
+        text = ttk.Frame(row, padding=(10, 0, 0, 0))
         text.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        ttk.Label(text, text=TITLE, font=("Microsoft YaHei UI", 12, "bold"),
-                  foreground="#1b2233").pack(anchor=tk.W)
-        ttk.Label(text, text=SUBTITLE, foreground="#666666", font=("Microsoft YaHei UI", 9)).pack(anchor=tk.W)
+        ttk.Label(text, text=TITLE, font=(FONT_UI, 12, "bold"),
+                  foreground=PALETTE["text"]).pack(side=tk.LEFT)
+        ttk.Label(text, text=SUBTITLE, style="Muted.TLabel").pack(
+            side=tk.LEFT, padx=(10, 0))
+        self._header_frame = header
 
     def _refresh_language_buttons(self) -> None:
         try:
             active = "en" if ui_language() == "en" else "zh_CN"
             for lang, button in (("zh_CN", self.lang_zh_button), ("en", self.lang_en_button)):
                 button.state(["disabled"] if lang == active else ["!disabled"])
-                button.configure(style="Accent.TButton" if lang == active else "TButton")
+                button.configure(style="AccentSmall.TButton" if lang == active else "Small.TButton")
         except Exception:  # noqa: BLE001
             pass
 
@@ -2623,10 +2781,12 @@ class AccessoryEditorApp(tk.Tk):
 
     # ------------------------------------------------------------------ UI
 
-    def _note_button(self, parent: tk.Widget, note: str) -> None:
+    def _note_button(self, parent: tk.Widget, note: str):
         """长篇规则说明收进按钮弹窗，给词条槽/等级/+值/武器技能留出可视高度。"""
-        ttk.Button(parent, text="详细说明…", command=lambda: messagebox.showinfo("详细说明", note)).pack(
-            anchor=tk.W, pady=(4, 0))
+        button = ttk.Button(parent, text="详细说明…", style="Small.TButton",
+                            command=lambda: messagebox.showinfo(tr("详细说明", "Detailed Notes"), note))
+        button.pack(side=tk.RIGHT)
+        return button
 
     def _on_main_canvas_resize(self, _event=None) -> None:
         try:
@@ -2741,21 +2901,21 @@ class AccessoryEditorApp(tk.Tk):
 
     def _scrollable(self, parent: tk.Widget, *, width: int,
                     register: bool = True, expand_natural: bool = False) -> ttk.Frame:
-        """A vertically scrolling viewport inside ``parent``; returns its content.
+        """Natural-height inner frame inside ``parent``; returns its content frame.
 
-        pack() clips whatever does not fit, which silently hid the lower rows of
-        the editor column on a short window, so the column scrolls instead.
-        ``register=False`` leaves ``scroll_columns`` (the 饰品 / 魂核 columns the
-        window wires at the end of :meth:`_build_ui`) untouched: a self-contained
-        tab wires its own column with :meth:`_bind_wheel_to_children`.
+        With ``expand_natural=True`` no inner scrollbar is packed and the canvas
+        grows to the content's natural height (``yview == (0, 1)``); only the
+        program-level outer ``main_canvas`` scrolls vertically. ``register=False``
+        leaves ``scroll_columns`` untouched for self-contained tabs.
         """
-        canvas = tk.Canvas(parent, highlightthickness=0, borderwidth=0, width=width)
+        canvas = tk.Canvas(parent, highlightthickness=0, borderwidth=0, width=width,
+                           bg=PALETTE["bg"])
         bar = ttk.Scrollbar(parent, orient=tk.VERTICAL, command=canvas.yview)
         canvas.configure(yscrollcommand=bar.set)
         if not expand_natural:
             bar.pack(side=tk.RIGHT, fill=tk.Y)
         canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        inner = ttk.Frame(canvas)
+        inner = ttk.Frame(canvas, style="CanvasBg.TFrame")
         window = canvas.create_window((0, 0), window=inner, anchor="nw")
 
         def resize(_event=None) -> None:
@@ -2770,7 +2930,10 @@ class AccessoryEditorApp(tk.Tk):
             canvas.itemconfigure(window, width=canvas.winfo_width())
 
         def wheel(event) -> None:
-            canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+            if expand_natural:
+                self._scroll_main(-3 if event.delta > 0 else 3)
+            else:
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
         inner.bind("<Configure>", resize)
         canvas.bind("<Configure>", resize)
@@ -2792,42 +2955,62 @@ class AccessoryEditorApp(tk.Tk):
     def _build_ui(self) -> None:
         self._header_logo()
 
-        top = ttk.Frame(self, padding=(8, 2))
-        top.pack(side=tk.TOP, fill=tk.X)
-
-        ttk.Label(top, text="存档:").pack(side=tk.LEFT)
-        self.save_combo = ttk.Combobox(top, state="readonly", width=60)
-        self.save_combo.pack(side=tk.LEFT, padx=4)
+        # 存档工具行并入顶部白色品牌栏，减少一条独立灰色横带
+        top = ttk.Frame(self._header_frame, padding=(10, 0, 10, 4))
+        top.pack(fill=tk.X, side=tk.BOTTOM)
+        ttk.Label(top, text="存档:", style="Muted.TLabel").pack(side=tk.LEFT)
+        self.save_combo = ttk.Combobox(top, state="readonly", width=52)
+        self.save_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 10))
         self.save_combo.bind("<<ComboboxSelected>>", lambda _event: self._on_save_selected())
-        ttk.Button(top, text="刷新", command=self.refresh_saves).pack(side=tk.LEFT, padx=2)
-        ttk.Button(top, text="读取数据", command=self.load_accessories).pack(side=tk.LEFT, padx=2)
-        ttk.Button(top, text="备份存档", command=self.backup_save).pack(side=tk.LEFT, padx=2)
-        ttk.Button(top, text="恢复备份", command=self.restore_save).pack(side=tk.LEFT, padx=2)
+        ttk.Button(top, text="恢复备份", style="Small.TButton",
+                   command=self.restore_save).pack(side=tk.RIGHT, padx=(2, 0))
+        ttk.Button(top, text="备份存档", style="Small.TButton",
+                   command=self.backup_save).pack(side=tk.RIGHT, padx=2)
+        ttk.Button(top, text="读取数据", style="AccentSmall.TButton",
+                   command=self.load_accessories).pack(side=tk.RIGHT, padx=2)
+        ttk.Button(top, text="刷新", style="Small.TButton",
+                   command=self.refresh_saves).pack(side=tk.RIGHT, padx=2)
+        tk.Frame(self, bg=PALETTE["line"], height=1).pack(side=tk.TOP, fill=tk.X)
 
-        # Everything below the record list is packed from the *bottom* edge, in
-        # reverse visual order, before the expanding middle section.  pack()
-        # hands out space in call order, so a bar packed with side=BOTTOM keeps
-        # its height no matter how small the window is; previously a long status
-        # text in the same row pushed 应用修改/写入存档 off the right edge and a
-        # short window squeezed them to zero height.
-        # Compact footer: one-line disclaimer, one merged notice row, one
-        # controls row with the version info, one compact status row.  This
-        # returns ~200px to the visible editor workspace.
-        ttk.Label(self, text=DISCLAIMER.replace("\n", " "), foreground="#b30000",
-                  justify=tk.LEFT).pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(1, 0))
-
+        # 底部状态/控制条全部 pack 在 BOTTOM，短窗口不裁切按钮。
         self.version_var = tk.StringVar(value=self._version_short())
         self.write_requirement_var = tk.StringVar(value=WRITE_REQUIREMENT_SHORT)
         self.game_status_var = tk.StringVar(value=GAME_STATUS_UNKNOWN)
-        notice_host = ttk.Frame(self, padding=(8, 0))
+
+        # 最先 pack 的 BOTTOM 控件位于最下沿：视觉自上而下为
+        # library_host -> controls -> dry_run_hint -> notice_host -> status_host。
+        self.status_var = tk.StringVar(
+            value=self._backend_note if self._backend_note else "就绪")
+        self.table_var = tk.StringVar(value="")
+        status_host = ttk.Frame(self, padding=(10, 1))
+        status_host.pack(side=tk.BOTTOM, fill=tk.X)
+        self.status_host = status_host
+        self.status_label = ttk.Label(status_host, textvariable=self.status_var,
+                                      foreground=PALETTE["accent"], font=(FONT_UI, 9),
+                                      wraplength=760, justify=tk.LEFT)
+        self.status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.table_label = _one_line(status_host, self.table_var, width_px=470, anchor=tk.E)
+        self.table_label.pack(side=tk.RIGHT)
+
+        notice_host = ttk.Frame(self, padding=(10, 0))
         notice_host.pack(side=tk.BOTTOM, fill=tk.X)
         self.notice_host = notice_host
         self.write_requirement_label = ttk.Label(
-            notice_host, textvariable=self.write_requirement_var, foreground="#b03030")
+            notice_host, textvariable=self.write_requirement_var,
+            foreground=PALETTE["warning"], font=(FONT_UI, 9))
         self.write_requirement_label.pack(side=tk.LEFT)
         self.game_status_label = ttk.Label(notice_host, textvariable=self.game_status_var,
-                                           foreground="#666666")
+                                           foreground=PALETTE["muted"], font=(FONT_UI, 9))
         self.game_status_label.pack(side=tk.RIGHT)
+
+        self.dry_run_var = tk.BooleanVar(value=self.config.default_dry_run)
+        self.dry_run_hint_var = tk.StringVar(value="")
+        self.dry_run_hint_label = ttk.Label(
+            self, textvariable=self.dry_run_hint_var, foreground=PALETTE["warning"],
+            font=(FONT_UI, 9), wraplength=1200, justify=tk.LEFT)
+        self.dry_run_hint_label.pack(side=tk.BOTTOM, fill=tk.X, padx=10)
+        self.dry_run_var.trace_add("write", lambda *_args: self._refresh_dry_run_hint())
+        self._refresh_dry_run_hint()
 
         self.title_screen_var = tk.BooleanVar(value=False)
         self.title_screen_check = ttk.Checkbutton(
@@ -2836,55 +3019,32 @@ class AccessoryEditorApp(tk.Tk):
             command=self._on_title_screen_toggled,
         )
 
-        controls = ttk.Frame(self, padding=(8, 1))
+        controls = ttk.Frame(self, padding=(10, 3))
         controls.pack(side=tk.BOTTOM, fill=tk.X)
         self.controls = controls
-        self.dry_run_var = tk.BooleanVar(value=self.config.default_dry_run)
         ttk.Checkbutton(controls, text="仅演练（不写入）",
-                        variable=self.dry_run_var).pack(side=tk.LEFT, padx=4)
-        self.dry_run_hint_var = tk.StringVar(value="")
-        self.dry_run_hint_label = ttk.Label(
-            self, textvariable=self.dry_run_hint_var, foreground="#b03030",
-            wraplength=1100, justify=tk.LEFT)
-        self.dry_run_hint_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
-        self.dry_run_var.trace_add("write", lambda *_args: self._refresh_dry_run_hint())
-        self._refresh_dry_run_hint()
+                        variable=self.dry_run_var).pack(side=tk.LEFT, padx=(0, 6))
         self.verify_var = tk.BooleanVar(value=self.config.default_verify)
         ttk.Checkbutton(controls, text="写入校验",
-                        variable=self.verify_var).pack(side=tk.LEFT, padx=4)
-        self.apply_button = ttk.Button(controls, text="应用修改",
+                        variable=self.verify_var).pack(side=tk.LEFT, padx=(0, 8))
+        self.apply_button = ttk.Button(controls, text="应用修改", style="Accent.TButton",
                                        command=self.apply_current_tab_edits)
         self.apply_button.pack(side=tk.LEFT, padx=2)
         self.write_button = ttk.Button(controls, text="写入存档", command=self.write_save)
-        self.write_button.pack(side=tk.LEFT, padx=2)
-        ttk.Button(controls, text="版本信息", command=self.show_version_info).pack(side=tk.RIGHT, padx=2)
-        ttk.Label(controls, textvariable=self.version_var, foreground="#555555",
-                  justify=tk.LEFT, font=("Consolas", 8)).pack(side=tk.RIGHT, padx=4)
+        self.write_button.pack(side=tk.LEFT, padx=(4, 2))
+        ttk.Button(controls, text="版本信息", style="Small.TButton",
+                   command=self.show_version_info).pack(side=tk.RIGHT, padx=2)
+        ttk.Label(controls, textvariable=self.version_var, style="Muted.TLabel",
+                  width=34).pack(side=tk.RIGHT, padx=4)
 
-        # 状态与记录表详情并排共用一行，长状态仍可换行且不挤占按钮。
-        self.status_var = tk.StringVar(
-            value=self._backend_note if self._backend_note else "就绪")
-        self.table_var = tk.StringVar(value="")
-        status_host = ttk.Frame(self, padding=(8, 0))
-        status_host.pack(side=tk.BOTTOM, fill=tk.X)
-        self.status_host = status_host
-        self.status_label = ttk.Label(status_host, textvariable=self.status_var,
-                                     foreground="#0366d6", wraplength=850, justify=tk.LEFT)
-        self.status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        self.table_label = ttk.Label(status_host, textvariable=self.table_var,
-                                     foreground="#666666", wraplength=430, justify=tk.LEFT)
-        self.table_label.pack(side=tk.RIGHT)
-
-        # 唯一的外层滚动区：Notebook 保持自然内容高度，整页由右/下侧滚轮或
-        # 滚动条上下浏览；各编辑列自身不再被压成矮框。
         # 喜爱词条 / 槽位预设固定在滚动编辑区之外的下方；编辑内容由上方
         # 外层 Canvas 滚动，因此不需要先滚到底才能看到工具面板。
-        self.library_host = ttk.Frame(self)
+        self.library_host = ttk.Frame(self, style="CanvasBg.TFrame")
         self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(1, 2))
         self.main_vscroll = ttk.Scrollbar(self, orient=tk.VERTICAL)
         self.main_vscroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.main_canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
-                                     bg="#F5F5F7", yscrollincrement=28,
+                                     bg=PALETTE["bg"], yscrollincrement=28,
                                      yscrollcommand=self.main_vscroll.set)
         self.main_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.main_vscroll.configure(command=self.main_canvas.yview)
@@ -2895,12 +3055,10 @@ class AccessoryEditorApp(tk.Tk):
         self.notebook.bind("<Configure>", lambda _event: self._sync_main_scroll())
         self.notebook.bind("<<NotebookTabChanged>>", self._on_main_tab_changed)
         self.bind_all("<MouseWheel>", self._on_main_mousewheel, add="+")
-        self.accessory_tab = ttk.Frame(self.notebook, padding=(2, 2))
-        self.soul_tab = ttk.Frame(self.notebook, padding=(2, 2))
+        self.accessory_tab = ttk.Frame(self.notebook, padding=(0, 0), style="CanvasBg.TFrame")
+        self.soul_tab = ttk.Frame(self.notebook, padding=(0, 0), style="CanvasBg.TFrame")
         self.notebook.add(self.accessory_tab, text="饰品")
         self.notebook.add(self.soul_tab, text="魂核（魂之核）")
-        # 武器 / 防具：与饰品页签同一套操作（列表 -> 逐槽编辑 -> 预览 -> 应用
-        # -> 写入副本），只是候选词条按这件装备自己的词条池与装备种类标签过滤。
         for big, label in EQUIPMENT_TAB_KINDS:
             tab = EquipmentTab(self.notebook, self, big=big, title=label)
             if self.equipment_error or not self.equipment_item_db.is_loaded:
@@ -2915,107 +3073,89 @@ class AccessoryEditorApp(tk.Tk):
         self.codex_tab = CodexTab(self.notebook, self)
         self.notebook.add(self.codex_tab, text="图鉴")
 
+        # ---------------- 饰品页：左记录卡 + 中七槽卡 + 右属性检查器 ----------------
         mid = ttk.Panedwindow(self.accessory_tab, orient=tk.HORIZONTAL)
-        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
+        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=(6, 4))
 
-        left = ttk.Frame(mid)
-        ttk.Label(left, text="饰品记录（选择后编辑右侧词条槽）").pack(anchor=tk.W)
-        # 需求(3): 读取后按种类 / 恩宠·套装筛选。
-        filter_row = ttk.Frame(left)
-        filter_row.pack(fill=tk.X, pady=(2, 2))
-        ttk.Label(filter_row, text="筛选 种类:").pack(side=tk.LEFT)
+        left_shell, left = _card(mid, padx=10, pady=8)
+        ahead = ttk.Frame(left)
+        ahead.pack(fill=tk.X)
+        ttk.Label(ahead, text="饰品记录", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Button(ahead, text="清除筛选", style="Small.TButton",
+                   command=self.clear_filters).pack(side=tk.RIGHT)
+
+        filter_grid = ttk.Frame(left)
+        filter_grid.pack(fill=tk.X, pady=(6, 4))
+        for col in (0, 1):
+            filter_grid.columnconfigure(col, weight=1, uniform="aflt")
+        # 保持原属性名与绑定；用 2 行网格防止下拉框挤爆横向宽度
+        r0c0 = ttk.Frame(filter_grid); r0c0.grid(row=0, column=0, sticky="ew", padx=(0, 4), pady=2)
+        r0c1 = ttk.Frame(filter_grid); r0c1.grid(row=0, column=1, sticky="ew", padx=(4, 0), pady=2)
+        r1c0 = ttk.Frame(filter_grid); r1c0.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=2)
+        ttk.Label(r0c0, text="筛选 种类:", style="Muted.TLabel").pack(side=tk.LEFT)
         self.kind_filter_var = tk.StringVar(value=self.ALL_FILTER)
         self.kind_filter_combo = ttk.Combobox(
-            filter_row, state="readonly", width=24, textvariable=self.kind_filter_var,
+            r0c0, state="readonly", width=8, textvariable=self.kind_filter_var,
             values=(self.ALL_FILTER,) + self.item_db.labels())
-        self.kind_filter_combo.pack(side=tk.LEFT, padx=2)
-        ttk.Label(filter_row, text="恩宠/套装:").pack(side=tk.LEFT)
+        self.kind_filter_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
+        ttk.Label(r0c1, text="恩宠/套装:", style="Muted.TLabel").pack(side=tk.LEFT)
         self.grace_filter_var = tk.StringVar(value=self.ALL_FILTER)
         self.grace_filter_combo = ttk.Combobox(
-            filter_row, state="readonly", width=20, textvariable=self.grace_filter_var,
+            r0c1, state="readonly", width=8, textvariable=self.grace_filter_var,
             values=(self.ALL_FILTER,) + tuple(entry.name for entry in self.grace_db.all()))
-        self.grace_filter_combo.pack(side=tk.LEFT, padx=2)
-        ttk.Button(filter_row, text="清除筛选",
-                   command=self.clear_filters).pack(side=tk.LEFT, padx=2)
-        ttk.Label(filter_row, text="武士/忍者:").pack(side=tk.LEFT)
+        self.grace_filter_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
+        ttk.Label(r1c0, text="武士/忍者:", style="Muted.TLabel").pack(side=tk.LEFT)
         self.school_filter_var = tk.StringVar(value=self.ALL_FILTER)
         self.school_filter_combo = ttk.Combobox(
-            filter_row, state="readonly", width=12, textvariable=self.school_filter_var,
+            r1c0, state="readonly", width=8, textvariable=self.school_filter_var,
             values=(self.ALL_FILTER,) + self._school_filter_values())
-        self.school_filter_combo.pack(side=tk.LEFT, padx=2)
+        self.school_filter_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 0))
         self.school_filter_combo.bind("<<ComboboxSelected>>",
                                       lambda _event: self._refresh_accessory_tree())
         self.kind_filter_combo.bind("<<ComboboxSelected>>",
                                     lambda _event: self._refresh_accessory_tree())
         self.grace_filter_combo.bind("<<ComboboxSelected>>",
                                      lambda _event: self._refresh_accessory_tree())
+        tree_wrap = ttk.Frame(left)
+        tree_wrap.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree = ttk.Treeview(
-            left, columns=("level", "plus", "rarity", "type"), show="tree headings",
-            height=16,
+            tree_wrap, columns=("level", "plus", "rarity", "type"), show="tree headings",
+            height=15,
         )
+        tree_bar = ttk.Scrollbar(tree_wrap, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=tree_bar.set)
+        tree_bar.pack(side=tk.RIGHT, fill=tk.Y)
         configure_rarity_tags(self.tree)
         self.tree.heading("#0", text="记录")
         self.tree.heading("level", text="等级")
         self.tree.heading("plus", text="+值")
         self.tree.heading("rarity", text="品质")
         self.tree.heading("type", text="种类（只读）")
-        self.tree.column("level", width=52, anchor=tk.CENTER)
-        self.tree.column("plus", width=44, anchor=tk.CENTER)
-        self.tree.column("rarity", width=76, anchor=tk.CENTER)
-        self.tree.column("type", width=190, anchor=tk.W)
-        self.tree.pack(fill=tk.BOTH, expand=True)
+        self.tree.column("#0", width=96, stretch=False, anchor=tk.W)
+        self.tree.column("level", width=38, stretch=False, anchor=tk.CENTER)
+        self.tree.column("plus", width=34, stretch=False, anchor=tk.CENTER)
+        self.tree.column("rarity", width=58, stretch=False, anchor=tk.CENTER)
+        self.tree.column("type", width=108, stretch=True, anchor=tk.W)
+        self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewSelect>>", lambda _event: self._on_accessory_selected())
         self.filter_status_var = tk.StringVar(
             value="筛选会级联：选了 种类 后，恩宠/套装 只列出该种类里出现过的；反之亦然")
-        ttk.Label(left, textvariable=self.filter_status_var, foreground="#666666",
-                  wraplength=380, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
-        mid.add(left, weight=2)
+        ttk.Label(left, textvariable=self.filter_status_var, style="Muted.TLabel",
+                  wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
+        mid.add(left_shell, weight=1)
 
         right_scroll = ttk.Frame(mid)
-        right = self._scrollable(right_scroll, width=540, expand_natural=True)
-        ttk.Label(right, text="词条槽（下拉选择；也可在某一槽里输入关键词，"
-                              "只缩小该槽的下拉列表）").pack(anchor=tk.W)
-        # 需求(4), 每槽独立：关键词过滤发生在**该槽自己的**下拉列表上。
-        self.search_status_var = tk.StringVar(value=self._affix_search_hint())
-        self.search_status_label = ttk.Label(
-            right, textvariable=self.search_status_var, foreground="#1a4f8f",
-            wraplength=520, justify=tk.LEFT)
-        self.search_status_label.pack(anchor=tk.W)
-        slot_frame = ttk.Frame(right)
-        slot_frame.pack(fill=tk.BOTH, expand=True)
-        self.slot_combos: list[ttk.Combobox] = []
-        self.slot_labels: list[tk.StringVar] = []
-        self.value_vars: list[tk.StringVar] = []
-        self.value_entries: list[ttk.Entry] = []
-        for index in range(EFFECT_COUNT):
-            # Two lines per slot: 槽N + the combo on top, 数值 + the hint below it.
-            # A single packed row used to push the 数值 box out of the visible area.
-            box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(0, 0))
-            top = ttk.Frame(box)
-            top.pack(fill=tk.X)
-            ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
-            combo = ttk.Combobox(top, width=46, values=self.affix_db.labels())
-            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
-            combo.bind("<<ComboboxSelected>>",
-                       lambda _event, slot=index: self._on_slot_picked(slot))
-            combo.bind("<KeyRelease>",
-                       lambda _event, slot=index: self._on_slot_typed(slot))
-            combo.bind("<Return>",
-                       lambda _event, slot=index: self._on_slot_return(slot))
-            self.slot_combos.append(combo)
-            self.slot_labels.append(tk.StringVar(value=""))
-            bottom = ttk.Frame(box)
-            bottom.pack(fill=tk.X)
-            ttk.Label(bottom, text="数值:", width=5).pack(side=tk.LEFT)
-            value_var = tk.StringVar(value="")
-            entry = ttk.Entry(bottom, textvariable=value_var, width=7)
-            entry.pack(side=tk.LEFT)
-            self.value_vars.append(value_var)
-            self.value_entries.append(entry)
-            ttk.Label(bottom, textvariable=self.slot_labels[index],
-                      foreground="#666666", wraplength=360,
-                      justify=tk.LEFT).pack(side=tk.LEFT, padx=6)
+        right = self._scrollable(right_scroll, width=900, expand_natural=True)
+        work_row = tk.Frame(right, bg=PALETTE["bg"])
+        work_row.pack(fill=tk.X)
+        for _col in range(5):
+            work_row.columnconfigure(_col, weight=1, uniform="wcols")
+
+        slots_shell, slots_body = _card(work_row, padx=10, pady=6)
+        slots_shell.grid(row=0, column=0, columnspan=3, sticky="nsew", padx=(0, 5))
+        shead = ttk.Frame(slots_body)
+        shead.pack(fill=tk.X)
+        ttk.Label(shead, text="词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
 
         note = ("说明：词条选择来自《仁王3词条装备库v2.21》饰品词条表，"
                   "非表内词条一律拒绝。选择词条会写入该词条的 ID 与标称数值；"
@@ -3030,131 +3170,153 @@ class AccessoryEditorApp(tk.Tk):
                   f"等级可以改（上限 {limits.LEVEL_CAP}）；「+值」也可以改（字段 +0x0A，"
                   "已由游戏内实测确认：存档字节与物品卡显示的 +13/+18/+19 一致，"
                   f"合法范围 0..{MAX_RECORD_PLUS}，只写这一个字段）。")
-        self._note_button(right, note)
+        self._note_button(shead, note)
+        ttk.Label(slots_body, text="下拉选择，或在任槽输入关键词只筛选本槽；小框改数值",
+                  style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
+        self.slot_frame = ttk.Frame(slots_body)
+        self.slot_frame.pack(fill=tk.X)
+        self.slot_combos: list[ttk.Combobox] = []
+        self.slot_labels: list[tk.StringVar] = []
+        self.value_vars: list[tk.StringVar] = []
+        self.value_entries: list[ttk.Entry] = []
+        self._slot_detail_var = tk.StringVar(value="悬停或聚焦某一槽，可在此查看该槽完整状态提示。")
+        for index in range(EFFECT_COUNT):
+            box = _slot_box_parent(self.slot_frame, index)
+            combo = ttk.Combobox(box, width=34, values=self.affix_db.labels())
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8))
+            combo.bind("<<ComboboxSelected>>",
+                       lambda _event, slot=index: self._on_slot_picked(slot))
+            combo.bind("<KeyRelease>",
+                       lambda _event, slot=index: self._on_slot_typed(slot))
+            combo.bind("<Return>",
+                       lambda _event, slot=index: self._on_slot_return(slot))
+            self.slot_combos.append(combo)
+            self.slot_labels.append(tk.StringVar(value=""))
+            value_var = tk.StringVar(value="")
+            entry = ttk.Entry(box, textvariable=value_var, width=7)
+            entry.pack(side=tk.LEFT)
+            self.value_vars.append(value_var)
+            self.value_entries.append(entry)
+            hint_label = _one_line(box, self.slot_labels[index], width_px=120)
+            hint_label.pack(side=tk.LEFT, padx=(8, 0))
+            show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
+                f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
+            for widget in (box, combo, hint_label):
+                widget.bind("<Enter>", show_hint, add="+")
+                widget.bind("<FocusIn>", show_hint, add="+")
+        _one_line(slots_body, self._slot_detail_var, width_px=500).pack(fill=tk.X, pady=(2, 1))
+        self.search_status_var = tk.StringVar(value=self._affix_search_hint())
+        self.search_status_label = _one_line(slots_body, self.search_status_var,
+                                            width_px=500, accent=True)
+        self.search_status_label.pack(anchor=tk.W, fill=tk.X)
+        self.search_status_label.bind(
+            "<Enter>", lambda _e: self._slot_detail_var.set(self.search_status_var.get()), add="+")
 
-        self.level_frame = ttk.LabelFrame(right, text=f"等级（上限 {limits.LEVEL_CAP}）",
-                                          padding=(6, 4))
-        self.level_frame.pack(fill=tk.X, pady=(6, 0))
+        inspector = tk.Frame(work_row, bg=PALETTE["bg"])
+        inspector.grid(row=0, column=3, columnspan=2, sticky="nsew", padx=(5, 0))
+        sum_shell, sum_body = _card(inspector, padx=10, pady=6)
+        sum_shell.pack(fill=tk.X, pady=(0, 6))
+        self.item_var = tk.StringVar(
+            value="选择一条饰品记录后，这里会显示它是什么饰品。")
+        self.item_label = ttk.Label(sum_body, textvariable=self.item_var,
+                                    foreground=PALETTE["accent"], font=(FONT_UI, 10, "bold"),
+                                    wraplength=320, justify=tk.LEFT)
+        self.item_label.pack(anchor=tk.W, fill=tk.X)
+
+        stats_grid = tk.Frame(inspector, bg=PALETTE["bg"])
+        stats_grid.pack(fill=tk.X, pady=(0, 6))
+        for col in range(3):
+            stats_grid.columnconfigure(col, weight=1, uniform="astat")
+
+        self.level_frame = ttk.LabelFrame(stats_grid, text=f"等级（上限 {limits.LEVEL_CAP}）",
+                                          padding=(5, 3))
         level_row = ttk.Frame(self.level_frame)
         level_row.pack(fill=tk.X)
-        ttk.Label(level_row, text="改成:").pack(side=tk.LEFT)
         self.level_var = tk.StringVar(value="")
-        self.level_entry = ttk.Entry(level_row, textvariable=self.level_var, width=8)
-        self.level_entry.pack(side=tk.LEFT, padx=4)
+        self.level_entry = ttk.Entry(level_row, textvariable=self.level_var, width=6)
+        self.level_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.level_button = ttk.Button(level_row, text="应用等级",
                                        command=self.apply_level_to_selection)
         self.level_button.pack(side=tk.LEFT, padx=2)
         self.level_status_var = tk.StringVar(
             value="选择一条饰品记录后，这里会显示它的等级是否可以修改。")
         self.level_status_label = ttk.Label(
-            self.level_frame, textvariable=self.level_status_var,
-            foreground="#666666", wraplength=520, justify=tk.LEFT,
+            self.level_frame, text=f"上限 {limits.LEVEL_CAP}",
+            style="Muted.TLabel", anchor=tk.W,
         )
-        self.level_status_label.pack(anchor=tk.W, pady=(4, 0))
+        self.level_status_label.pack(fill=tk.X, pady=(2, 0))
         self._set_level_enabled(False)
 
-        # +值: the item card's "+N", confirmed in game to be record byte +0x0A.
         self.plus_frame = ttk.LabelFrame(
-            right, text=f"+值（0..{MAX_RECORD_PLUS}，字段 +0x0A）", padding=(6, 4))
-        self.plus_frame.pack(fill=tk.X, pady=(6, 0))
+            stats_grid, text=f"+值（0..{MAX_RECORD_PLUS}）", padding=(5, 3))
         plus_row = ttk.Frame(self.plus_frame)
         plus_row.pack(fill=tk.X)
-        ttk.Label(plus_row, text="改成:").pack(side=tk.LEFT)
         self.plus_var = tk.StringVar(value="")
-        self.plus_entry = ttk.Entry(plus_row, textvariable=self.plus_var, width=8)
-        self.plus_entry.pack(side=tk.LEFT, padx=4)
+        self.plus_entry = ttk.Entry(plus_row, textvariable=self.plus_var, width=6)
+        self.plus_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.plus_button = ttk.Button(plus_row, text="应用 +值",
                                       command=self.apply_plus_to_selection)
         self.plus_button.pack(side=tk.LEFT, padx=2)
         self.plus_status_var = tk.StringVar(
             value="选择一条饰品记录后，这里会显示它的 +值。")
         self.plus_status_label = ttk.Label(
-            self.plus_frame, textvariable=self.plus_status_var,
-            foreground="#666666", wraplength=520, justify=tk.LEFT,
+            self.plus_frame, text=f"范围 0..{MAX_RECORD_PLUS}",
+            style="Muted.TLabel", anchor=tk.W,
         )
-        self.plus_status_label.pack(anchor=tk.W, pady=(4, 0))
+        self.plus_status_label.pack(fill=tk.X, pady=(2, 0))
         self._set_plus_enabled(False)
 
-        # 稀有度（品质）: 字段 +0x30；范围按记录所属大类取（饰品 0..4）。
         self.rarity_frame = ttk.LabelFrame(
-            right, text=f"稀有度（0..{limits.rarity_cap('饰品')}，字段 +0x30）",
-            padding=(6, 4))
-        self.rarity_frame.pack(fill=tk.X, pady=(6, 0))
+            stats_grid, text=f"稀有度（0..{limits.rarity_cap('饰品')}）",
+            padding=(5, 3))
         rarity_row = ttk.Frame(self.rarity_frame)
         rarity_row.pack(fill=tk.X)
-        ttk.Label(rarity_row, text="改成:").pack(side=tk.LEFT)
         self.rarity_var = tk.StringVar(value="")
-        self.rarity_entry = ttk.Entry(rarity_row, textvariable=self.rarity_var, width=8)
-        self.rarity_entry.pack(side=tk.LEFT, padx=4)
+        self.rarity_entry = ttk.Entry(rarity_row, textvariable=self.rarity_var, width=6)
+        self.rarity_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.rarity_button = ttk.Button(rarity_row, text="应用稀有度",
                                         command=self.apply_rarity_to_selection)
         self.rarity_button.pack(side=tk.LEFT, padx=2)
         self.rarity_status_var = tk.StringVar(
             value="选择一条饰品记录后，这里会显示它的稀有度。")
         self.rarity_status_label = ttk.Label(
-            self.rarity_frame, textvariable=self.rarity_status_var,
-            foreground="#666666", wraplength=520, justify=tk.LEFT,
+            self.rarity_frame, text=f"品质 0..{limits.rarity_cap('饰品')}",
+            style="Muted.TLabel", anchor=tk.W,
         )
-        self.rarity_status_label.pack(anchor=tk.W, pady=(4, 0))
+        self.rarity_status_label.pack(fill=tk.X, pady=(2, 0))
         self._set_rarity_enabled(False)
+        self.level_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 3))
+        self.plus_frame.grid(row=0, column=1, sticky="nsew", padx=3)
+        self.rarity_frame.grid(row=0, column=2, sticky="nsew", padx=(3, 0))
 
-        self.kind_frame = ttk.LabelFrame(right, text="种类（同分类互换）", padding=(6, 4))
-        self.kind_frame.pack(fill=tk.X, pady=(6, 0))
+        self.kind_frame = ttk.LabelFrame(inspector, text="种类（同分类互换）", padding=(8, 5))
+        self.kind_frame.pack(fill=tk.X)
         kind_row = ttk.Frame(self.kind_frame)
         kind_row.pack(fill=tk.X)
-        ttk.Label(kind_row, text="改成:").pack(side=tk.LEFT)
-        self.kind_combo = ttk.Combobox(kind_row, state="readonly", width=40,
+        self.kind_combo = ttk.Combobox(kind_row, state="readonly", width=24,
                                        values=self.item_db.labels())
-        self.kind_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
-        self.kind_button = ttk.Button(kind_row, text="应用种类",
+        self.kind_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+        self.kind_button = ttk.Button(kind_row, text="应用种类", style="Small.TButton",
                                       command=self.apply_kind_to_selection)
         self.kind_button.pack(side=tk.LEFT, padx=2)
         self.kind_status_var = tk.StringVar(
             value="选择一条饰品记录后，这里会显示它能换成哪些同分类的种类。")
         self.kind_status_label = ttk.Label(
             self.kind_frame, textvariable=self.kind_status_var,
-            foreground="#666666", wraplength=520, justify=tk.LEFT,
+            style="Muted.TLabel", wraplength=300, justify=tk.LEFT,
         )
-        self.kind_status_label.pack(anchor=tk.W, pady=(4, 0))
+        self.kind_status_label.pack(anchor=tk.W, pady=(3, 0))
         self.kind_choices: dict[str, object] = {}
         self._set_kind_enabled(False)
 
-        # 需求(5): 无中生有 —— 用当前槽位里选好的词条新建一件，写进空槽。
-        # 独立大块：与上方编辑区隔开，避免误触（见下方 pack 处）。
-        self.create_frame = ttk.LabelFrame(
-            self.accessory_tab, text="无中生有（实验性：新建一件放进空槽）", padding=(6, 4))
-        create_row = ttk.Frame(self.create_frame)
-        create_row.pack(fill=tk.X)
-        ttk.Label(create_row, text="种类:").pack(side=tk.LEFT)
-        self.create_kind_combo = ttk.Combobox(create_row, state="readonly", width=30,
-                                              values=self.item_db.labels())
-        self.create_kind_combo.pack(side=tk.LEFT, padx=4)
-        ttk.Label(create_row, text="等级:").pack(side=tk.LEFT)
-        self.create_level_var = tk.StringVar(value=str(MAX_ITEM_LEVEL))
-        ttk.Entry(create_row, textvariable=self.create_level_var,
-                  width=6).pack(side=tk.LEFT, padx=2)
-        self.create_button = ttk.Button(create_row, text="新建到空槽",
-                                        command=self.create_item)
-        self.create_button.pack(side=tk.LEFT, padx=4)
-        self.create_status_var = tk.StringVar(
-            value="用法：先选中一件同类饰品作为模板，再在右侧槽位里挑好词条，"
-                  "然后在这里选种类并点「新建到空槽」。")
-        ttk.Label(self.create_frame, textvariable=self.create_status_var,
-                  foreground="#666666", wraplength=560,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
-
         self.grace_frame = ttk.LabelFrame(right, text="恩宠（末位槽）", padding=(6, 4))
-        # 恩宠已并入上方词条槽（在那一条槽的下拉里直接换），这个独立栏不再显示；
-        # 控件对象保留，避免既有的启用/禁用与快照逻辑引用到空对象。
         grace_row = ttk.Frame(self.grace_frame)
         grace_row.pack(fill=tk.X)
-        ttk.Label(grace_row, text="改成:").pack(side=tk.LEFT)
         self.grace_combo = ttk.Combobox(grace_row, state="readonly", width=40,
                                         values=self.grace_db.labels())
         self.grace_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
         self.grace_button = ttk.Button(grace_row, text="应用恩宠",
                                        command=self.apply_grace_to_selection)
-        self.grace_button.pack(side=tk.LEFT, padx=2)
         self.grace_status_var = tk.StringVar(
             value="选择一条饰品记录后，这里会显示它的末位恩宠是否可改。")
         self.grace_status_label = ttk.Label(
@@ -3164,16 +3326,8 @@ class AccessoryEditorApp(tk.Tk):
         self.grace_status_label.pack(anchor=tk.W, pady=(4, 0))
         self._set_grace_enabled(False)
 
-        # 种类 (the item itself): same-category swaps only, with the target kind's
-        # fixed affix copied from a real sample in this save.
-        self.item_var = tk.StringVar(
-            value="选择一条饰品记录后，这里会显示它是什么饰品。")
-        self.item_label = ttk.Label(right, textvariable=self.item_var,
-                                    foreground="#1a4f8f", wraplength=520,
-                                    justify=tk.LEFT)
-        self.item_label.pack(anchor=tk.W, pady=(6, 0))
-
-        self.accessory_library_dock = ttk.Frame(self.library_host, padding=(8, 2, 8, 4))
+        self.accessory_library_dock = ttk.Frame(self.library_host, style="CanvasBg.TFrame",
+                                                padding=(8, 3, 8, 3))
         self.accessory_favorite_panel = FavoritePanel(
             self.accessory_library_dock, self, "饰品",
             entries_cb=lambda: [(e.effect_id, e.label) for e in self.affix_db.all()],
@@ -3188,12 +3342,34 @@ class AccessoryEditorApp(tk.Tk):
             author_scopes=("accessory",),
             entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.affix_db.all() if not e.is_fixed])
         self.accessory_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
-
         mid.add(right_scroll, weight=3)
+        _paned_left_ratio(mid, ratio=0.28, min_left=340, max_left=430)
+
+        self.create_frame = ttk.LabelFrame(
+            self.accessory_tab, text="无中生有（实验性：新建一件放进空槽）", padding=(10, 6))
+        create_row = ttk.Frame(self.create_frame)
+        create_row.pack(fill=tk.X)
+        ttk.Label(create_row, text="种类:").pack(side=tk.LEFT)
+        self.create_kind_combo = ttk.Combobox(create_row, state="readonly", width=30,
+                                              values=self.item_db.labels())
+        self.create_kind_combo.pack(side=tk.LEFT, padx=(4, 10), fill=tk.X, expand=True)
+        ttk.Label(create_row, text="等级:").pack(side=tk.LEFT)
+        self.create_level_var = tk.StringVar(value=str(MAX_ITEM_LEVEL))
+        ttk.Entry(create_row, textvariable=self.create_level_var,
+                  width=6).pack(side=tk.LEFT, padx=4)
+        self.create_button = ttk.Button(create_row, text="新建到空槽", style="Small.TButton",
+                                        command=self.create_item)
+        self.create_button.pack(side=tk.LEFT, padx=4)
+        self.create_status_var = tk.StringVar(
+            value="用法：先选中一件同类饰品作为模板，再在右侧槽位里挑好词条，"
+                  "然后在这里选种类并点「新建到空槽」。")
+        ttk.Label(self.create_frame, textvariable=self.create_status_var,
+                  style="Muted.TLabel", wraplength=1100,
+                  justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
 
         ttk.Separator(self.accessory_tab, orient=tk.HORIZONTAL).pack(
-            fill=tk.X, padx=8, pady=(8, 0))
-        self.create_frame.pack(fill=tk.X, padx=8, pady=(6, 8))
+            side=tk.TOP, fill=tk.X, padx=10, pady=(6, 0))
+        self.create_frame.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(6, 8))
 
         self._build_soul_tab()
         # Both editor columns exist now: let the wheel scroll whichever one the
@@ -3635,79 +3811,83 @@ class AccessoryEditorApp(tk.Tk):
         self._refresh_after_edit(plan.slot_index)
 
     def _build_soul_tab(self) -> None:
-        """The 魂核 tab: same three edits, but on the 魂核 catalog.
-
-        A 魂核 has no 恩宠/套装 affix, so there is no 恩宠 row here — an id outside
-        the 魂核 pool is refused by the engine rather than special-cased in the UI.
-        """
+        """魂核页签：左记录卡 + 中七槽卡 + 右等级/品质/种类检查器（右侧无内部滚动条）。"""
         mid = ttk.Panedwindow(self.soul_tab, orient=tk.HORIZONTAL)
-        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
+        mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=(6, 4))
 
-        left = ttk.Frame(mid)
-        ttk.Label(left, text="魂核记录（选择后编辑右侧词条槽）").pack(anchor=tk.W)
+        left_shell, left = _card(mid, padx=10, pady=8)
+        shead_l = ttk.Frame(left)
+        shead_l.pack(fill=tk.X)
+        ttk.Label(shead_l, text="魂核记录", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Button(shead_l, text="清除筛选", style="Small.TButton",
+                   command=self.clear_soul_filter).pack(side=tk.RIGHT)
         soul_filter = ttk.Frame(left)
-        soul_filter.pack(fill=tk.X, pady=(2, 2))
-        ttk.Label(soul_filter, text="筛选 种类:").pack(side=tk.LEFT)
+        soul_filter.pack(fill=tk.X, pady=(6, 4))
+        ttk.Label(soul_filter, text="筛选 种类:", style="Muted.TLabel").pack(side=tk.LEFT)
         self.soul_kind_filter_var = tk.StringVar(value=ALL_FILTER)
         self.soul_kind_filter_combo = ttk.Combobox(
-            soul_filter, state="readonly", width=30, textvariable=self.soul_kind_filter_var,
+            soul_filter, state="readonly", width=16, textvariable=self.soul_kind_filter_var,
             values=(ALL_FILTER,) + self.soul_item_db.labels())
-        self.soul_kind_filter_combo.pack(side=tk.LEFT, padx=2)
-        ttk.Button(soul_filter, text="清除筛选",
-                   command=self.clear_soul_filter).pack(side=tk.LEFT, padx=2)
+        self.soul_kind_filter_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 0))
         self.soul_kind_filter_combo.bind("<<ComboboxSelected>>",
                                          lambda _event: self._refresh_soul_tree())
         self.soul_filter_status_var = tk.StringVar(value="")
-        ttk.Label(left, textvariable=self.soul_filter_status_var,
-                  foreground="#666666", wraplength=380,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
+        ttk.Label(left, textvariable=self.soul_filter_status_var, style="Muted.TLabel",
+                  wraplength=320, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(2, 0))
+        tree_wrap = ttk.Frame(left)
+        tree_wrap.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.soul_tree = ttk.Treeview(
-            left, columns=("level", "rarity", "type"), show="tree headings",
-            height=16,
+            tree_wrap, columns=("level", "rarity", "type"), show="tree headings",
+            height=15,
         )
+        tree_bar = ttk.Scrollbar(tree_wrap, orient=tk.VERTICAL, command=self.soul_tree.yview)
+        self.soul_tree.configure(yscrollcommand=tree_bar.set)
+        tree_bar.pack(side=tk.RIGHT, fill=tk.Y)
         configure_rarity_tags(self.soul_tree)
         self.soul_tree.heading("#0", text="记录")
         self.soul_tree.heading("level", text="等级")
         self.soul_tree.heading("rarity", text="品质")
         self.soul_tree.heading("type", text="种类")
-        self.soul_tree.column("#0", width=70, anchor=tk.CENTER)
-        self.soul_tree.column("level", width=70, anchor=tk.CENTER)
-        self.soul_tree.column("rarity", width=76, anchor=tk.CENTER)
-        self.soul_tree.column("type", width=210, anchor=tk.W)
-        self.soul_tree.pack(fill=tk.BOTH, expand=True)
+        self.soul_tree.column("#0", width=70, stretch=False, anchor=tk.CENTER)
+        self.soul_tree.column("level", width=44, stretch=False, anchor=tk.CENTER)
+        self.soul_tree.column("rarity", width=64, stretch=False, anchor=tk.CENTER)
+        self.soul_tree.column("type", width=150, stretch=True, anchor=tk.W)
+        self.soul_tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.soul_tree.bind("<<TreeviewSelect>>",
                             lambda _event: self._on_soul_selected())
-        mid.add(left, weight=2)
+        mid.add(left_shell, weight=1)
 
         right_scroll = ttk.Frame(mid)
-        right = self._scrollable(right_scroll, width=540, expand_natural=True)
-        ttk.Label(right, text="魂核词条槽（下拉选择；也可在某一槽里输入关键词，"
-                              "只缩小该槽的下拉列表）").pack(anchor=tk.W)
-        self.soul_search_status_var = tk.StringVar(value=self._soul_search_hint())
-        self.soul_search_status_label = ttk.Label(
-            right, textvariable=self.soul_search_status_var, foreground="#1a4f8f",
-            wraplength=520, justify=tk.LEFT)
-        self.soul_search_status_label.pack(anchor=tk.W)
-        slot_frame = ttk.Frame(right)
-        slot_frame.pack(fill=tk.BOTH, expand=True)
+        right = self._scrollable(right_scroll, width=900, expand_natural=True)
+        work_row = tk.Frame(right, bg=PALETTE["bg"])
+        work_row.pack(fill=tk.X)
+        for _col in range(5):
+            work_row.columnconfigure(_col, weight=1, uniform="wcols")
+
+        slots_shell, slots_body = _card(work_row, padx=10, pady=6)
+        slots_shell.grid(row=0, column=0, columnspan=3, sticky="nsew", padx=(0, 5))
+        shead = ttk.Frame(slots_body)
+        shead.pack(fill=tk.X)
+        ttk.Label(shead, text="魂核词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
+        soul_note = ("魂核词条来自魂核专用词条表；同名固定词条不可修改，改种类时按新种类的真实样本自动同步。"
+                     "魂核没有恩宠/套装词条；空槽遵循「品质 +1 新开最高槽才可写」规则。"
+                     "输入关键词只缩小当前槽的下拉列表。")
+        self._note_button(shead, soul_note)
+        ttk.Label(slots_body, text="下拉选择，或在任槽输入关键词只筛选本槽；小框改数值",
+                  style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
+        self.soul_slot_frame = ttk.Frame(slots_body)
+        self.soul_slot_frame.pack(fill=tk.X)
         self.soul_slot_combos: list[ttk.Combobox] = []
         self.soul_slot_labels: list[tk.StringVar] = []
         self.soul_value_vars: list[tk.StringVar] = []
         self.soul_value_entries: list[ttk.Entry] = []
-        # Label -> entry, exactly like the 饰品 rows: a combo only ever holds a
-        # shipped label, so an unknown label means "not a legal affix" and is
-        # skipped instead of being written.
         self.soul_choices = {entry.label: entry for entry in self.soul_db.all()}
         self.soul_item_choices = {entry.label: entry
                                   for entry in self.soul_item_db.all()}
         for index in range(EFFECT_COUNT):
-            box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(0, 0))
-            top = ttk.Frame(box)
-            top.pack(fill=tk.X)
-            ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
-            combo = ttk.Combobox(top, width=40, values=self.soul_db.labels())
-            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            box = _slot_box_parent(self.soul_slot_frame, index)
+            combo = ttk.Combobox(box, width=34, values=self.soul_db.labels())
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(4, 8))
             combo.bind("<<ComboboxSelected>>",
                        lambda _event, slot=index: self._on_soul_slot_picked(slot))
             combo.bind("<KeyRelease>",
@@ -3716,84 +3896,88 @@ class AccessoryEditorApp(tk.Tk):
                        lambda _event, slot=index: self._on_soul_slot_return(slot))
             self.soul_slot_combos.append(combo)
             self.soul_slot_labels.append(tk.StringVar(value=""))
-            bottom = ttk.Frame(box)
-            bottom.pack(fill=tk.X)
-            ttk.Label(bottom, text="数值:", width=5).pack(side=tk.LEFT)
             value_var = tk.StringVar(value="")
-            soul_entry = ttk.Entry(bottom, textvariable=value_var, width=7)
+            soul_entry = ttk.Entry(box, textvariable=value_var, width=7)
             soul_entry.pack(side=tk.LEFT)
             self.soul_value_entries.append(soul_entry)
             self.soul_value_vars.append(value_var)
-            ttk.Label(bottom, textvariable=self.soul_slot_labels[index],
-                      foreground="#666666", wraplength=360,
-                      justify=tk.LEFT).pack(side=tk.LEFT, padx=6)
-        ttk.Button(right, text="应用魂核词条",
-                   command=self.apply_soul_edits_to_selection).pack(anchor=tk.W,
-                                                                   pady=(4, 0))
+            hint_label = _one_line(box, self.soul_slot_labels[index], width_px=120)
+            hint_label.pack(side=tk.LEFT, padx=(8, 0))
+        self.soul_search_status_var = tk.StringVar(value=self._soul_search_hint())
+        self.soul_search_status_label = _one_line(
+            slots_body, self.soul_search_status_var, width_px=500, accent=True)
+        self.soul_search_status_label.pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
 
-        level_frame = ttk.LabelFrame(right, text=f"魂核等级（上限 {limits.LEVEL_CAP}）",
-                                     padding=(6, 4))
-        self.soul_level_frame = level_frame
-        level_frame.pack(fill=tk.X, pady=(6, 0))
-        level_row = ttk.Frame(level_frame)
+        inspector = tk.Frame(work_row, bg=PALETTE["bg"])
+        inspector.grid(row=0, column=3, columnspan=2, sticky="nsew", padx=(5, 0))
+
+        stats_grid = tk.Frame(inspector, bg=PALETTE["bg"])
+        stats_grid.pack(fill=tk.X, pady=(0, 6))
+        for col in range(2):
+            stats_grid.columnconfigure(col, weight=1, uniform="sstat")
+        self.soul_level_frame = ttk.LabelFrame(stats_grid, text=f"魂核等级（上限 {limits.LEVEL_CAP}）",
+                                               padding=(6, 4))
+        level_row = ttk.Frame(self.soul_level_frame)
         level_row.pack(fill=tk.X)
-        ttk.Label(level_row, text="改成:").pack(side=tk.LEFT)
         self.soul_level_var = tk.StringVar(value="")
         self.soul_level_entry = ttk.Entry(level_row, textvariable=self.soul_level_var,
-                                          width=8)
-        self.soul_level_entry.pack(side=tk.LEFT, padx=4)
+                                          width=7)
+        self.soul_level_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.soul_level_button = ttk.Button(level_row, text="应用魂核等级",
                                             command=self.apply_soul_level_to_selection)
         self.soul_level_button.pack(side=tk.LEFT, padx=2)
         self.soul_level_status_var = tk.StringVar(
             value="选择一条魂核记录后，这里会显示它的等级是否可以修改。")
-        ttk.Label(level_frame, textvariable=self.soul_level_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+        self.soul_level_caption_label = ttk.Label(self.soul_level_frame, text=f"上限 {limits.LEVEL_CAP}",
+                                                style="Muted.TLabel", anchor=tk.W)
+        self.soul_level_caption_label.pack(fill=tk.X, pady=(3, 0))
 
-        # 稀有度（品质）：魂核的上限比其它大类低（3 = 特大名器），所以范围单独显示。
-        rarity_frame = ttk.LabelFrame(
-            right, text=f"魂核稀有度（0..{limits.rarity_cap('魂核')}，字段 +0x30）",
-            padding=(6, 4))
-        self.soul_rarity_frame = rarity_frame
-        rarity_frame.pack(fill=tk.X, pady=(6, 0))
-        rarity_row = ttk.Frame(rarity_frame)
+        self.soul_rarity_frame = ttk.LabelFrame(
+            stats_grid, text=f"魂核稀有度（0..{limits.rarity_cap('魂核')}）", padding=(6, 4))
+        rarity_row = ttk.Frame(self.soul_rarity_frame)
         rarity_row.pack(fill=tk.X)
-        ttk.Label(rarity_row, text="改成:").pack(side=tk.LEFT)
         self.soul_rarity_var = tk.StringVar(value="")
         self.soul_rarity_entry = ttk.Entry(rarity_row, textvariable=self.soul_rarity_var,
-                                           width=8)
-        self.soul_rarity_entry.pack(side=tk.LEFT, padx=4)
+                                           width=7)
+        self.soul_rarity_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.soul_rarity_button = ttk.Button(rarity_row, text="应用魂核稀有度",
                                              command=self.apply_soul_rarity_to_selection)
         self.soul_rarity_button.pack(side=tk.LEFT, padx=2)
         self.soul_rarity_status_var = tk.StringVar(
             value="选择一条魂核记录后，这里会显示它的稀有度。")
-        ttk.Label(rarity_frame, textvariable=self.soul_rarity_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+        self.soul_rarity_caption_label = ttk.Label(self.soul_rarity_frame, text=f"品质 0..{limits.rarity_cap('魂核')}",
+                                                 style="Muted.TLabel", anchor=tk.W)
+        self.soul_rarity_caption_label.pack(fill=tk.X, pady=(3, 0))
+        self.soul_level_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
+        self.soul_rarity_frame.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
         self._set_soul_rarity_enabled(False)
 
-        kind_frame = ttk.LabelFrame(right, text="魂核种类（同分类互换）", padding=(6, 4))
-        kind_frame.pack(fill=tk.X, pady=(6, 0))
+        kind_frame = ttk.LabelFrame(inspector, text="魂核种类（同分类互换）", padding=(8, 5))
+        self.soul_kind_frame = kind_frame
+        kind_frame.pack(fill=tk.X, pady=(0, 6))
         kind_row = ttk.Frame(kind_frame)
         kind_row.pack(fill=tk.X)
-        ttk.Label(kind_row, text="改成:").pack(side=tk.LEFT)
-        self.soul_kind_combo = ttk.Combobox(kind_row, state="readonly", width=36,
+        self.soul_kind_combo = ttk.Combobox(kind_row, state="readonly", width=24,
                                             values=self.soul_item_db.labels())
-        self.soul_kind_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
-        self.soul_kind_button = ttk.Button(kind_row, text="应用魂核种类",
+        self.soul_kind_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+        self.soul_kind_button = ttk.Button(kind_row, text="应用魂核种类", style="Small.TButton",
                                            command=self.apply_soul_kind_to_selection)
         self.soul_kind_button.pack(side=tk.LEFT, padx=2)
         self.soul_kind_status_var = tk.StringVar(
             value="选择一条魂核记录后，这里会显示它能换成哪些同类魂核。")
         ttk.Label(kind_frame, textvariable=self.soul_kind_status_var,
-                  foreground="#666666", wraplength=520,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
+                  style="Muted.TLabel", wraplength=300,
+                  justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 0))
         self.soul_kind_choices: dict[str, object] = {}
         self.soul_by_label = {entry.label: entry for entry in self.soul_db.all()}
 
-        self.soul_library_dock = ttk.Frame(self.library_host, padding=(8, 2, 8, 4))
+        act_shell, act_body = _card(inspector, padx=10, pady=6)
+        act_shell.pack(fill=tk.X)
+        ttk.Button(act_body, text="应用魂核词条", style="Accent.TButton",
+                   command=self.apply_soul_edits_to_selection).pack(fill=tk.X)
+
+        self.soul_library_dock = ttk.Frame(self.library_host, style="CanvasBg.TFrame",
+                                           padding=(8, 3, 8, 3))
         self.soul_favorite_panel = FavoritePanel(
             self.soul_library_dock, self, "魂核",
             entries_cb=lambda: [(e.effect_id, e.label) for e in self.soul_db.all()],
@@ -3809,32 +3993,31 @@ class AccessoryEditorApp(tk.Tk):
             entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.soul_db.all() if not e.is_fixed])
         self.soul_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
+        mid.add(right_scroll, weight=3)
+        _paned_left_ratio(mid, ratio=0.28, min_left=340, max_left=430)
         soul_create = ttk.LabelFrame(
-            self.soul_tab, text="无中生有（实验性：新建一个魂核放进空槽）", padding=(6, 4))
+            self.soul_tab, text="无中生有（实验性：新建一个魂核放进空槽）", padding=(10, 6))
         soul_create_row = ttk.Frame(soul_create)
         soul_create_row.pack(fill=tk.X)
         ttk.Label(soul_create_row, text="种类:").pack(side=tk.LEFT)
         self.create_soul_combo = ttk.Combobox(
             soul_create_row, state="readonly", width=28,
             values=self.soul_item_db.labels())
-        self.create_soul_combo.pack(side=tk.LEFT, padx=4)
+        self.create_soul_combo.pack(side=tk.LEFT, padx=(4, 10), fill=tk.X, expand=True)
         ttk.Label(soul_create_row, text="等级:").pack(side=tk.LEFT)
         self.create_soul_level_var = tk.StringVar(value=str(MAX_ITEM_LEVEL))
         ttk.Entry(soul_create_row, textvariable=self.create_soul_level_var,
-                  width=6).pack(side=tk.LEFT, padx=2)
-        ttk.Button(soul_create_row, text="新建到空槽",
+                  width=6).pack(side=tk.LEFT, padx=4)
+        ttk.Button(soul_create_row, text="新建到空槽", style="Small.TButton",
                    command=self.create_soul_core).pack(side=tk.LEFT, padx=4)
         self.create_soul_status_var = tk.StringVar(
             value="用法：先选中一个同类魂核作为模板，再挑好右侧词条，然后在这里新建。")
         ttk.Label(soul_create, textvariable=self.create_soul_status_var,
-                  foreground="#666666", wraplength=560,
-                  justify=tk.LEFT).pack(anchor=tk.W, pady=(4, 0))
-        # Without this the whole 魂核 editor column never appears in its panedwindow:
-        # the tree showed up, the 词条槽/等级/种类/新建 rows did not.
-        mid.add(right_scroll, weight=3)
+                  style="Muted.TLabel", wraplength=1100,
+                  justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(4, 0))
         ttk.Separator(self.soul_tab, orient=tk.HORIZONTAL).pack(
-            fill=tk.X, padx=8, pady=(8, 0))
-        soul_create.pack(fill=tk.X, padx=8, pady=(6, 8))
+            side=tk.TOP, fill=tk.X, padx=10, pady=(6, 0))
+        soul_create.pack(side=tk.TOP, fill=tk.X, padx=10, pady=(6, 8))
         self._set_soul_controls(False)
         if self.soul_db_error:
             self.soul_kind_status_var.set(
@@ -4687,10 +4870,10 @@ class AccessoryEditorApp(tk.Tk):
         for owner, big in ((self, "饰品"),):
             for name, text in (
                 ("level_frame", f"等级（上限 {level_cap}）"),
-                ("plus_frame", f"+值（0..{limits.plus_cap(big, profile)}，字段 +0x0A）"),
-                ("rarity_frame", f"稀有度（0..{limits.rarity_cap(big, profile)}，字段 +0x30）"),
+                ("plus_frame", f"+值（0..{limits.plus_cap(big, profile)}）"),
+                ("rarity_frame", f"稀有度（0..{limits.rarity_cap(big, profile)}）"),
                 ("soul_level_frame", f"魂核等级（上限 {level_cap}）"),
-                ("soul_rarity_frame", f"魂核稀有度（0..{limits.rarity_cap('魂核', profile)}，字段 +0x30）"),
+                ("soul_rarity_frame", f"魂核稀有度（0..{limits.rarity_cap('魂核', profile)}）"),
             ):
                 widget = getattr(owner, name, None)
                 if widget is not None:
@@ -5638,7 +5821,7 @@ class AccessoryEditorApp(tk.Tk):
         if cap is None:
             self.rarity_var.set("")
             self.rarity_frame.configure(
-                text=f"稀有度（{view.record_type:#06x} 不在物品总目录里）")
+                text=f"稀有度（{view.record_type:#06x} 表外）")
             self.rarity_status_var.set(
                 f"不可改：记录 #{view.slot_index} 的种类 {view.record_type:#06x} "
                 "不在物品总目录（data/equipment_items.json）里，无法确定稀有度上限。")
@@ -5646,7 +5829,7 @@ class AccessoryEditorApp(tk.Tk):
             self._set_rarity_enabled(False)
             return
         self.rarity_var.set(str(view.rarity))
-        self.rarity_frame.configure(text=f"稀有度（0..{cap}，字段 +0x30）")
+        self.rarity_frame.configure(text=f"稀有度（0..{cap}）")
         self.rarity_status_var.set(
             f"当前 {view.rarity}{colored}（{view.rarity_name}）。范围 0..{cap}"
             f"（按大类「饰品」）；颜色对照 {RARITY_COLOR_HINT}；"

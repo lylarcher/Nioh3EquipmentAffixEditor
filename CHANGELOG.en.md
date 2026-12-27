@@ -8,6 +8,82 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.3] - 2026-12-27
+
+### Three-column card workbench: real information architecture, not smaller padding
+
+- Root cause of the v1.7.0-v1.7.2 crowding: in the default 1440 px window the record
+  list measured about 940 px wide while the affix editor column got only about
+  455 px. Four filters in one horizontal row pushed Clear Filters past the left
+  pane edge, and multi-line slot/search hints made each slot about 69 px tall, so
+  slots 6-7 and all Level / +Value / Rarity / Weapon Skill controls fell below the
+  initial fold. Five stacked footer lines plus the fixed library dock consumed
+  most of the remaining height.
+- Every item editor tab now uses three protagonists: a left record browser card
+  (about 335-393 px wide), a central seven-slot card (slot rows about 564-602 px
+  wide inside a 3:2 inner split), and a right stat/skill inspector (about 380-400 px).
+  The right side keeps a natural-height container (`yview=(0,1)`, no internal
+  vertical scrollbar); overflow scrolls only through the outer `main_canvas`.
+- Seven single-line slot rows: slot number badge, expanding searchable affix
+  combobox, compact value entry and one-line status excerpt. Hovering or focusing
+  a slot (or the search status strip) shows its full status text on the detail
+  line above. Space-separated multi-keyword search is unchanged.
+- Level, +Value and Rarity are three compact cards across the top of the
+  inspector (clean range captions; long rarity color tables no longer wrap into
+  12-line columns). Preview/Apply actions and Weapon Skills (Enhanced / Hell art
+  dropdowns and conversion buttons) follow immediately below; current item
+  details sit in a summary card beneath, and long rules (including weapon skill
+  rules) live behind the Detailed Notes button.
+- The left/right split no longer derives from oversized filter Combobox requests:
+  initial sash position is proportional (left pane about 28%, 340-430 px), filters
+  sit in a 2x2 grid, and Clear Filters lives in the record card header. Record
+  trees have their own vertical scrollbar, tuned column widths and rarity row
+  colors.
+- The fixed `library_host` stays outside the outer canvas with the same five
+  per-page pools (hidden on Warehouse Cleanup and Codex). Panels are compact white
+  LabelFrames with Small/AccentSmall buttons, single-line status labels and an
+  expanding preset picker. Brand and save-toolbar rows merged into one white top
+  bar; bottom bars consolidated without removing Dry run, Verify, Apply Changes,
+  Write Save, write requirement, game status or version info.
+- Refined palette: `#F2F4F8` cool gray canvas, white cards with `#DCE2EC` hairline
+  borders and matching white interior ttk backgrounds, restrained `#1F5BD6` accent
+  and `#B42318` warning red. Chinese/English live switching is preserved; new
+  labels, buttons and dynamic range captions were added to the English table.
+
+### Measured geometry and test assertion updates
+
+- Measured with temporary `EditorConfig(backup_root=<temp dir>)` and synthetic
+  in-memory saves, captured offscreen via Win32 PrintWindow:
+  - 1366x768 client: outer viewport 438 px (y=104..542). On all five item pages all
+    7 slot rows (last row bottom y=431) and Level/+Value or Rarity entries are fully
+    visible without scrolling. On Weapons both Enhanced and Hell skill dropdowns
+    (bottoms about 474/505 px) are in the initial viewport. The browser shows 9-11
+    complete records initially (tree 335 px wide; slot area about 564-593 px).
+    Simulated 1366x728 maximized work area: outer viewport 398 px, all 7 slots and
+    Level/+Value still visible initially.
+  - 1440x900: outer viewport 570 px, 14 complete tree rows plus all core controls
+    and skills in view. 1440x960 full client: outer viewport 630 px. True
+    1920x1080 client (verified by lifting WM_GETMINMAXINFO tracking limits offscreen
+    so the physical 1707x960 monitor cannot clamp it to 1711x941): outer viewport
+    750 px, slot area about 861 px wide.
+  - On every tested resolution the fixed dock's rooty stays unchanged while the
+    outer canvas scrolls; Warehouse Cleanup and Codex hide the dock (viewport at
+    1366x768 grows from 438 to 576 px) and returning restores it; right natural
+    canvases all report `yview=(0.0, 1.0)`.
+- Updated only layout-specific assertions; business coverage is unchanged:
+  - `test_ui_outer_scroll.py` replaces fragile `master.master` chains with Canvas
+    ancestor lookup, replaces the two-line `slot_frame >= 390` check with the
+    single-line seven-row layout plus initial-viewport visibility of all 7 rows,
+    >=5 complete record rows (layout fixture rows inserted directly), and
+    Level/+Value/Rarity/Enhanced/Hell dropdowns. Outer canvas overflow is asserted
+    whenever natural content exceeds the viewport instead of requiring every tab
+    to overflow; Detailed Notes button is found recursively.
+  - `test_ui_branding.py` now expects `logo_path(32)` in the compact header; the
+    baseline v1.7.2 assertion expected 64 px while the header already used 32 px.
+- Save format, checksums, encryption, backup/confirmation/write semantics, dry-run
+  gate, pool-scoped favorites and presets, per-slot search and wheel safety are
+  untouched. No new pip dependencies; exe not repackaged.
+
 ## [1.7.2] - 2026-12-27
 
 ### Workspace redesign: all seven affix slots visible at the default size
@@ -329,5 +405,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.2. Build metadata is generated at packaging time.
+- Current version: 1.7.3. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

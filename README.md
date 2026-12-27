@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.2 highlights
+## Version 1.7.3 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -47,22 +47,29 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 - The shortcut for the current slot follows the slot you actually edit. Each
   pool persists separately in the local `user-library.json`.
 
-### Modern theme and rarity colours
-- A light Apple-Pro inspired ttk theme with Microsoft YaHei UI typography,
-  white cards, restrained borders, blue accents and clear hover/focus states.
-- Editors use their full natural height inside one outer page scroll instead
-  of short nested scroll panes; all seven affix slots and lower Level, +Value,
-  Rarity and Weapon Skills sections are fully visible through outer scrolling.
-  Long help text is available from a Detailed Notes dialog button.
-- All item lists — Weapons, Armor, Accessories, Soul Cores, Picture Scrolls and
-  Warehouse Cleanup — colour each whole row by rarity: grey, gold-brown, blue,
-  purple, green, orange. The rarity cell shows only the game rarity name such
-  as `Mythic`; colour words in parentheses are gone. Colours are display-only.
-- The preset and favorite panels occupy a full-width dock beneath the main
-  editor, never the narrow right column. Minimum window size is 1040 × 840.
-- Mouse-wheel ticks never change affix or preset Combobox values. Wheeling
-  over a right-side slot scrolls the editor canvas normally while the chosen
-  affix stays unchanged; preset-dialog slots ignore the wheel.
+### Workbench theme and rarity colours
+- Three-column workbench on item pages: a left record browser card (about
+  335-393 px), a central seven-slot card and a right stat/skill inspector, split
+  in a controlled proportion instead of letting four filter dropdowns stretch
+  the left pane to about 940 px while the editor got 455 px. Filters use a 2x2
+  grid with Clear Filters in the record card header, and trees have vertical
+  scrollbars and six rarity row colours (grey, gold-brown, blue, purple, green,
+  orange) with plain game rarity names.
+- Seven single-line slot rows (slot badge, expanding searchable dropdown, value
+  box, one-line status excerpt) keep every slot in one natural-height column with
+  no inner scrollbar; only the outer canvas scrolls vertically. Hovering or
+  focusing a slot shows its full status note on the detail line above.
+- Level, +Value and Rarity sit as three compact cards at the top of the inspector,
+  next to Preview/Apply and Weapon Skills (Enhanced and Hell art dropdowns plus
+  conversion buttons). At a 1366x768 client size all 7 slot rows, Level/+Value/
+  Rarity and both skill dropdowns fit in the initial outer viewport without
+  scrolling; the record browser shows about 9-11 complete rows. Long rules live
+  behind the Detailed Notes dialog button.
+- The favorite and preset panels remain in a fixed dock outside the scrolling
+  canvas, showing the current item page's pool; Warehouse Cleanup and Codex hide
+  that dock. Minimum window size is 1120 x 720, default window is 1440 x 960.
+- Mouse-wheel ticks never change affix or preset Combobox values. Wheeling over
+  a right-side slot scrolls the outer canvas while the affix stays unchanged.
 
 ### Full native catalogs
 - Item catalog: **2,512** entries — **467** weapons, **698** armor pieces,
@@ -166,12 +173,11 @@ transfer buttons are not implemented in this release.
   preservation, layout, rarity tags).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
-- Some legacy `test_ui.py` cases have an existing Python 3.12 autospec mocking
-  incompatibility unrelated to editor logic.
+- `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.2**.
+- Current version: **1.7.3**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.
