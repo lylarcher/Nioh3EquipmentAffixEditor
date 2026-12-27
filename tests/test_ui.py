@@ -153,15 +153,18 @@ class LayoutTests(UiTestCase):
         for label in (self.app.status_label, self.app.table_label,
                       self.app.game_status_label):
             self.assertNotIn(label, list(self.walk(self.app.controls)))
-            self.assertEqual(label.pack_info()["side"], "bottom")
+            self.assertIn(label.pack_info()["side"], ("left", "right"))
             self.assertIsNot(label.master, self.app.controls)
+        self.assertIs(self.app.status_label.master, self.app.status_host)
+        self.assertIs(self.app.table_label.master, self.app.status_host)
+        self.assertIs(self.app.game_status_label.master, self.app.notice_host)
 
     def test_bottom_bars_are_packed_from_the_bottom_edge(self) -> None:
         """Bars packed BOTTOM keep their height when the window shrinks."""
         self.assertEqual(self.app.controls.pack_info()["side"], "bottom")
-        self.assertEqual(self.app.status_label.pack_info()["side"], "bottom")
-        self.assertEqual(self.app.table_label.pack_info()["side"], "bottom")
-        self.assertEqual(self.app.game_status_label.pack_info()["side"], "bottom")
+        self.assertEqual(self.app.status_host.pack_info()["side"], "bottom")
+        self.assertEqual(self.app.notice_host.pack_info()["side"], "bottom")
+        self.assertEqual(self.app.game_status_label.pack_info()["side"], "right")
         # The record list is the row that gives up space instead.
         self.assertEqual(self.app.tree.pack_info()["side"], "top")
 

@@ -52,16 +52,13 @@ class OuterScrollLayoutTests(UiTestCase):
         top = outer.winfo_rooty(); bottom = top + outer.winfo_height()
         self.assertGreaterEqual(tab.slot_combos[0].winfo_rooty(), top)
         self.assertLessEqual(tab.slot_combos[0].winfo_rooty() + tab.slot_combos[0].winfo_height(), bottom + 2)
-        self.assertGreaterEqual(slot_frame.winfo_height(), 490)
+        self.assertGreaterEqual(slot_frame.winfo_height(), 390, "7个紧凑两行词条槽应完整布局")
+        # 默认窗口初始视口即可看到全部七个词条槽（含每槽数值行），不需要滚动小框或页底。
+        for combo in tab.slot_combos:
+            box = combo.master.master
+            self.assertGreaterEqual(box.winfo_rooty(), top)
+            self.assertLessEqual(box.winfo_rooty() + box.winfo_height(), bottom + 2)
         region_h = int(str(outer.cget("scrollregion")).split()[-1])
-        last = tab.slot_combos[6]
-        off = last.winfo_rooty() - outer.winfo_rooty()
-        outer.yview_moveto(max(0.0, (off - outer.winfo_height() + 70) / max(region_h, 1))); self._settle()
-        top = outer.winfo_rooty(); bottom = top + outer.winfo_height()
-        self.assertGreaterEqual(last.winfo_rooty(), top)
-        self.assertLessEqual(last.winfo_rooty() + last.winfo_height(), bottom + 2)
-        self.assertEqual(dock.winfo_rooty(), dock_root)
-        self.assertTrue(dock.winfo_ismapped())
         rf_top = right.winfo_rooty()
         for widget in (tab.level_frame, tab.plus_frame, tab.skill_frame):
             self.assertGreaterEqual(widget.winfo_height(), 80)

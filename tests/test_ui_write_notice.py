@@ -62,7 +62,11 @@ class WriteRequirementTests(unittest.TestCase):
         self.assertIn("覆盖", text)
 
     def test_widget_exists_and_is_visible(self) -> None:
-        labels = [child for child in self.app.winfo_children()
+        def all_widgets(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from all_widgets(child)
+        labels = [child for child in all_widgets(self.app)
                   if child.winfo_class() == "TLabel"]
         texts = [child.cget("text") for child in labels]
         self.assertIn(ui.WRITE_REQUIREMENT_SHORT, texts)

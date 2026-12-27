@@ -95,23 +95,23 @@ def install_theme(root) -> None:
         style.map("TCheckbutton", background=[("active", p["bg"])], foreground=[("disabled", p["subtle_text"])])
         style.configure("TRadiobutton", background=p["bg"], foreground=p["text"])
         style.configure("TButton", background=p["panel"], foreground=p["text"], bordercolor=p["line"],
-                        lightcolor=p["panel"], darkcolor=p["panel"], relief="flat", padding=(12, 6),
+                        lightcolor=p["panel"], darkcolor=p["panel"], relief="flat", padding=(10, 4),
                         font=(FONT_UI, 10), focusthickness=0)
         style.map("TButton", background=[("pressed", p["accent_pressed"]), ("active", p["accent_soft"]), ("disabled", p["recessed"])],
                   foreground=[("pressed", "#FFFFFF"), ("active", p["accent"]), ("disabled", p["subtle_text"])])
         style.configure("Accent.TButton", background=p["accent"], foreground="#FFFFFF", bordercolor=p["accent"],
-                        lightcolor=p["accent"], darkcolor=p["accent"], font=(FONT_UI, 10, "bold"), padding=(14, 7))
+                        lightcolor=p["accent"], darkcolor=p["accent"], font=(FONT_UI, 10, "bold"), padding=(12, 5))
         style.map("Accent.TButton", background=[("pressed", p["accent_pressed"]), ("active", p["accent_hover"]), ("disabled", p["line"])],
                   foreground=[("disabled", p["subtle_text"])])
         style.configure("Danger.TButton", background=p["danger_soft"], foreground=p["danger"], bordercolor="#F3B8B2",
                         lightcolor=p["danger_soft"], darkcolor=p["danger_soft"])
         style.map("Danger.TButton", background=[("active", "#FFD9D5")])
         style.configure("TEntry", fieldbackground=p["panel"], foreground=p["text"], bordercolor=p["line"],
-                        lightcolor=p["line"], darkcolor=p["line"], insertcolor=p["accent"], padding=(6, 5))
+                        lightcolor=p["line"], darkcolor=p["line"], insertcolor=p["accent"], padding=(6, 3))
         style.map("TEntry", bordercolor=[("focus", p["accent"])], lightcolor=[("focus", p["accent"])])
         style.configure("TCombobox", fieldbackground=p["panel"], background=p["panel"], foreground=p["text"],
                         bordercolor=p["line"], lightcolor=p["line"], darkcolor=p["line"], arrowcolor=p["accent"],
-                        padding=(6, 4))
+                        padding=(6, 2))
         style.map("TCombobox", fieldbackground=[("readonly", p["panel"]), ("disabled", p["recessed"])],
                   foreground=[("disabled", p["subtle_text"])], bordercolor=[("focus", p["accent"])])
         style.configure("TNotebook", background=p["bg"], borderwidth=0, tabmargins=(10, 8, 0, 0))

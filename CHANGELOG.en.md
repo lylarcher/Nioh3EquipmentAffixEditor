@@ -8,6 +8,29 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.2] - 2026-12-27
+
+### Workspace redesign: all seven affix slots visible at the default size
+- After fixing the library dock at the bottom, the visible editor viewport was
+  only 331 px. The header, save toolbar, footer and status bars were compacted
+  without removing controls: header about 49 px, version info merged into the
+  controls row, requirement and game status sharing one row, status and table
+  detail sharing one row, title-screen acknowledgement shown only when the
+  game is running, and a single-line disclaimer. At the default 941 px usable
+  window height the editor viewport grew from 331 to 555 px while the fixed
+  favorites/presets remain outside the scrolling canvas.
+- Each affix slot keeps both lines (slot number + searchable combo; value entry
+  + hint) with tighter control padding and no inter-row gap. The seven-row
+  block is about 392 px high. At startup all seven slots are completely visible
+  on Weapons, Armor, Accessories, Soul Cores and Picture Scrolls; Level,
+  +Value and Weapon Skills remain reachable by scrolling the outer canvas.
+- Removed the separate Soul Core explanatory row and folded its message into
+  the existing slot search hint.
+- Updated `tests/test_ui_outer_scroll.py` to require all seven full rows in the
+  initial viewport, with the dock fixed while scrolling to Weapon Skills.
+  Layout, dry-run notice, write notice, favorites/presets and mouse-wheel UI
+  suites pass.
+
 ## [1.7.1] - 2026-12-27
 
 ### Favorites and presets fixed outside the scrolling editor area
@@ -306,5 +329,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.1. Build metadata is generated at packaging time.
+- Current version: 1.7.2. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

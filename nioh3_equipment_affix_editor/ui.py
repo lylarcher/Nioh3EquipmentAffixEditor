@@ -217,7 +217,7 @@ class FavoritePanel(ttk.LabelFrame):
 
     def __init__(self, parent, app, category: str, *, entries_cb, current_cb, on_filter):
         super().__init__(parent, text=f"★ 喜爱词条 · {category}（本池独立，不与其他池共享）",
-                         padding=(6, 4))
+                         padding=(6, 2))
         self.app = app
         self.category = category
         self._entries_cb = entries_cb
@@ -245,7 +245,7 @@ class FavoritePanel(ttk.LabelFrame):
         self.pick_combo.bind("<Return>", lambda _event: self.toggle_picked())
         self.pick_combo.bind("<KeyRelease>", lambda _event: self._on_pick_typed())
         ttk.Button(pick_row, text="★ 收藏 / 取消所选", command=self.toggle_picked).pack(side=tk.LEFT, padx=2)
-        self.listbox = tk.Listbox(self, height=3, exportselection=False)
+        self.listbox = tk.Listbox(self, height=2, exportselection=False)
         self.listbox.pack(fill=tk.X, pady=(3, 0))
         self.status_var = tk.StringVar(value="本池收藏 0 条")
         ttk.Label(self, textvariable=self.status_var, foreground="#666666",
@@ -586,7 +586,7 @@ class EquipmentTab(ttk.Frame):
         self.value_entries: list[ttk.Entry] = []
         for index in range(EFFECT_COUNT):
             box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(2, 4))
+            box.pack(fill=tk.X, pady=(0, 0))
             top = ttk.Frame(box)
             top.pack(fill=tk.X)
             ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
@@ -2580,10 +2580,10 @@ class AccessoryEditorApp(tk.Tk):
 
     def _header_logo(self) -> None:
         """Logo + wordmark row above the save selector."""
-        header = ttk.Frame(self, padding=(8, 8, 8, 0))
+        header = ttk.Frame(self, padding=(8, 2, 8, 0))
         header.pack(fill=tk.X)
 
-        logo = _load_image(paths.logo_path(64), self)
+        logo = _load_image(paths.logo_path(32), self)
         if logo is not None:
             self._images["header"] = logo
             ttk.Label(header, image=logo).pack(side=tk.LEFT)
@@ -2600,9 +2600,9 @@ class AccessoryEditorApp(tk.Tk):
 
         text = ttk.Frame(header, padding=(10, 0, 0, 0))
         text.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        ttk.Label(text, text=TITLE, font=("Microsoft YaHei UI", 13, "bold"),
+        ttk.Label(text, text=TITLE, font=("Microsoft YaHei UI", 12, "bold"),
                   foreground="#1b2233").pack(anchor=tk.W)
-        ttk.Label(text, text=SUBTITLE, foreground="#666666").pack(anchor=tk.W)
+        ttk.Label(text, text=SUBTITLE, foreground="#666666", font=("Microsoft YaHei UI", 9)).pack(anchor=tk.W)
 
     def _refresh_language_buttons(self) -> None:
         try:
@@ -2694,7 +2694,7 @@ class AccessoryEditorApp(tk.Tk):
                 pass
         if wanted is not None:
             if not self.library_host.winfo_manager():
-                self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(2, 4),
+                self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(1, 2),
                                        before=self.main_vscroll)
             wanted.pack(fill=tk.BOTH, expand=True)
         else:
@@ -2792,7 +2792,7 @@ class AccessoryEditorApp(tk.Tk):
     def _build_ui(self) -> None:
         self._header_logo()
 
-        top = ttk.Frame(self, padding=(8, 6))
+        top = ttk.Frame(self, padding=(8, 2))
         top.pack(side=tk.TOP, fill=tk.X)
 
         ttk.Label(top, text="存档:").pack(side=tk.LEFT)
@@ -2810,91 +2810,77 @@ class AccessoryEditorApp(tk.Tk):
         # its height no matter how small the window is; previously a long status
         # text in the same row pushed 应用修改/写入存档 off the right edge and a
         # short window squeezed them to zero height.
-        ttk.Label(self, text=DISCLAIMER, foreground="#b30000",
-                  justify=tk.LEFT).pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=4)
+        # Compact footer: one-line disclaimer, one merged notice row, one
+        # controls row with the version info, one compact status row.  This
+        # returns ~200px to the visible editor workspace.
+        ttk.Label(self, text=DISCLAIMER.replace("\n", " "), foreground="#b30000",
+                  justify=tk.LEFT).pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(1, 0))
 
-        footer = ttk.Frame(self, padding=(8, 2))
-        footer.pack(side=tk.BOTTOM, fill=tk.X)
         self.version_var = tk.StringVar(value=self._version_short())
-        ttk.Label(footer, textvariable=self.version_var, foreground="#555555",
-                  justify=tk.LEFT, font=("Consolas", 8)).pack(side=tk.LEFT)
-        ttk.Button(footer, text="版本信息",
-                   command=self.show_version_info).pack(side=tk.RIGHT, padx=4)
-
-        ttk.Separator(self).pack(side=tk.BOTTOM, fill=tk.X)
-
-        # Always visible (not only in the confirmation dialog): the write target
-        # is the save on disk, so the game must not hold that save in memory.
         self.write_requirement_var = tk.StringVar(value=WRITE_REQUIREMENT_SHORT)
-        ttk.Label(self, textvariable=self.write_requirement_var, foreground="#b03030",
-                  wraplength=960, justify=tk.LEFT).pack(side=tk.BOTTOM, fill=tk.X,
-                                                        padx=8, pady=(2, 0))
-
-        # Live game-process state: the one condition that decides whether a write
-        # is even allowed, so it is reported continuously instead of only after a
-        # refused write.
         self.game_status_var = tk.StringVar(value=GAME_STATUS_UNKNOWN)
-        self.game_status_label = ttk.Label(self, textvariable=self.game_status_var,
+        notice_host = ttk.Frame(self, padding=(8, 0))
+        notice_host.pack(side=tk.BOTTOM, fill=tk.X)
+        self.notice_host = notice_host
+        self.write_requirement_label = ttk.Label(
+            notice_host, textvariable=self.write_requirement_var, foreground="#b03030")
+        self.write_requirement_label.pack(side=tk.LEFT)
+        self.game_status_label = ttk.Label(notice_host, textvariable=self.game_status_var,
                                            foreground="#666666")
-        self.game_status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=(2, 0))
+        self.game_status_label.pack(side=tk.RIGHT)
 
-        # Writing while the game runs is only safe from its title screen: the game
-        # has not loaded the save into memory yet, so it cannot overwrite the file.
-        # Requiring this box (auto-cleared after every write) turns "the game is
-        # running" from a refusal into an explicit, checked acknowledgement.
         self.title_screen_var = tk.BooleanVar(value=False)
         self.title_screen_check = ttk.Checkbutton(
             self, variable=self.title_screen_var, takefocus=True,
             text="我确认：游戏正在运行，但停留在标题界面（尚未载入存档）→ 允许写入",
             command=self._on_title_screen_toggled,
         )
-        self.title_screen_check.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
 
-        controls = ttk.Frame(self, padding=(8, 2))
+        controls = ttk.Frame(self, padding=(8, 1))
         controls.pack(side=tk.BOTTOM, fill=tk.X)
         self.controls = controls
         self.dry_run_var = tk.BooleanVar(value=self.config.default_dry_run)
         ttk.Checkbutton(controls, text="仅演练（不写入）",
-                        variable=self.dry_run_var).pack(side=tk.LEFT, padx=6)
-        # 勾选状态实时提示：勾上就红字提醒"写入不会生效"，取消即消失。
+                        variable=self.dry_run_var).pack(side=tk.LEFT, padx=4)
         self.dry_run_hint_var = tk.StringVar(value="")
         self.dry_run_hint_label = ttk.Label(
             self, textvariable=self.dry_run_hint_var, foreground="#b03030",
-            wraplength=960, justify=tk.LEFT)
+            wraplength=1100, justify=tk.LEFT)
         self.dry_run_hint_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
         self.dry_run_var.trace_add("write", lambda *_args: self._refresh_dry_run_hint())
         self._refresh_dry_run_hint()
         self.verify_var = tk.BooleanVar(value=self.config.default_verify)
         ttk.Checkbutton(controls, text="写入校验",
-                        variable=self.verify_var).pack(side=tk.LEFT, padx=6)
+                        variable=self.verify_var).pack(side=tk.LEFT, padx=4)
         self.apply_button = ttk.Button(controls, text="应用修改",
                                        command=self.apply_current_tab_edits)
         self.apply_button.pack(side=tk.LEFT, padx=2)
         self.write_button = ttk.Button(controls, text="写入存档", command=self.write_save)
         self.write_button.pack(side=tk.LEFT, padx=2)
+        ttk.Button(controls, text="版本信息", command=self.show_version_info).pack(side=tk.RIGHT, padx=2)
+        ttk.Label(controls, textvariable=self.version_var, foreground="#555555",
+                  justify=tk.LEFT, font=("Consolas", 8)).pack(side=tk.RIGHT, padx=4)
 
-        # Status line for the last action gets its own row (wrapping, so a long
-        # message cannot displace any control) and the record-table detail goes to
-        # a second, quieter row.
+        # 状态与记录表详情并排共用一行，长状态仍可换行且不挤占按钮。
         self.status_var = tk.StringVar(
-            value=self._backend_note if self._backend_note else "就绪"
-        )
-        self.status_label = ttk.Label(self, textvariable=self.status_var,
-                                     foreground="#0366d6", wraplength=960,
-                                     justify=tk.LEFT)
-        self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
+            value=self._backend_note if self._backend_note else "就绪")
         self.table_var = tk.StringVar(value="")
-        self.table_label = ttk.Label(self, textvariable=self.table_var,
-                                     foreground="#666666", wraplength=960,
-                                     justify=tk.LEFT)
-        self.table_label.pack(side=tk.BOTTOM, fill=tk.X, padx=8)
+        status_host = ttk.Frame(self, padding=(8, 0))
+        status_host.pack(side=tk.BOTTOM, fill=tk.X)
+        self.status_host = status_host
+        self.status_label = ttk.Label(status_host, textvariable=self.status_var,
+                                     foreground="#0366d6", wraplength=850, justify=tk.LEFT)
+        self.status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.table_label = ttk.Label(status_host, textvariable=self.table_var,
+                                     foreground="#666666", wraplength=430, justify=tk.LEFT)
+        self.table_label.pack(side=tk.RIGHT)
 
         # 唯一的外层滚动区：Notebook 保持自然内容高度，整页由右/下侧滚轮或
         # 滚动条上下浏览；各编辑列自身不再被压成矮框。
         # 喜爱词条 / 槽位预设固定在滚动编辑区之外的下方；编辑内容由上方
         # 外层 Canvas 滚动，因此不需要先滚到底才能看到工具面板。
         self.library_host = ttk.Frame(self)
-        self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(2, 4))
+        self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(1, 2))
         self.main_vscroll = ttk.Scrollbar(self, orient=tk.VERTICAL)
         self.main_vscroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.main_canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
@@ -3005,7 +2991,7 @@ class AccessoryEditorApp(tk.Tk):
             # Two lines per slot: 槽N + the combo on top, 数值 + the hint below it.
             # A single packed row used to push the 数值 box out of the visible area.
             box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(2, 4))
+            box.pack(fill=tk.X, pady=(0, 0))
             top = ttk.Frame(box)
             top.pack(fill=tk.X)
             ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
@@ -3654,12 +3640,6 @@ class AccessoryEditorApp(tk.Tk):
         A 魂核 has no 恩宠/套装 affix, so there is no 恩宠 row here — an id outside
         the 魂核 pool is refused by the engine rather than special-cased in the UI.
         """
-        ttk.Label(
-            self.soul_tab,
-            text=("魂核（魂核没有恩宠/套装词条；同名固定词条不可修改，"
-                  "改种类时按新种类的真实样本自动同步）"),
-            foreground="#1a4f8f",
-        ).pack(anchor=tk.W, padx=8, pady=(4, 0))
         mid = ttk.Panedwindow(self.soul_tab, orient=tk.HORIZONTAL)
         mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
 
@@ -3722,7 +3702,7 @@ class AccessoryEditorApp(tk.Tk):
                                   for entry in self.soul_item_db.all()}
         for index in range(EFFECT_COUNT):
             box = ttk.Frame(slot_frame)
-            box.pack(fill=tk.X, pady=(2, 4))
+            box.pack(fill=tk.X, pady=(0, 0))
             top = ttk.Frame(box)
             top.pack(fill=tk.X)
             ttk.Label(top, text=f"槽{index + 1}:", width=5).pack(side=tk.LEFT)
@@ -4000,7 +3980,7 @@ class AccessoryEditorApp(tk.Tk):
                 f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
 
     def _soul_search_hint(self) -> str:
-        return (f"当前可选 {len(self._soul_label_entries())} 条合法魂核词条；在某一槽里输入关键词只缩小"
+        return (f"魂核没有恩宠/套装词条；同名固定不可改，改种类时自动同步。当前可选 {len(self._soul_label_entries())} 条合法魂核词条；在某一槽里输入关键词只缩小"
                 "该槽的下拉列表，别的槽不受影响。空格分隔多个关键词＝必须同时包含")
 
     def _filter_soul_slot(self, index: int, keyword: str) -> int:
@@ -4574,9 +4554,14 @@ class AccessoryEditorApp(tk.Tk):
         if names:
             self.game_status_var.set(GAME_STATUS_RUNNING.format(names="、".join(names)))
             self.game_status_label.configure(foreground="#b03030")
+            if not self.title_screen_check.winfo_manager():
+                self.title_screen_check.pack(side=tk.BOTTOM, fill=tk.X, padx=8,
+                                             before=self.controls)
         else:
             self.game_status_var.set(GAME_STATUS_CLOSED)
             self.game_status_label.configure(foreground="#1a7f37")
+            if self.title_screen_check.winfo_manager():
+                self.title_screen_check.pack_forget()
 
     def _run_background(self, function, *args) -> None:
         """Run ``function`` off the UI thread and deliver its result to the queue."""
