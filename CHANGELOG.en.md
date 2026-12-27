@@ -8,6 +8,24 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.4] - 2026-12-27
+
+### Fix external crypto helper scratch directory under Python subprocesses
+- Root cause: `SaveCrypto.transform` placed the reference helper's working
+  directory in the system `%TEMP%`. In the restricted Python-subprocess
+  environment the exe started, printed `Success!` and exited 0, but never
+  produced `output.bin`; 72 encrypted-fixture tests failed during setup.
+- Fix: use the git-ignored project `tmp/` directory as the private scratch
+  parent when writable, falling back to system temp otherwise. Every transform
+  uses a unique `TemporaryDirectory`, copies only its input and cleans up on
+  exit. A real-save temporary copy now completes decrypt, encrypt and decrypt
+  with byte-identical plaintext.
+- Product behavior is unchanged: confirmed Write Save backs up then overwrites
+  the selected main `SAVEDATA.BIN`; dry-run/testing never overwrites it and
+  tests use only their own temporary files.
+- Re-ran all formerly failing groups: CLI 73, Commit 9, savefile 46, restore
+  19 and inspect/report 14 tests, all passing (161 tests total across groups).
+
 ## [1.6.3] - 2026-12-27
 
 ### Final full-regression audit fixes
@@ -237,5 +255,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.3. Build metadata is generated at packaging time.
+- Current version: 1.6.4. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

@@ -164,7 +164,20 @@ class SaveCrypto:
             return
 
         output.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="nioh3-accessory-crypt-") as directory:
+        # 外部参考 exe 是交互式控制台程序，需要可正常创建/落盘的可写工作目录。
+        # 某些受限环境（例如 DSH 的 Python 子进程）会拦截它对系统临时目录
+        # (%TEMP%) 的写入：exe 仍打印 Success，但 output.bin 根本没有生成。
+        # 优先使用程序目录下已被版本库忽略的 tmp/（源码运行与便携 exe 都可写），
+        # 无法创建时再退回系统临时目录。这里只放本次加解密的临时输入/输出，
+        # TemporaryDirectory 退出即清理，不会接触任何真实存档路径。
+        try:
+            scratch_parent: Path | None = paths.application_root() / "tmp"
+            scratch_parent.mkdir(parents=True, exist_ok=True)
+            probe = tempfile.NamedTemporaryFile(dir=scratch_parent, prefix=".crypto-probe-", delete=True)
+            probe.close()
+        except OSError:
+            scratch_parent = None
+        with tempfile.TemporaryDirectory(prefix="nioh3-accessory-crypt-", dir=scratch_parent) as directory:
             work = Path(directory)
             staged_source = work / "input.bin"
             staged_output = work / "output.bin"
