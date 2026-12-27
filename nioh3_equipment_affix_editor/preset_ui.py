@@ -120,6 +120,25 @@ class PresetEditorDialog(tk.Toplevel):
             out.append((effect_id, label))
         return out
 
+    def _favorites_only(self) -> bool:
+        try:
+            return bool(self.panel._favorite_only_cb())
+        except Exception:  # noqa: BLE001
+            return False
+
+    def _constraint_hint(self, scope: str, *, count: int) -> str:
+        label = PRESET_SCOPE_LABELS.get(scope, scope)
+        if self._favorites_only():
+            if scope.startswith("armor_"):
+                return (f"当前范围「{label}」：已勾选只从本池喜爱词条里选——只列出"
+                        f"该部位能够出现、且已在本池收藏的非固定词条（{count} 条）。")
+            return (f"当前范围「{label}」：已勾选只从本池喜爱词条里选——只列出"
+                    f"本池已收藏且可写入预设的非固定词条（{count} 条）。")
+        if scope.startswith("armor_"):
+            return (f"当前范围「{label}」：只列出该防具部位能够出现的非固定词条"
+                    "（按装备种类标签过滤）。")
+        return f"当前范围「{label}」：候选为该范围可写入预设的非固定词条（{count} 条）。"
+
     def _load_scope_choices(self, scope: str) -> None:
         choices = []
         for effect_id, label in self._entries(scope):
@@ -130,16 +149,28 @@ class PresetEditorDialog(tk.Toplevel):
         values = tuple(text for text, _eid, _label in choices)
         for combo in self.slot_combos:
             combo.configure(values=values)
-        if scope.startswith("armor_"):
+        self.hint_var.set(self._constraint_hint(scope, count=len(choices)))
+
+    def refresh_from_constraints(self) -> None:
+        """喜爱池/「只从本池喜爱里选」改变时更新候选，不丢失仍合法的已选槽。"""
+        scope = self._scope_key() if self.preset is None else self.original_scope
+        previous = [var.get() for var in self.slot_vars]
+        self._load_scope_choices(scope)
+        cleared: list[int] = []
+        for index, text in enumerate(previous):
+            if text and text not in self._by_display:
+                self.slot_vars[index].set("")
+                cleared.append(index + 1)
+        if cleared:
             self.hint_var.set(
-                f"当前范围「{PRESET_SCOPE_LABELS.get(scope, scope)}」：只列出该防具部位"
-                "能够出现的非固定词条（按装备种类标签过滤）。")
+                self._constraint_hint(scope, count=len(self._choosing)).rstrip("。")
+                + f"。不再符合当前候选范围的槽 {'、'.join(map(str, cleared))} 已清空。")
 
     def _display_for(self, effect_id: int) -> str:
         for text, eid, _label in self._choosing:
             if eid == effect_id:
                 return text
-        return f"{effect_id:#010x}（不在本预设范围的词条池）"
+        return f"{effect_id:#010x}（不在当前预设候选范围：不属于该范围或未在已收藏筛选中）"
 
     def _on_scope_changed(self) -> None:
         scope = self._scope_key()
@@ -147,10 +178,17 @@ class PresetEditorDialog(tk.Toplevel):
             var.set("")
         self._load_scope_choices(scope)
         self.title(f"新建预设 · {PRESET_SCOPE_LABELS.get(scope, scope)}")
-        suffix = ("；防具预设按部位限定候选" if scope.startswith("armor_") else "")
-        self.hint_var.set(
-            f"已切换到 {PRESET_SCOPE_LABELS.get(scope, scope)} 词条池"
-            f"（原已选槽位已清空，请重新选择{suffix}）")
+        if self._favorites_only():
+            self.hint_var.set(
+                self.hint_var.get() + "原已选槽位已清空，请重新从当前收藏候选中选择。")
+        elif scope.startswith("armor_"):
+            self.hint_var.set(
+                f"已切换到 {PRESET_SCOPE_LABELS.get(scope, scope)} 词条池"
+                "（原已选槽位已清空，请重新选择；防具预设按部位限定候选）")
+        else:
+            self.hint_var.set(
+                f"已切换到 {PRESET_SCOPE_LABELS.get(scope, scope)} 词条池"
+                "（原已选槽位已清空，请重新选择）")
 
     def _clear_slot(self, index: int) -> None:
         self.slot_vars[index].set("")
@@ -220,7 +258,8 @@ class PresetPanel(ttk.LabelFrame):
     """底部紧凑预设栏：新建/编辑弹窗直接选池；套用仍只改目标已有可编辑槽。"""
 
     def __init__(self, parent, app, *, get_view, scope_for, apply_skip,
-                 label_for, apply_callback, author_scopes, entries_for_scope):
+                 label_for, apply_callback, author_scopes, entries_for_scope,
+                 favorite_only_cb=None):
         super().__init__(parent, text="槽位预设（直接按词条池编辑；空槽套用时保留目标原词条）", padding=(8, 2))
         self.app = app
         self._get_view = get_view
@@ -230,6 +269,8 @@ class PresetPanel(ttk.LabelFrame):
         self._apply_callback = apply_callback
         self._author_scopes = tuple(author_scopes)
         self._entries_for_scope = entries_for_scope
+        #: 当前页“只从本池喜爱词条里选”开关；预设编辑器候选与常规槽使用同一开关。
+        self._favorite_only_cb = favorite_only_cb if favorite_only_cb is not None else (lambda: False)
         self._scope: str | None = None
         self.editor_window: PresetEditorDialog | None = None
         p = PALETTE
@@ -297,6 +338,17 @@ class PresetPanel(ttk.LabelFrame):
             messagebox.showwarning("编辑预设", "请先在「已有预设」里选择要编辑的预设；要新建请点【＋ 新建预设…】。")
             return
         self.editor_window = PresetEditorDialog(self, preset=preset, scope=scope)
+
+    def refresh_editor_constraints(self) -> None:
+        """喜爱词条或“只从本池喜爱词条里选”变化时，刷新已打开的预设编辑器。"""
+        editor = self.editor_window
+        if editor is None:
+            return
+        try:
+            if editor.winfo_exists():
+                editor.refresh_from_constraints()
+        except (AttributeError, tk.TclError):
+            pass
 
     def _on_editor_saved(self, scope: str, name: str, slots: dict[int, int]) -> None:
         self._set_author_scope(scope)

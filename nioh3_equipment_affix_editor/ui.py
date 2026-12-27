@@ -78,9 +78,11 @@ from .editor import (
     plan_level_edit,
     plan_plus_edit,
     plan_rarity_edit,
+    plan_edits,
     progression_for_save,
     rarity_upgrade_destination,
     resolve_grace_id,
+    plan_soul_edits,
     restore_backup,
     save_checksum_is_valid,
     soul_catalog_ids,
@@ -836,7 +838,8 @@ class EquipmentTab(ttk.Frame):
             apply_callback=self._apply_preset,
             author_scopes=(("weapon",) if self.big == "武器" else
                            ("armor_head", "armor_body", "armor_arms", "armor_legs", "armor_feet")),
-            entries_for_scope=self._preset_entries_for_scope)
+            entries_for_scope=self._preset_entries_for_scope,
+            favorite_only_cb=lambda: self.fav_panel.only_var.get())
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         mid.add(right_scroll, weight=3)
@@ -879,6 +882,7 @@ class EquipmentTab(ttk.Frame):
             self._set_candidates(view)
             self._reset_slot_lists()
             self._refresh_newly_unlocked_slots(view)
+        self.preset_panel.refresh_editor_constraints()
 
     def _preset_scope(self, view) -> str | None:
         if view is None:
@@ -918,6 +922,9 @@ class EquipmentTab(ttk.Frame):
         * ``armor_head/body/arms/legs/feet``：只列该部位能够出现的非固定词条
           （与引擎 :func:`equipment_affix_allowed` 同一判据）。头、胸、手臂、
           腿、足各自独立，不再把所有防具词条混在一起。
+        * 勾选「只从本池喜爱词条里选」时，再与**本装备大类的收藏**取交集：
+          武器只列已收藏的武器词条，防具只列已收藏且该部位能出的词条。
+          未勾选时只按池/部位限制，不受收藏影响。
         * 未知范围 fail closed，返回空列表。
         """
         if scope == "weapon":
@@ -930,40 +937,74 @@ class EquipmentTab(ttk.Frame):
                 None)
             if representative is None:
                 return []
-            return [(entry.effect_id, entry.label) for entry in pool.db.all()
-                    if not entry.is_fixed
-                    and equipment_affix_allowed(pool, representative, entry.effect_id)]
+            entries: list[tuple[int, str]] = [
+                (entry.effect_id, entry.label) for entry in pool.db.all()
+                if not entry.is_fixed
+                and equipment_affix_allowed(pool, representative, entry.effect_id)]
         else:
             return []
-        seen, out = set(), []
-        for key in keys:
-            for entry in equipmentdb.load_pool(key).db.all():
-                if entry.is_fixed or entry.effect_id in seen:
-                    continue
-                seen.add(entry.effect_id)
-                out.append((entry.effect_id, entry.label))
-        return out
+        if scope == "weapon":
+            seen, out = set(), []
+            for key in keys:
+                for entry in equipmentdb.load_pool(key).db.all():
+                    if entry.is_fixed or entry.effect_id in seen:
+                        continue
+                    seen.add(entry.effect_id)
+                    out.append((entry.effect_id, entry.label))
+            entries = out
+        fav = getattr(self, "fav_panel", None)
+        if fav is not None and fav.only_var.get():
+            allowed = set(self.app.userdata.favorite_ids(self.favorite_category))
+            entries = [(effect_id, label) for effect_id, label in entries
+                       if effect_id in allowed]
+        return entries
 
     def _apply_preset(self, view, scope: str, preset, edits) -> str:
+        """把预设填进词条槽控件，只形成待应用的修改；不直接改内存/存档。
+
+        先以 ``plan_equipment_edits`` 完整校验（词条池、装备种类标签、固定/套装、
+        同种类唯一性、恩宠唯一、数值范围、空槽闸门等），任一不合法则整份拒绝、
+        一个控件都不改。通过后按原槽号填入对应词条下拉并带出目录值，用户仍需
+        自行点【应用修改】才会写入内存。
+        """
         pool = self.pool_for(view)
         prepared: list[dict[str, int]] = []
+        skipped_locked: list[int] = []
         for edit in edits:
+            index = edit["slot_index"]
+            if (index >= len(self.slot_combos)
+                    or "disabled" in str(self.slot_combos[index].state())):
+                skipped_locked.append(index)
+                continue
             entry = pool.db.lookup(edit["effect_id"])
             if entry is None:
                 raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
                                   f"不在{self.title}词条表，已拒绝整份预设")
             prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        if not prepared:
+            raise EditorError("预设设置的槽位在当前物品上都不可写（固定、套装或未解锁的空槽），未套用")
         rarity_after = self._rarity_after_for_plan(view)
-        self.app.decrypted = apply_equipment_edits(
+        plan_equipment_edits(
             self.app.decrypted, prepared, item_db=self.item_db,
             pools=self.app.equipment_pools, grace_db=self.app.grace_db,
             layout=self.app.layout, rarity_after=rarity_after)
-        self.reload()
+        for edit in prepared:
+            index = edit["slot_index"]
+            entry = pool.db.lookup(edit["effect_id"])
+            self.slot_combos[index].set(entry.label)
+            self._on_slot_picked(index)
         kept = [i + 1 for i in sorted({e["slot_index"] for e in prepared})]
         skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
-        self.app._status(f"已把预设「{preset.name}」套到{self.title} #{view.slot_index} 的槽 {kept}（内存中，尚未写入存档）")
-        return (f"已套用「{preset.name}」到{self.title} #{view.slot_index}："
-                f"套用槽 {kept}；目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+        message = (f"已把预设「{preset.name}」填入{self.title} #{view.slot_index} 的词条槽 {kept}"
+                   f"（仅填入控件，待应用；尚未修改内存）。目标固定/锁定槽 {skipped or '无'} 已跳过"
+                   "（按原槽号对应，不前移）。请核对后点【应用修改】。")
+        if skipped_locked:
+            extra = sorted(set(skipped_locked) - set(self._preset_apply_skip(view)))
+            if extra:
+                message += f" 未解锁/不可写的空槽 {[i + 1 for i in extra]} 也已跳过。"
+        self._slot_detail_var.set(message)
+        self.app._status(message)
+        return message
 
     def _build_note(self, parent: ttk.Frame) -> None:
         note = (
@@ -1418,7 +1459,7 @@ class EquipmentTab(ttk.Frame):
             self.slot_labels[index].set("")
             self._show_slot_value(index, None, editable=False)
             return
-        entry = self._candidate_entries.get(text)
+        entry = self._candidate_entries.get(text) or self._equipment_entry_from_exact_label(text)
         if entry is None:
             self.slot_labels[index].set("")
             return
@@ -1428,6 +1469,27 @@ class EquipmentTab(ttk.Frame):
                 else entry.describe_value_range())
         self.slot_labels[index].set(
             span if editable else f"{span} ← 固定值，数值不可改（词条可换）")
+
+    def _equipment_entry_from_exact_label(self, text: str):
+        """Resolve an exact complete label already present in a slot widget.
+
+        Normal dropdown candidates honour the favorite-only filter. A staged
+        preset may contain an older non-favorite entry; it is still accepted
+        when it is a legal non-fixed affix for this concrete item so preset
+        application keeps its prior behaviour until the user chooses to apply.
+        """
+        if self._pool is None:
+            return None
+        try:
+            effect_id = int(text.split(" ", 1)[0], 16)
+        except (ValueError, AttributeError):
+            return None
+        entry = self._pool.db.lookup(effect_id)
+        view = self._selected_view()
+        if (entry is None or entry.label != text or entry.is_fixed or view is None
+                or not equipment_affix_allowed(self._pool, view.item, effect_id)):
+            return None
+        return entry
 
     @staticmethod
     def _entry_from_id_text(text: str, db):
@@ -1450,6 +1512,8 @@ class EquipmentTab(ttk.Frame):
             return typed
         if is_grace_slot_replaceable(_grace_id_from_text(typed), self.app.grace_db):
             return typed  # 恩宠槽里的另一个恩宠由 apply_grace 专用路径处理
+        if self._equipment_entry_from_exact_label(typed) is not None:
+            return typed  # 预设可填入历史上已保存的非收藏普通词条；仍须合法
         matches = self._search_candidates(typed)
         if len(matches) == 1:
             combo.set(matches[0].label)
@@ -1749,9 +1813,9 @@ class EquipmentTab(ttk.Frame):
             if current.is_empty:
                 return None
             return {"slot_index": index, "effect_id": EMPTY_EFFECT_ID}
-        entry = self._candidate_entries.get(text)
+        entry = self._candidate_entries.get(text) or self._equipment_entry_from_exact_label(text)
         if entry is None:
-            return None  # 表外/未选中的文本：没有改动可收集
+            return None  # 表外/不合法的文本：没有改动可收集
         if entry.effect_id == current.effect_id:
             typed = self._slot_value(index)
             if typed is None or typed == current.value:
@@ -2477,7 +2541,8 @@ class ScrollTab(ttk.Frame):
             apply_skip=self._preset_apply_skip,
             label_for=lambda eid: self.db.describe(eid), apply_callback=self._apply_preset,
             author_scopes=("scroll",),
-            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.db.all() if not e.is_fixed])
+            entries_for_scope=self._preset_entries_for_scope,
+            favorite_only_cb=lambda: self.fav_panel.only_var.get())
         self.preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
         mid.add(right_scroll, weight=3)
         self.app._bind_wheel_to_children(right, right.master)
@@ -2509,6 +2574,19 @@ class ScrollTab(ttk.Frame):
     def _on_favorite_filter(self) -> None:
         if self._selected() is not None:
             self._on_selected()
+        self.preset_panel.refresh_editor_constraints()
+
+    def _preset_entries_for_scope(self, scope: str) -> list[tuple[int, str]]:
+        if scope != "scroll":
+            return []
+        entries = [(entry.effect_id, entry.label) for entry in self.db.all()
+                   if not entry.is_fixed]
+        fav = getattr(self, "fav_panel", None)
+        if fav is not None and fav.only_var.get():
+            allowed = set(self.app.userdata.favorite_ids("绘卷"))
+            entries = [(effect_id, label) for effect_id, label in entries
+                       if effect_id in allowed]
+        return entries
 
     def _preset_save_skip(self, view) -> set[int]:
         skip = set(view.fixed_slots(self.db))
@@ -2753,21 +2831,49 @@ class ScrollTab(ttk.Frame):
             self.app.write_save()
 
     def _apply_preset(self, view, scope: str, preset, edits) -> str:
-        prepared = []
+        """只把预设填入绘卷的词条槽，不直接改内存/列表；由绘卷【应用修改】统一应用。"""
+        prepared: list[dict[str, int]] = []
+        skipped_locked: list[int] = []
         for edit in edits:
+            index = edit["slot_index"]
+            if (index >= len(self.combos)
+                    or "disabled" in str(self.combos[index].state())):
+                skipped_locked.append(index)
+                continue
             entry = self.db.lookup(edit["effect_id"])
             if entry is None:
                 raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
                                   "不在绘卷词条表，已拒绝整份预设")
             prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
-        self.app.decrypted = scroll_engine.apply_scroll_edits(
-            self.app.decrypted, prepared, scroll_db=self.db, grace_db=self.app.grace_db)
-        self.populate(scroll_engine.list_scrolls(self.app.decrypted))
-        kept = sorted({e["slot_index"] + 1 for e in prepared})
+        if not prepared:
+            raise EditorError("预设设置的槽位在当前绘卷上都不可写（固定、套装或未解锁的空槽），未套用")
+        effective = [e for e in prepared
+                     if not (view.effects[e["slot_index"]].effect_id == e["effect_id"]
+                             and view.effects[e["slot_index"]].value == e["value"])]
+        if not effective:
+            message = (f"预设「{preset.name}」设置的绘卷 #{view.slot_index} 词条槽与当前已经相同，"
+                       "无需填入；尚未修改内存。")
+            self.app._status(message)
+            return message
+        scroll_engine.plan_scroll_edits(
+            self.app.decrypted, effective, scroll_db=self.db, grace_db=self.app.grace_db)
+        for edit in effective:
+            index = edit["slot_index"]
+            entry = self.db.lookup(edit["effect_id"])
+            self.combos[index].set(entry.label)
+            self.slot_vars[index].set("预设已填入 · 尚未应用")
+            self._active_slot_index = index
+        kept = sorted({e["slot_index"] + 1 for e in effective})
         skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
-        self.app._status(f"已把预设「{preset.name}」套到绘卷 #{view.slot_index} 的槽 {kept}（内存中，尚未写入存档）")
-        return (f"已套用「{preset.name}」到绘卷 #{view.slot_index}：套用槽 {kept}；"
-                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+        message = (f"已把预设「{preset.name}」填入绘卷 #{view.slot_index} 的词条槽 {kept}"
+                   f"（仅填入控件，待应用；尚未修改内存）。目标固定/锁定槽 {skipped or '无'} 已跳过"
+                   "（按原槽号对应，不前移）。请核对后点【应用修改】或【应用绘卷修改到内存】。")
+        if skipped_locked:
+            extra = sorted(set(skipped_locked) - set(self._preset_apply_skip(view)))
+            if extra:
+                message += f" 未解锁/不可写的空槽 {[i + 1 for i in extra]} 也已跳过。"
+        self.app._status(message)
+        return message
 
 
 class AccessoryEditorApp(tk.Tk):
@@ -3534,7 +3640,8 @@ class AccessoryEditorApp(tk.Tk):
             label_for=lambda eid: self.affix_db.describe(eid),
             apply_callback=self._apply_accessory_preset,
             author_scopes=("accessory",),
-            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.affix_db.all() if not e.is_fixed])
+            entries_for_scope=self._accessory_preset_entries_for_scope,
+            favorite_only_cb=lambda: self.accessory_favorite_panel.only_var.get())
         self.accessory_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
         mid.add(right_scroll, weight=3)
         _paned_left_ratio(mid, ratio=0.28, min_left=340, max_left=430)
@@ -3784,6 +3891,19 @@ class AccessoryEditorApp(tk.Tk):
     def _on_accessory_favorite_filter(self) -> None:
         if self.selected_accessory is not None and self._selected_view() is not None:
             self._on_accessory_selected()
+        self.accessory_preset_panel.refresh_editor_constraints()
+
+    def _accessory_preset_entries_for_scope(self, scope: str) -> list[tuple[int, str]]:
+        if scope != "accessory":
+            return []
+        entries = [(entry.effect_id, entry.label) for entry in self.affix_db.all()
+                   if not entry.is_fixed]
+        only = getattr(self, "accessory_favorite_panel", None)
+        if only is not None and only.only_var.get():
+            allowed = set(self.userdata.favorite_ids("饰品"))
+            entries = [(effect_id, label) for effect_id, label in entries
+                       if effect_id in allowed]
+        return entries
 
     def _accessory_preset_save_skip(self, view) -> set[int]:
         skip = set(view.fixed_slots(self.affix_db, grace_db=self.grace_db))
@@ -3800,31 +3920,44 @@ class AccessoryEditorApp(tk.Tk):
             if is_set_slot(effect.effect_id, self.grace_db)}
 
     def _apply_accessory_preset(self, view, scope: str, preset, edits) -> str:
-        prepared = []
+        """只把预设填入饰品的词条槽，不直接改内存；由【应用修改】统一应用。"""
+        prepared: list[dict[str, int]] = []
+        skipped_locked: list[int] = []
         for edit in edits:
+            index = edit["slot_index"]
+            if (index >= len(self.slot_combos)
+                    or "disabled" in str(self.slot_combos[index].state())):
+                skipped_locked.append(index)
+                continue
             entry = self.affix_db.lookup(edit["effect_id"])
             if entry is None:
                 raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
                                   "不在饰品词条表，已拒绝整份预设")
             prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        if not prepared:
+            raise EditorError("预设设置的槽位在当前饰品上都不可写（固定或未解锁的空槽），未套用")
         known_ids = accessory_catalog_ids(self.affix_db)
         rarity_after = self._planned_accessory_rarity(view)
-        self.decrypted = apply_edits(
+        plan_edits(
             self.decrypted, prepared, grace_db=self.grace_db, affix_db=self.affix_db,
             known_ids=known_ids, layout=self.layout, rarity_after=rarity_after)
-        layout = inspect_layout(self.decrypted, known_ids=known_ids)
         target = view.slot_index
-        self._populate_accessories((self.decrypted,
-                                    list_accessories(self.decrypted, layout=layout, known_ids=known_ids),
-                                    self.checksum_ok, layout), keep_selection=True)
-        self.tree.selection_set(str(target))
-        self.selected_accessory = target
-        self._on_accessory_selected()
+        for edit in prepared:
+            index = edit["slot_index"]
+            entry = self.affix_db.lookup(edit["effect_id"])
+            self.slot_combos[index].set(entry.label)
+            self._on_slot_picked(index)
         kept = sorted({e["slot_index"] + 1 for e in prepared})
         skipped = sorted(i + 1 for i in self._accessory_preset_apply_skip(view))
-        self._status(f"已把预设「{preset.name}」套到饰品 #{target} 的槽 {kept}（内存中，尚未写入存档）")
-        return (f"已套用「{preset.name}」到饰品 #{target}：套用槽 {kept}；"
-                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+        message = (f"已把预设「{preset.name}」填入饰品 #{target} 的词条槽 {kept}"
+                   f"（仅填入控件，待应用；尚未修改内存）。目标固定/锁定槽 {skipped or '无'} 已跳过"
+                   "（按原槽号对应，不前移）。请核对后点【应用修改】。")
+        if skipped_locked:
+            extra = sorted(set(skipped_locked) - set(self._accessory_preset_apply_skip(view)))
+            if extra:
+                message += f" 未解锁/不可写的空槽 {[i + 1 for i in extra]} 也已跳过。"
+        self._status(message)
+        return message
 
     def _affix_search_hint(self) -> str:
         return (f"可选 {len(self._accessory_label_entries())} 条饰品词条；"
@@ -4194,7 +4327,8 @@ class AccessoryEditorApp(tk.Tk):
             label_for=lambda eid: self.soul_db.describe(eid),
             apply_callback=self._apply_soul_preset,
             author_scopes=("soul",),
-            entries_for_scope=lambda scope: [(e.effect_id, e.label) for e in self.soul_db.all() if not e.is_fixed])
+            entries_for_scope=self._soul_preset_entries_for_scope,
+            favorite_only_cb=lambda: self.soul_favorite_panel.only_var.get())
         self.soul_preset_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
 
         mid.add(right_scroll, weight=3)
@@ -4331,6 +4465,19 @@ class AccessoryEditorApp(tk.Tk):
     def _on_soul_favorite_filter(self) -> None:
         if self.selected_soul is not None and self._selected_soul() is not None:
             self._on_soul_selected()
+        self.soul_preset_panel.refresh_editor_constraints()
+
+    def _soul_preset_entries_for_scope(self, scope: str) -> list[tuple[int, str]]:
+        if scope != "soul":
+            return []
+        entries = [(entry.effect_id, entry.label) for entry in self.soul_db.all()
+                   if not entry.is_fixed]
+        only = getattr(self, "soul_favorite_panel", None)
+        if only is not None and only.only_var.get():
+            allowed = set(self.userdata.favorite_ids("魂核"))
+            entries = [(effect_id, label) for effect_id, label in entries
+                       if effect_id in allowed]
+        return entries
 
     def _soul_preset_save_skip(self, view) -> set[int]:
         skip = set(view.fixed_slots(self.soul_db))
@@ -4343,28 +4490,43 @@ class AccessoryEditorApp(tk.Tk):
         return set(view.fixed_slots(self.soul_db))
 
     def _apply_soul_preset(self, view, scope: str, preset, edits) -> str:
-        prepared = []
+        """只把预设填入魂核的词条槽，不直接改内存；由【应用修改】统一应用。"""
+        prepared: list[dict[str, int]] = []
+        skipped_locked: list[int] = []
         for edit in edits:
+            index = edit["slot_index"]
+            if (index >= len(self.soul_slot_combos)
+                    or "disabled" in str(self.soul_slot_combos[index].state())):
+                skipped_locked.append(index)
+                continue
             entry = self.soul_db.lookup(edit["effect_id"])
             if entry is None:
                 raise EditorError(f"预设槽{edit['slot_index'] + 1} 的词条 {edit['effect_id']:#010x} "
                                   "不在魂核词条表，已拒绝整份预设")
             prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
+        if not prepared:
+            raise EditorError("预设设置的槽位在当前魂核上都不可写（固定或未解锁的空槽），未套用")
         target = view.slot_index
-        self.decrypted = apply_soul_edits(
+        plan_soul_edits(
             self.decrypted, prepared, soul_db=self.soul_db, soul_item_db=self.soul_item_db,
             known_ids=self.soul_known_ids, layout=self.soul_layout,
             rarity_after=self._planned_soul_rarity(view))
-        self._populate_soul_cores()
-        if self.soul_tree.exists(str(target)):
-            self.soul_tree.selection_set(str(target))
-            self.selected_soul = target
-            self._on_soul_selected()
+        for edit in prepared:
+            index = edit["slot_index"]
+            entry = self.soul_db.lookup(edit["effect_id"])
+            self.soul_slot_combos[index].set(entry.label)
+            self._on_soul_slot_picked(index)
         kept = sorted({e["slot_index"] + 1 for e in prepared})
         skipped = sorted(i + 1 for i in self._soul_preset_apply_skip(view))
-        self._status(f"已把预设「{preset.name}」套到魂核 #{target} 的槽 {kept}（内存中，尚未写入存档）")
-        return (f"已套用「{preset.name}」到魂核 #{target}：套用槽 {kept}；"
-                f"目标固定槽 {skipped or '无'} 已跳过（按原槽号对应，不前移）")
+        message = (f"已把预设「{preset.name}」填入魂核 #{target} 的词条槽 {kept}"
+                   f"（仅填入控件，待应用；尚未修改内存）。目标固定槽 {skipped or '无'} 已跳过"
+                   "（按原槽号对应，不前移）。请核对后点【应用修改】。")
+        if skipped_locked:
+            extra = sorted(set(skipped_locked) - set(self._soul_preset_apply_skip(view)))
+            if extra:
+                message += f" 未解锁/不可写的空槽 {[i + 1 for i in extra]} 也已跳过。"
+        self._status(message)
+        return message
 
     def _soul_search_hint(self) -> str:
         return (f"可选 {len(self._soul_label_entries())} 条魂核词条；"

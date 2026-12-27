@@ -369,6 +369,25 @@ class LibraryUiTests(UiTestCase):
         self.assertEqual(panel._scope, "armor_body")
         self.assertEqual(panel.choice_var.get(), "保留空槽")
         panel.apply_chosen()
+        # v1.7.9: 套用预设只填入词条槽控件，不自动执行【应用修改】。
+        self.assertIs(self.app.decrypted, data, "套用预设后内存应保持原样，等用户点应用修改")
+        self.assertIn("待应用", panel.status_var.get())
+        self.assertIn("尚未修改内存", panel.status_var.get())
+        self.assertEqual(tab.slot_combos[1].get(), entries[3].label)
+        self.assertEqual(tab.slot_combos[3].get(), entries[4].label)
+        self.assertEqual(tab.value_vars[1].get(), str(entries[3].value))
+        self.assertEqual(tab.value_vars[3].get(), str(entries[4].value))
+        self.assertEqual(tab.slot_combos[0].get(), f"{entries[0].label}（固定，不可修改）")
+        self.assertEqual(tab.slot_combos[2].get(), entries[2].label)
+        self.assertEqual(tab.slot_combos[4].get(), entries[6].label)
+        pending = tab.current_edits()
+        self.assertEqual([(e["slot_index"], e["effect_id"]) for e in pending],
+                         [(1, entries[3].effect_id), (3, entries[4].effect_id)])
+        # 用户再点应用修改才真正写入内存。
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_all()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
         rec = records.read_item_record(self.app.decrypted, 5)
         self.assertEqual([e.effect_id for e in rec.effects[:5]],
                          [entries[i].effect_id for i in (0, 3, 2, 4, 6)])

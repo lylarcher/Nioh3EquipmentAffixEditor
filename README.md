@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.8 highlights
+## Version 1.7.9 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -30,13 +30,23 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   narrow the list, then choose an entry with its `[0x…]` id. Leave any slot
   blank. Name it and save locally; no save file needs to be loaded or edited
   for authoring.
-- Armor presets are independent for Head, Chest, Arms, Legs and Feet. Weapon
-  authoring offers the melee/ranged pools; applying still validates against the
-  concrete target's kind tags. Accessories, Soul Cores and Scrolls each use
-  their own pool. The nine scopes never share presets.
-- A blank preset slot means **do not touch**. Applying only emits edits for
-  configured slots; every other target slot keeps its original affix, value
-  and metadata. Fixed target slots are skipped and slot numbers never shift.
+- Armor presets are independent for Head, Chest, Arms, Legs and Feet and each
+  offers only non-fixed affixes legal for that body part. Weapon authoring
+  offers the melee/ranged pools; applying still validates against the concrete
+  target's kind tags. Accessories, Soul Cores and Scrolls each use their own
+  pool. The nine scopes never share presets.
+- When “only select from this pool's favorites” is checked on a tab, the
+  matching preset editor shows only entries that are both legal for its scope
+  and favorited in that pool. For armor this is the intersection of the part
+  candidate set and the armor favorites (not a union); fixed entries are never
+  offered. An open preset dialog refreshes on favorite changes and clears
+  selections that no longer qualify.
+- A blank preset slot means **do not touch**. **Apply to Current Item** only
+  fills the pending slot widgets (affix labels and nominal values) and does
+  not change memory. Review the slots, optionally edit them, then click
+  **Apply Changes** to commit to memory; **Write Save** is still separate.
+  Unconfigured target slots keep their original affix, value and metadata;
+  fixed/set/locked slots are skipped and slot numbers never shift.
 - **Edit Selected…** loads a preset back into the seven-slot editor. Renaming
   replaces the old name. Local preset storage is backward compatible.
 
@@ -169,15 +179,17 @@ transfer buttons are not implemented in this release.
 
 ## Verification summary
 
-- `tests/test_user_library.py`: 17 tests (favorites, direct presets, blank-slot
+- `tests/test_user_library.py`: 19 tests (favorites, direct presets, blank-slot
   preservation, layout, rarity tags).
+- `tests/test_preset_favorites_staging.py`: 9 tests (favorite-only preset
+  intersections in all pools, live dialog refresh, staged-then-applied presets).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
 - `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.8**.
+- Current version: **1.7.9**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

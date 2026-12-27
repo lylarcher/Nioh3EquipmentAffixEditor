@@ -243,11 +243,12 @@ class AccessoryView:
         """恩宠/套装槽的启发式判断（没有恩宠表时的兜底）。"""
         return slot_index in self.grace_slots(affix_db)
 
-    def fixed_slots(self, affix_db: AffixDb) -> frozenset[int]:
+    def fixed_slots(self, affix_db: AffixDb,
+                    grace_db: GraceDb | None = None) -> frozenset[int]:
         """Indices of the record's occupied 同名固定 slots (usually just one)."""
         return frozenset(
             effect.slot_index for effect in self.occupied_effects
-            if self.slot_is_fixed(effect.slot_index, affix_db)
+            if self.slot_is_fixed(effect.slot_index, affix_db, grace_db=grace_db)
         )
 
     def grace_slots(self, affix_db: AffixDb) -> frozenset[int]:

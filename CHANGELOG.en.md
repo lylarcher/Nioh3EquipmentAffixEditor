@@ -8,6 +8,48 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.9] - 2026-12-27
+
+### Favorite-only now also filters the preset editor (intersection, not union)
+- With “Only select from this pool's favorites” checked, each preset-authoring
+  option must be both legal for the preset scope and favorited in that pool.
+  For armor this is the intersection of the body-part candidate set and the
+  armor favorites: a legal but unfavorited head affix is hidden, and a
+  favorited body-only affix never appears in the head/arms scopes.
+- Weapons use the combined melee/ranged presets intersected with Weapon
+  favorites; head/chest/arms/legs/feet each intersect Armor favorites with
+  their legal part candidates; Accessories, Soul Cores and Picture Scrolls
+  intersect their own pool entries with their own favorites. Fixed entries are
+  never offered even if favorited.
+- Favorite toggles, favorite changes/removal/clear now refresh an already-open
+  preset dialog. Valid selected slots stay; entries that no longer fit the
+  filter are cleared with their slot numbers listed in the hint. The hint
+  states the active favorite-only constraint and count; unchecking restores
+  the full legal scope candidates.
+
+### Applying a preset only fills the slot widgets until Apply Changes is clicked
+- “Apply to Current Item” on Weapons/armor, Accessories, Scrolls and Soul
+  Cores now stages the preset's affixes into the target slot controls (combo
+  labels, nominal values and control states) only. It does not mutate the
+  in-memory save bytes, refresh records from them, or write any file.
+- The user must explicitly click Apply Changes afterward to commit the staged
+  edits to memory; Write Save remains a separate final step.
+- Existing mapping rules are retained: same slot numbers without shifting,
+  unconfigured slots keep their original affixes/values/metadata, fixed and
+  set slots (plus locked empty slots) are skipped. Users may continue editing
+  staged values/affixes before applying.
+- Each entry is fully validated with its engine planner first, atomically:
+  invalid whole presets stage nothing.
+- Fixed an exposed accessory preset bug: `AccessoryView.fixed_slots()` now
+  accepts optional `grace_db` and forwards it to `slot_is_fixed`, matching the
+  equipment view and grace-aware skip logic.
+- Status/panel text now says the preset was filled into the slot controls and
+  is pending Apply Changes, not that memory was changed.
+- Added `tests/test_preset_favorites_staging.py` (9 tests) covering favorites
+  intersections for all pools, live refresh/clearing, and four real-GUI staged
+  then applied flows; updated the existing armor preset test in
+  `test_user_library.py`.
+
 ## [1.7.8] - 2026-12-27
 
 ### Armor presets are limited to affixes available on the selected body part
@@ -561,5 +603,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.8. Build metadata is generated at packaging time.
+- Current version: 1.7.9. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.
