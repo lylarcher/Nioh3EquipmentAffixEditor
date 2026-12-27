@@ -1240,6 +1240,9 @@ class EquipmentView:
     level_mirror: int = 0
     pool: str = ""
     catalog_hits: int | None = None
+    hell: bool = False
+    hell_skill: int = 0
+    enhanced_skill: int = 0
 
     @property
     def record_type(self) -> int:
@@ -1482,6 +1485,9 @@ def list_equipment(
             level_mirror=records.read_record_level_mirror(record.record),
             pool=key,
             catalog_hits=records.record_catalog_hits(record.record, known_ids=ids),
+            hell=bool(record.record[0x1A] & 0x10),
+            hell_skill=struct.unpack_from("<H", record.record, 0x10)[0],
+            enhanced_skill=struct.unpack_from("<H", record.record, 0x12)[0],
         ))
     return tuple(views)
 

@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.5.0 highlights
+## Version 1.6.0 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -76,6 +76,10 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   local pools, Graces/Sets and equipment names without network requests.
 
 ### Save rules and limits
+- **Weapon-only skills:** ordinary R5 melee weapons can edit Enhanced Martial
+  Arts only when DLC2 + Shura is unlocked; Hell weapons refuse them. Eligible
+  ordinary weapons can convert to Hell (marker, Hell art, enhanced cleared),
+  and Hell weapons can convert back to ordinary then receive enhanced arts.
 - **Picture Scrolls** can edit level (0..200, writing both level mirrors) and
   rarity (3..5, writing both rarity bytes), following the sibling generator's
   header patch. Seed, type, recommended level and transfer fields are kept.
@@ -159,7 +163,7 @@ transfer buttons are not implemented in this release.
 
 ## Version information
 
-- Current version: **1.5.0**.
+- Current version: **1.6.0**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

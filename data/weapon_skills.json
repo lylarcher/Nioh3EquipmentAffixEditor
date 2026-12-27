@@ -1,0 +1,7409 @@
+{
+ "schema": "nioh3-weapon-skills/v1",
+ "source": "PC 3.1.1.0 archive_03 ord 351/282 + archive_17 zh/en localization; cross-checked with Nioh3-Scroll-Generator documentation",
+ "enhanced": [
+  {
+   "skill": 37299,
+   "family": 0,
+   "flags": 1053716,
+   "kind": "damage_50",
+   "name": "居合",
+   "name_en": "Iai Quickdraw"
+  },
+  {
+   "skill": 47443,
+   "family": 0,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "踢击",
+   "name_en": "Kick"
+  },
+  {
+   "skill": 23759,
+   "family": 0,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "水影",
+   "name_en": "Water Shadow"
+  },
+  {
+   "skill": 53674,
+   "family": 0,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "胧",
+   "name_en": "Haze"
+  },
+  {
+   "skill": 3303,
+   "family": 1,
+   "flags": 1049608,
+   "kind": "damage_50",
+   "name": "胧　贰",
+   "name_en": "Haze II"
+  },
+  {
+   "skill": 41859,
+   "family": 0,
+   "flags": 2359300,
+   "kind": "secondary_20",
+   "name": "逆波",
+   "name_en": "Backwave"
+  },
+  {
+   "skill": 58867,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "残月",
+   "name_en": "Morning Moon"
+  },
+  {
+   "skill": 44168,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞天剑",
+   "name_en": "Heaven Flash"
+  },
+  {
+   "skill": 44748,
+   "family": 0,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "山风",
+   "name_en": "Tempest"
+  },
+  {
+   "skill": 22086,
+   "family": 0,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "暗影剑",
+   "name_en": "Shadow Sword"
+  },
+  {
+   "skill": 24775,
+   "family": 0,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "剑气",
+   "name_en": "Sword Ki"
+  },
+  {
+   "skill": 3194,
+   "family": 4,
+   "flags": 5242884,
+   "kind": "damage_50",
+   "name": "枪体变",
+   "name_en": "Spear Flourish"
+  },
+  {
+   "skill": 40668,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "风车",
+   "name_en": "Windmill"
+  },
+  {
+   "skill": 20231,
+   "family": 4,
+   "flags": 2360324,
+   "kind": "secondary_20",
+   "name": "捕缚",
+   "name_en": "Twirl"
+  },
+  {
+   "skill": 35242,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "后退斩",
+   "name_en": "Back Slash"
+  },
+  {
+   "skill": 42721,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞猿",
+   "name_en": "Flying Monkey"
+  },
+  {
+   "skill": 58240,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "封动",
+   "name_en": "Entangle"
+  },
+  {
+   "skill": 12746,
+   "family": 4,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "空木踢",
+   "name_en": "Pole Kick"
+  },
+  {
+   "skill": 20496,
+   "family": 4,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "闪身",
+   "name_en": "Body Swap"
+  },
+  {
+   "skill": 87,
+   "family": 4,
+   "flags": 6291460,
+   "kind": "secondary_20",
+   "name": "云霓",
+   "name_en": "Rainbow Ruse"
+  },
+  {
+   "skill": 18523,
+   "family": 4,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "鸣山",
+   "name_en": "Resounding Lunge"
+  },
+  {
+   "skill": 52754,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "凶陀螺",
+   "name_en": "Mad Spinner"
+  },
+  {
+   "skill": 3483,
+   "family": 5,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "天地",
+   "name_en": "Heaven and Earth"
+  },
+  {
+   "skill": 10627,
+   "family": 5,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "拨云",
+   "name_en": "Cloud Crush"
+  },
+  {
+   "skill": 32128,
+   "family": 5,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "地鸣",
+   "name_en": "Rumbling Earth"
+  },
+  {
+   "skill": 51864,
+   "family": 5,
+   "flags": 2098212,
+   "kind": "secondary_20",
+   "name": "轰压",
+   "name_en": "Roar"
+  },
+  {
+   "skill": 26117,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "夜叉岚",
+   "name_en": "Spirit Storm"
+  },
+  {
+   "skill": 24711,
+   "family": 5,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "碎弓手",
+   "name_en": "Southpaw"
+  },
+  {
+   "skill": 18802,
+   "family": 2,
+   "flags": 1053716,
+   "kind": "damage_50",
+   "name": "十字斩",
+   "name_en": "Sign of the Cross"
+  },
+  {
+   "skill": 6616,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "野风",
+   "name_en": "Windstorm"
+  },
+  {
+   "skill": 16934,
+   "family": 2,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "风神",
+   "name_en": "God of Wind"
+  },
+  {
+   "skill": 20951,
+   "family": 2,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "乱斩",
+   "name_en": "Random Slice"
+  },
+  {
+   "skill": 39119,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "水形剑",
+   "name_en": "Water Sword"
+  },
+  {
+   "skill": 49150,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "水形剑",
+   "name_en": "Water Sword"
+  },
+  {
+   "skill": 33235,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "樱花",
+   "name_en": "Cherry Blossom"
+  },
+  {
+   "skill": 30741,
+   "family": 2,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "秘剑·矢车",
+   "name_en": "Piercing Wheel"
+  },
+  {
+   "skill": 24402,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞龙剑",
+   "name_en": "Dual Dragon"
+  },
+  {
+   "skill": 15286,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "黑藤",
+   "name_en": "Black Vines"
+  },
+  {
+   "skill": 8312,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "蛇咬",
+   "name_en": "Serpent Strike"
+  },
+  {
+   "skill": 40208,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "薮斩",
+   "name_en": "Reaper"
+  },
+  {
+   "skill": 4649,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "荒旋风",
+   "name_en": "Whirlwind"
+  },
+  {
+   "skill": 36019,
+   "family": 6,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "缠击",
+   "name_en": "Tangle Strike"
+  },
+  {
+   "skill": 34685,
+   "family": 6,
+   "flags": 2359300,
+   "kind": "secondary_20",
+   "name": "足缄",
+   "name_en": "Foot Sweep"
+  },
+  {
+   "skill": 33381,
+   "family": 6,
+   "flags": 2359300,
+   "kind": "secondary_20",
+   "name": "八重垣",
+   "name_en": "Masterful Guard"
+  },
+  {
+   "skill": 39497,
+   "family": 6,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "退击",
+   "name_en": "Retreating Strike"
+  },
+  {
+   "skill": 42612,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "红椿",
+   "name_en": "Crimson Flurry"
+  },
+  {
+   "skill": 19946,
+   "family": 6,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "疾风踢",
+   "name_en": "Whirlwind Kick"
+  },
+  {
+   "skill": 5656,
+   "family": 6,
+   "flags": 1056772,
+   "kind": "damage_50",
+   "name": "狩天鼠",
+   "name_en": "Leaping Strike"
+  },
+  {
+   "skill": 3859,
+   "family": 6,
+   "flags": 1114116,
+   "kind": "damage_50",
+   "name": "刃车",
+   "name_en": "Blade Spin"
+  },
+  {
+   "skill": 57283,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "枭",
+   "name_en": "Bird of Prey"
+  },
+  {
+   "skill": 10816,
+   "family": 6,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "蛇咬阵",
+   "name_en": "Serpent Bite"
+  },
+  {
+   "skill": 885,
+   "family": 0,
+   "flags": 1049652,
+   "kind": "damage_50",
+   "name": "虎冲",
+   "name_en": "Tiger Sprint"
+  },
+  {
+   "skill": 57148,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "绝妙剑",
+   "name_en": "Sword of Discernment"
+  },
+  {
+   "skill": 14152,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "旭光",
+   "name_en": "Morning Light"
+  },
+  {
+   "skill": 1542,
+   "family": 1,
+   "flags": 1082372,
+   "kind": "hell_override_no_extra",
+   "name": "旭光",
+   "name_en": "Morning Light"
+  },
+  {
+   "skill": 60950,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "燕返",
+   "name_en": "Swallow's Wing"
+  },
+  {
+   "skill": 63047,
+   "family": 0,
+   "flags": 1049620,
+   "kind": "damage_50",
+   "name": "小夜时雨",
+   "name_en": "Night Rain"
+  },
+  {
+   "skill": 6668,
+   "family": 4,
+   "flags": 2098212,
+   "kind": "secondary_20",
+   "name": "枪压",
+   "name_en": "Spear Shove"
+  },
+  {
+   "skill": 40220,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "千鸟",
+   "name_en": "Chidori"
+  },
+  {
+   "skill": 62357,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "水车",
+   "name_en": "Water Wheel"
+  },
+  {
+   "skill": 36085,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "磊落",
+   "name_en": "Spearfall"
+  },
+  {
+   "skill": 11989,
+   "family": 4,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "枪尾返",
+   "name_en": "Spear Bash"
+  },
+  {
+   "skill": 13016,
+   "family": 4,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "螺旋风",
+   "name_en": "Tornado"
+  },
+  {
+   "skill": 31018,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "卧龙枪",
+   "name_en": "Rising Dragon"
+  },
+  {
+   "skill": 29364,
+   "family": 4,
+   "flags": 5242880,
+   "kind": "damage_50",
+   "name": "无双富岳",
+   "name_en": "Merciless Barrage"
+  },
+  {
+   "skill": 57941,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "拔山盖世",
+   "name_en": "Titanic Strength"
+  },
+  {
+   "skill": 16405,
+   "family": 5,
+   "flags": 1119236,
+   "kind": "damage_50",
+   "name": "伐巨木",
+   "name_en": "Lumber Chop"
+  },
+  {
+   "skill": 42411,
+   "family": 5,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "夜叉风",
+   "name_en": "Spirit Wind"
+  },
+  {
+   "skill": 1693,
+   "family": 5,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "修罗三闪",
+   "name_en": "Tri-Spark"
+  },
+  {
+   "skill": 1478,
+   "family": 5,
+   "flags": 2098212,
+   "kind": "secondary_20",
+   "name": "岩槌",
+   "name_en": "Stone Mallet"
+  },
+  {
+   "skill": 37636,
+   "family": 2,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "流·天",
+   "name_en": "Heavenly Flow"
+  },
+  {
+   "skill": 31406,
+   "family": 2,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "流·地",
+   "name_en": "Earthly Flow"
+  },
+  {
+   "skill": 34020,
+   "family": 2,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "百舌鸟",
+   "name_en": "The Shrike"
+  },
+  {
+   "skill": 2905,
+   "family": 2,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "月影",
+   "name_en": "Moon Shadow"
+  },
+  {
+   "skill": 53935,
+   "family": 3,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "月影",
+   "name_en": "Moon Shadow"
+  },
+  {
+   "skill": 37827,
+   "family": 7,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "轰雷",
+   "name_en": "Groundquake"
+  },
+  {
+   "skill": 33025,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "呼子鸟",
+   "name_en": "Cuckoo's Call"
+  },
+  {
+   "skill": 38967,
+   "family": 7,
+   "flags": 1053716,
+   "kind": "damage_50",
+   "name": "拔即斩",
+   "name_en": "Imperative Strike"
+  },
+  {
+   "skill": 26060,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "雪月花",
+   "name_en": "Moonlit Snow"
+  },
+  {
+   "skill": 45924,
+   "family": 7,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "里槌",
+   "name_en": "Tail Strike"
+  },
+  {
+   "skill": 55186,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "钓瓶月",
+   "name_en": "Twin Moons"
+  },
+  {
+   "skill": 45995,
+   "family": 7,
+   "flags": 2098212,
+   "kind": "secondary_20",
+   "name": "荒波",
+   "name_en": "Crashing Waves"
+  },
+  {
+   "skill": 62818,
+   "family": 7,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "牛突",
+   "name_en": "Charging Bull"
+  },
+  {
+   "skill": 40505,
+   "family": 7,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "虎爪太刀",
+   "name_en": "Tiger's Blade"
+  },
+  {
+   "skill": 35257,
+   "family": 7,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "逆水",
+   "name_en": "Retrograde Flow"
+  },
+  {
+   "skill": 34222,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "晓光",
+   "name_en": "Dawn's Light"
+  },
+  {
+   "skill": 25292,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "朝风·天",
+   "name_en": "Waking Winds: Heaven"
+  },
+  {
+   "skill": 31701,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "朝风·人",
+   "name_en": "Waking Winds: Man"
+  },
+  {
+   "skill": 57374,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "朝风·地",
+   "name_en": "Waking Winds: Earth"
+  },
+  {
+   "skill": 654,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "夕风·天",
+   "name_en": "Sunset Breeze: Heaven"
+  },
+  {
+   "skill": 34566,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "夕风·人",
+   "name_en": "Sunset Breeze: Man"
+  },
+  {
+   "skill": 16300,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "夕风·地",
+   "name_en": "Sunset Breeze: Earth"
+  },
+  {
+   "skill": 19597,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "秘剑·燕返",
+   "name_en": "Swallow's Wing"
+  },
+  {
+   "skill": 51769,
+   "family": 7,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "猪儿扭倒",
+   "name_en": "Bolting Boar"
+  },
+  {
+   "skill": 29162,
+   "family": 7,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "不动架式",
+   "name_en": "Undaunted"
+  },
+  {
+   "skill": 34483,
+   "family": 8,
+   "flags": 5242884,
+   "kind": "damage_50",
+   "name": "鬼舞",
+   "name_en": "Demon Dance"
+  },
+  {
+   "skill": 42508,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "泰山崩",
+   "name_en": "Mountain Breaker"
+  },
+  {
+   "skill": 8873,
+   "family": 8,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "虎颚破",
+   "name_en": "Tiger Bite"
+  },
+  {
+   "skill": 19784,
+   "family": 8,
+   "flags": 6553604,
+   "kind": "secondary_20",
+   "name": "金城汤池",
+   "name_en": "Impenetrability"
+  },
+  {
+   "skill": 50543,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "乱狮子",
+   "name_en": "Wild Lions"
+  },
+  {
+   "skill": 17574,
+   "family": 8,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "推突",
+   "name_en": "Shove"
+  },
+  {
+   "skill": 9034,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "扫脚",
+   "name_en": "Sweeping Kick"
+  },
+  {
+   "skill": 41781,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "红莲",
+   "name_en": "Crimson Lotus"
+  },
+  {
+   "skill": 50432,
+   "family": 8,
+   "flags": 2162724,
+   "kind": "secondary_20",
+   "name": "寸劲",
+   "name_en": "Urgency"
+  },
+  {
+   "skill": 28439,
+   "family": 8,
+   "flags": 1114116,
+   "kind": "damage_50",
+   "name": "闪步",
+   "name_en": "Fleetfoot"
+  },
+  {
+   "skill": 36909,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "修罗连舞碎",
+   "name_en": "Storm of Strikes"
+  },
+  {
+   "skill": 48685,
+   "family": 8,
+   "flags": 1056772,
+   "kind": "damage_50",
+   "name": "御神火",
+   "name_en": "Sacred Fire"
+  },
+  {
+   "skill": 8337,
+   "family": 8,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "飞车",
+   "name_en": "Flying Chariot"
+  },
+  {
+   "skill": 43291,
+   "family": 8,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "蜂突",
+   "name_en": "Wasp Sting"
+  },
+  {
+   "skill": 61393,
+   "family": 8,
+   "flags": 2113540,
+   "kind": "secondary_20",
+   "name": "飞锥",
+   "name_en": "Flying Drill"
+  },
+  {
+   "skill": 19012,
+   "family": 8,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "旋退",
+   "name_en": "Whirling Retreat"
+  },
+  {
+   "skill": 11740,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "贪狼",
+   "name_en": "Wolf's Rage"
+  },
+  {
+   "skill": 31417,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "太山发止",
+   "name_en": "Piercing Hurl"
+  },
+  {
+   "skill": 53792,
+   "family": 9,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "鬼挫",
+   "name_en": "Demon Undercut"
+  },
+  {
+   "skill": 41643,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "日月发止",
+   "name_en": "Dual Hurl"
+  },
+  {
+   "skill": 7324,
+   "family": 9,
+   "flags": 2359300,
+   "kind": "secondary_20",
+   "name": "茨垣",
+   "name_en": "Spiked Wall"
+  },
+  {
+   "skill": 40106,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "鹫影",
+   "name_en": "Eagle's Shadow"
+  },
+  {
+   "skill": 17187,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "破八阵",
+   "name_en": "Lethal Barrage"
+  },
+  {
+   "skill": 2945,
+   "family": 9,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "伏蟹",
+   "name_en": "Spinning Crab"
+  },
+  {
+   "skill": 61323,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "天杀",
+   "name_en": "Death from Above"
+  },
+  {
+   "skill": 15265,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "群星发止",
+   "name_en": "Chain Hurl"
+  },
+  {
+   "skill": 4823,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "太山发止　阳",
+   "name_en": "Piercing Hurl: Light"
+  },
+  {
+   "skill": 4085,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "日月发止　阳",
+   "name_en": "Dual Hurl: Light"
+  },
+  {
+   "skill": 30667,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "太山发止　阴",
+   "name_en": "Piercing Hurl: Shadow"
+  },
+  {
+   "skill": 4727,
+   "family": 9,
+   "flags": 1052676,
+   "kind": "damage_50",
+   "name": "日月发止　阴",
+   "name_en": "Dual Hurl: Shadow"
+  },
+  {
+   "skill": 33936,
+   "family": 9,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "瓦崩",
+   "name_en": "Tile Shaker"
+  },
+  {
+   "skill": 38211,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "冰雨",
+   "name_en": "Biting Hail"
+  },
+  {
+   "skill": 16406,
+   "family": 9,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "周天发止",
+   "name_en": "Heaven's Clash"
+  },
+  {
+   "skill": 13652,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "蜻蜓",
+   "name_en": "Dragonfly"
+  },
+  {
+   "skill": 7344,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "翻越御山",
+   "name_en": "Mountain Climber"
+  },
+  {
+   "skill": 29660,
+   "family": 9,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "黑风发止",
+   "name_en": "Advancing Storm"
+  },
+  {
+   "skill": 55005,
+   "family": 9,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "连钟",
+   "name_en": "Bell Ringer"
+  },
+  {
+   "skill": 27862,
+   "family": 9,
+   "flags": 1052692,
+   "kind": "damage_50",
+   "name": "石火迅雷",
+   "name_en": "Greased Lightning"
+  },
+  {
+   "skill": 46330,
+   "family": 9,
+   "flags": 1052692,
+   "kind": "damage_50",
+   "name": "磐碎发止",
+   "name_en": "Boulder Breaker"
+  },
+  {
+   "skill": 28342,
+   "family": 9,
+   "flags": 1081348,
+   "kind": "hell_override_no_extra",
+   "name": "地杀",
+   "name_en": "Arise"
+  },
+  {
+   "skill": 56757,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "慈悲裁",
+   "name_en": "Merciful Retribution"
+  },
+  {
+   "skill": 6763,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "涅槃裁",
+   "name_en": "Divine Retribution"
+  },
+  {
+   "skill": 24051,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "众生裁",
+   "name_en": "Mortal Retribution"
+  },
+  {
+   "skill": 42265,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "凝心裁",
+   "name_en": "Focused Retribution"
+  },
+  {
+   "skill": 1067,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "尘劫裁",
+   "name_en": "Infinite Retribution"
+  },
+  {
+   "skill": 19817,
+   "family": 10,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "印堂锋",
+   "name_en": "Mind's Edge"
+  },
+  {
+   "skill": 15399,
+   "family": 10,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "眩惑锋",
+   "name_en": "Blinding Edge"
+  },
+  {
+   "skill": 32519,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "流舞锋",
+   "name_en": "Fleeting Edge"
+  },
+  {
+   "skill": 63718,
+   "family": 10,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "风柳锋",
+   "name_en": "Tranquil Edge"
+  },
+  {
+   "skill": 29476,
+   "family": 10,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "报应",
+   "name_en": "Just Reprisal"
+  },
+  {
+   "skill": 15543,
+   "family": 10,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "激浪刃",
+   "name_en": "Calamitous Blade"
+  },
+  {
+   "skill": 26604,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "闪突刃",
+   "name_en": "Transient Blade"
+  },
+  {
+   "skill": 48793,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "回天刃",
+   "name_en": "Whirling Blade"
+  },
+  {
+   "skill": 57637,
+   "family": 10,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "地旋刃",
+   "name_en": "Skyward Blade"
+  },
+  {
+   "skill": 62779,
+   "family": 10,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "落雷刃",
+   "name_en": "Lightning Blade"
+  },
+  {
+   "skill": 30110,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "转变裁",
+   "name_en": "Switch Stance: Retribution"
+  },
+  {
+   "skill": 12001,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "转变锋",
+   "name_en": "Switch Stance: Edge"
+  },
+  {
+   "skill": 1209,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "转变刃",
+   "name_en": "Switch Stance: Blade"
+  },
+  {
+   "skill": 28352,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "三途行",
+   "name_en": "The Path of Three"
+  },
+  {
+   "skill": 40403,
+   "family": 10,
+   "flags": 1119284,
+   "kind": "damage_50",
+   "name": "瑞云",
+   "name_en": "Thin Air"
+  },
+  {
+   "skill": 53731,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "跃钓瓶",
+   "name_en": "Seesaw Strike"
+  },
+  {
+   "skill": 39885,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "双龙乱舞",
+   "name_en": "Dragon Dance"
+  },
+  {
+   "skill": 42602,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "缭乱棍",
+   "name_en": "Unruly Revolution"
+  },
+  {
+   "skill": 14552,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "扫蛇棍",
+   "name_en": "Serpent Sweep"
+  },
+  {
+   "skill": 42892,
+   "family": 11,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "笠之下",
+   "name_en": "Deft Counter"
+  },
+  {
+   "skill": 48300,
+   "family": 11,
+   "flags": 1310724,
+   "kind": "damage_50",
+   "name": "止臂",
+   "name_en": "Shockstopper"
+  },
+  {
+   "skill": 57288,
+   "family": 11,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "压胫",
+   "name_en": "Shin Crusher"
+  },
+  {
+   "skill": 63678,
+   "family": 11,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "横击棍",
+   "name_en": "Side Splitter"
+  },
+  {
+   "skill": 27815,
+   "family": 11,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "皓月棍",
+   "name_en": "Radiant Moon"
+  },
+  {
+   "skill": 11776,
+   "family": 11,
+   "flags": 2097156,
+   "kind": "secondary_20",
+   "name": "虚空棍",
+   "name_en": "Fill the Void"
+  },
+  {
+   "skill": 8842,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "伏虎咆哮",
+   "name_en": "Roar Power"
+  },
+  {
+   "skill": 25373,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "鸾凤双鸣",
+   "name_en": "Twin Phoenix"
+  },
+  {
+   "skill": 1305,
+   "family": 12,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "无极",
+   "name_en": "Limitless"
+  },
+  {
+   "skill": 28870,
+   "family": 12,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "手刀击",
+   "name_en": "Knifehand Strike"
+  },
+  {
+   "skill": 8308,
+   "family": 12,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "驱钟馗",
+   "name_en": "Reckless Charge"
+  },
+  {
+   "skill": 21282,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "五月雨踢击",
+   "name_en": "Kick Cycle"
+  },
+  {
+   "skill": 44874,
+   "family": 12,
+   "flags": 1311748,
+   "kind": "damage_50",
+   "name": "柊",
+   "name_en": "Opportunist"
+  },
+  {
+   "skill": 54392,
+   "family": 12,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "旋踢",
+   "name_en": "Spinning Kicks"
+  },
+  {
+   "skill": 27231,
+   "family": 12,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "弓势拳",
+   "name_en": "Archer's Impact"
+  },
+  {
+   "skill": 31715,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "踏鸣",
+   "name_en": "Stomp"
+  },
+  {
+   "skill": 19122,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞天拳",
+   "name_en": "Flying Fist"
+  },
+  {
+   "skill": 3021,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "击楔",
+   "name_en": "Fracture Foe"
+  },
+  {
+   "skill": 27645,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "卷落",
+   "name_en": "Takedown"
+  },
+  {
+   "skill": 49630,
+   "family": 12,
+   "flags": 5242884,
+   "kind": "damage_50",
+   "name": "谷风",
+   "name_en": "Rising Gale"
+  },
+  {
+   "skill": 62797,
+   "family": 12,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "崩矢仓",
+   "name_en": "Battering Ram"
+  },
+  {
+   "skill": 20191,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "伏地",
+   "name_en": "Defensive Drop"
+  },
+  {
+   "skill": 14618,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "强抓",
+   "name_en": "Iron Grip"
+  },
+  {
+   "skill": 33965,
+   "family": 12,
+   "flags": 1057796,
+   "kind": "damage_50",
+   "name": "天破",
+   "name_en": "Heavenly Strike"
+  },
+  {
+   "skill": 65150,
+   "family": 12,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "舞踢",
+   "name_en": "Dancing Kick"
+  },
+  {
+   "skill": 6138,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "流影斩",
+   "name_en": "Flowing Shadow"
+  },
+  {
+   "skill": 29552,
+   "family": 1,
+   "flags": 5244420,
+   "kind": "damage_50",
+   "name": "落饭纲",
+   "name_en": "Izuna Drop"
+  },
+  {
+   "skill": 50249,
+   "family": 13,
+   "flags": 5244420,
+   "kind": "damage_50",
+   "name": "落饭纲",
+   "name_en": "Izuna Drop"
+  },
+  {
+   "skill": 3969,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "无间",
+   "name_en": "Beyond Infinity"
+  },
+  {
+   "skill": 1657,
+   "family": 12,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "伏地",
+   "name_en": "Defensive Drop"
+  },
+  {
+   "skill": 22374,
+   "family": 4,
+   "flags": 1053732,
+   "kind": "damage_50",
+   "name": "回天冲",
+   "name_en": "Twisting Spear"
+  },
+  {
+   "skill": 64754,
+   "family": 4,
+   "flags": 1049632,
+   "kind": "damage_50",
+   "name": "乱击枪",
+   "name_en": "Wild Spear"
+  },
+  {
+   "skill": 8133,
+   "family": 5,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "熊威",
+   "name_en": "Bear's Bane"
+  },
+  {
+   "skill": 60600,
+   "family": 5,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "荒驹",
+   "name_en": "Rampage"
+  },
+  {
+   "skill": 44405,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "退斧",
+   "name_en": "Retreating Axe"
+  },
+  {
+   "skill": 55701,
+   "family": 2,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "雷神",
+   "name_en": "Raijin"
+  },
+  {
+   "skill": 22724,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "流·人",
+   "name_en": "Mortal Flow"
+  },
+  {
+   "skill": 37623,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "缚绝",
+   "name_en": "Deliverance"
+  },
+  {
+   "skill": 57471,
+   "family": 6,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "乱天龙",
+   "name_en": "Renegade Dragon"
+  },
+  {
+   "skill": 58878,
+   "family": 7,
+   "flags": 1053732,
+   "kind": "damage_50",
+   "name": "破突",
+   "name_en": "Devastating Rush"
+  },
+  {
+   "skill": 14700,
+   "family": 8,
+   "flags": 1052708,
+   "kind": "damage_50",
+   "name": "绝招寸劲",
+   "name_en": "Focused Strike"
+  },
+  {
+   "skill": 16758,
+   "family": 8,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "天上莲",
+   "name_en": "Heavenly Chain"
+  },
+  {
+   "skill": 4213,
+   "family": 2,
+   "flags": 2163716,
+   "kind": "secondary_20",
+   "name": "不逊罚",
+   "name_en": "Punish the Proud"
+  },
+  {
+   "skill": 45410,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "月风扫斩",
+   "name_en": "Windswept"
+  },
+  {
+   "skill": 56231,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "巴吹雪",
+   "name_en": "Swirling Snow"
+  },
+  {
+   "skill": 28956,
+   "family": 0,
+   "flags": 1053732,
+   "kind": "damage_50",
+   "name": "夜叉一文字",
+   "name_en": "True and Through"
+  },
+  {
+   "skill": 33174,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "双头斩",
+   "name_en": "Double-Headed Slice"
+  },
+  {
+   "skill": 60466,
+   "family": 4,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "婆娑罗三段",
+   "name_en": "Triple Threat"
+  },
+  {
+   "skill": 6898,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "鞍马剑舞",
+   "name_en": "Kurama Sword Dance"
+  },
+  {
+   "skill": 58797,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "鞍马剑舞",
+   "name_en": "Kurama Sword Dance"
+  },
+  {
+   "skill": 62197,
+   "family": 0,
+   "flags": 1050112,
+   "kind": "damage_50",
+   "name": "秘剑·泽雾",
+   "name_en": "Flowing Mist"
+  },
+  {
+   "skill": 22411,
+   "family": 0,
+   "flags": 1049092,
+   "kind": "damage_50",
+   "name": "圆月剑",
+   "name_en": "Blue Moon"
+  },
+  {
+   "skill": 63562,
+   "family": 0,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "逆风剑",
+   "name_en": "Reverse Impact"
+  },
+  {
+   "skill": 10213,
+   "family": 4,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "田乐刺",
+   "name_en": "Fatal Thrust"
+  },
+  {
+   "skill": 5781,
+   "family": 5,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "上踢",
+   "name_en": "High Kick"
+  },
+  {
+   "skill": 63826,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "涡龙斩",
+   "name_en": "Spinning Dragon"
+  },
+  {
+   "skill": 63238,
+   "family": 3,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "涡龙斩",
+   "name_en": "Spinning Dragon"
+  },
+  {
+   "skill": 39044,
+   "family": 2,
+   "flags": 5242884,
+   "kind": "damage_50",
+   "name": "霜风",
+   "name_en": "Winter Wind"
+  },
+  {
+   "skill": 32692,
+   "family": 6,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "掷钓瓶",
+   "name_en": "Deadly Mark"
+  },
+  {
+   "skill": 28911,
+   "family": 6,
+   "flags": 1311756,
+   "kind": "damage_50",
+   "name": "鬼蜂",
+   "name_en": "Hornet Sting"
+  },
+  {
+   "skill": 38916,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "里太刀·雪月花",
+   "name_en": "Moonlit Snow Redux"
+  },
+  {
+   "skill": 51260,
+   "family": 7,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "云耀剑",
+   "name_en": "Thunderbolt"
+  },
+  {
+   "skill": 8226,
+   "family": 8,
+   "flags": 1049612,
+   "kind": "damage_50",
+   "name": "鬼奔",
+   "name_en": "Demon Dash"
+  },
+  {
+   "skill": 8252,
+   "family": 9,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "番鹰",
+   "name_en": "Dual Hawks"
+  },
+  {
+   "skill": 32593,
+   "family": 9,
+   "flags": 1049608,
+   "kind": "damage_50",
+   "name": "胧击",
+   "name_en": "Haze Strike"
+  },
+  {
+   "skill": 21400,
+   "family": 9,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "登瀑",
+   "name_en": "Scaling Waterfall"
+  },
+  {
+   "skill": 23638,
+   "family": 9,
+   "flags": 2114568,
+   "kind": "secondary_20",
+   "name": "逆落踵击",
+   "name_en": "Plummet"
+  },
+  {
+   "skill": 37883,
+   "family": 9,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "火钻杵",
+   "name_en": "Fire Foot Drill"
+  },
+  {
+   "skill": 34677,
+   "family": 9,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "黑鸟暗夜",
+   "name_en": "Roundabout"
+  },
+  {
+   "skill": 60279,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "三千风",
+   "name_en": "Cyclone"
+  },
+  {
+   "skill": 16384,
+   "family": 10,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "虚空脚",
+   "name_en": "Kibosh Kicker"
+  },
+  {
+   "skill": 31648,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "乱伐轮",
+   "name_en": "Arc of Chaos"
+  },
+  {
+   "skill": 31427,
+   "family": 11,
+   "flags": 1114116,
+   "kind": "damage_50",
+   "name": "龙虎天地",
+   "name_en": "Changing Ways"
+  },
+  {
+   "skill": 49571,
+   "family": 13,
+   "flags": 1115140,
+   "kind": "damage_50",
+   "name": "无间",
+   "name_en": "Beyond Infinity"
+  },
+  {
+   "skill": 46529,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "柊",
+   "name_en": "Opportunist"
+  },
+  {
+   "skill": 16544,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞天拳",
+   "name_en": "Flying Fist"
+  },
+  {
+   "skill": 62595,
+   "family": 13,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "旋踢",
+   "name_en": "Spinning Kicks"
+  },
+  {
+   "skill": 41686,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "击楔",
+   "name_en": "Fracture Foe"
+  },
+  {
+   "skill": 10350,
+   "family": 1,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "鸢十字",
+   "name_en": "Kite Cross"
+  },
+  {
+   "skill": 37596,
+   "family": 0,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "天雷",
+   "name_en": "Thunder Strike"
+  },
+  {
+   "skill": 3817,
+   "family": 6,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "飞陀螺",
+   "name_en": "Flying Top"
+  },
+  {
+   "skill": 20858,
+   "family": 6,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "梢断",
+   "name_en": "Pollard"
+  },
+  {
+   "skill": 61195,
+   "family": 6,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "横扫斩击",
+   "name_en": "Reedcutter"
+  },
+  {
+   "skill": 33443,
+   "family": 4,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "涡雷",
+   "name_en": "Lightning Vortex"
+  },
+  {
+   "skill": 36158,
+   "family": 7,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "碎石飞袭",
+   "name_en": "Stone Volley"
+  },
+  {
+   "skill": 10961,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "切削刀",
+   "name_en": "Severing Blade"
+  },
+  {
+   "skill": 19110,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "地扫斩",
+   "name_en": "Ground Sweeper"
+  },
+  {
+   "skill": 7187,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "放牙",
+   "name_en": "Fang Toss"
+  },
+  {
+   "skill": 60136,
+   "family": 5,
+   "flags": 6291460,
+   "kind": "secondary_20",
+   "name": "胜势猛冲",
+   "name_en": "Victory Rush"
+  },
+  {
+   "skill": 911,
+   "family": 5,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "退斧",
+   "name_en": "Retreating Axe"
+  },
+  {
+   "skill": 34101,
+   "family": 5,
+   "flags": 1074180,
+   "kind": "damage_50",
+   "name": "霹雳",
+   "name_en": "Thunderous Crash"
+  },
+  {
+   "skill": 25061,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "虚空突刺",
+   "name_en": "Hollow Stab"
+  },
+  {
+   "skill": 62565,
+   "family": 1,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "车踢",
+   "name_en": "Wagon Kick"
+  },
+  {
+   "skill": 11725,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "影风",
+   "name_en": "Shadow Cyclone"
+  },
+  {
+   "skill": 58149,
+   "family": 1,
+   "flags": 1057796,
+   "kind": "damage_50",
+   "name": "冲天斩",
+   "name_en": "Sky Piercer"
+  },
+  {
+   "skill": 2769,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "迅疾天刀",
+   "name_en": "Cloudrunner Blade"
+  },
+  {
+   "skill": 16400,
+   "family": 1,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "扫踢",
+   "name_en": "Kickslash"
+  },
+  {
+   "skill": 44725,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "影燕",
+   "name_en": "Swallow Slash"
+  },
+  {
+   "skill": 47474,
+   "family": 1,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "裂空",
+   "name_en": "Sky Rift"
+  },
+  {
+   "skill": 36972,
+   "family": 1,
+   "flags": 2180100,
+   "kind": "secondary_20",
+   "name": "鹰爪",
+   "name_en": "Falcon Kick"
+  },
+  {
+   "skill": 27208,
+   "family": 13,
+   "flags": 2163716,
+   "kind": "secondary_20",
+   "name": "跃鹿",
+   "name_en": "Flying Buck"
+  },
+  {
+   "skill": 2521,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "乱裂",
+   "name_en": "Chaotic Cleave"
+  },
+  {
+   "skill": 6808,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "胧扫斩",
+   "name_en": "Mist Slash"
+  },
+  {
+   "skill": 14416,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "乱舞陀螺",
+   "name_en": "Twirling Top"
+  },
+  {
+   "skill": 36091,
+   "family": 13,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "逆蜻蛉",
+   "name_en": "Dragonfly Reversal"
+  },
+  {
+   "skill": 28578,
+   "family": 13,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "直刺",
+   "name_en": "Impact Punch"
+  },
+  {
+   "skill": 10790,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "虎旋风",
+   "name_en": "Whirling Tiger"
+  },
+  {
+   "skill": 64770,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "弓势拳",
+   "name_en": "Archer's Impact"
+  },
+  {
+   "skill": 29760,
+   "family": 10,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "浑振",
+   "name_en": "Repercussion"
+  },
+  {
+   "skill": 58427,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "外割斩",
+   "name_en": "Side Swipe"
+  },
+  {
+   "skill": 9603,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "猛进",
+   "name_en": "Sickle Spin"
+  },
+  {
+   "skill": 44411,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "后退劈",
+   "name_en": "Retreating Slash"
+  },
+  {
+   "skill": 32361,
+   "family": 10,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "荒马",
+   "name_en": "Stallion Strike"
+  },
+  {
+   "skill": 16766,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "天裂刀",
+   "name_en": "Cloudsplitter"
+  },
+  {
+   "skill": 16596,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "潜突",
+   "name_en": "Sudden Strike"
+  },
+  {
+   "skill": 49296,
+   "family": 3,
+   "flags": 2360324,
+   "kind": "secondary_20",
+   "name": "风卷",
+   "name_en": "Spinning Gale"
+  },
+  {
+   "skill": 20257,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "引波",
+   "name_en": "Wave Slash"
+  },
+  {
+   "skill": 45849,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "落叶剑",
+   "name_en": "Abscission"
+  },
+  {
+   "skill": 29341,
+   "family": 3,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "发条突刺",
+   "name_en": "Coiled Spring"
+  },
+  {
+   "skill": 5084,
+   "family": 3,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "州流",
+   "name_en": "Drifting Counter"
+  },
+  {
+   "skill": 47688,
+   "family": 3,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "锥陀螺",
+   "name_en": "Spinning Drill"
+  },
+  {
+   "skill": 5391,
+   "family": 3,
+   "flags": 2114564,
+   "kind": "secondary_20",
+   "name": "繁雨",
+   "name_en": "Endless Rain"
+  },
+  {
+   "skill": 6835,
+   "family": 2,
+   "flags": 1057796,
+   "kind": "damage_50",
+   "name": "双龙",
+   "name_en": "Twin Dragons"
+  },
+  {
+   "skill": 31696,
+   "family": 2,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "地裂",
+   "name_en": "Earthrender"
+  },
+  {
+   "skill": 5725,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "格挡斩",
+   "name_en": "Deflecting Cut"
+  },
+  {
+   "skill": 58390,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "鹰狩",
+   "name_en": "Falcon Strike"
+  },
+  {
+   "skill": 41316,
+   "family": 11,
+   "flags": 1048580,
+   "kind": "damage_50",
+   "name": "三武星",
+   "name_en": "Orion's Belt"
+  },
+  {
+   "skill": 52116,
+   "family": 11,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "涡潮",
+   "name_en": "Swirling Tides"
+  },
+  {
+   "skill": 13221,
+   "family": 11,
+   "flags": 1064964,
+   "kind": "damage_50",
+   "name": "蜷曲刺",
+   "name_en": "Coiled Strike"
+  },
+  {
+   "skill": 43472,
+   "family": 11,
+   "flags": 2113540,
+   "kind": "secondary_20",
+   "name": "缠挥",
+   "name_en": "Wrapping Flail"
+  },
+  {
+   "skill": 52470,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "未知武技 0xccf6",
+   "name_en": "Unknown Art 0xccf6"
+  },
+  {
+   "skill": 65142,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "金城突刺",
+   "name_en": "Guard Punch"
+  },
+  {
+   "skill": 12561,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "破竹",
+   "name_en": "Bamboo Split"
+  },
+  {
+   "skill": 22165,
+   "family": 14,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "岩打",
+   "name_en": "Stone Fist"
+  },
+  {
+   "skill": 27762,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "跳跃穿刺",
+   "name_en": "Leaping Fang"
+  },
+  {
+   "skill": 42746,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "斩脱",
+   "name_en": "Parting Slash"
+  },
+  {
+   "skill": 10011,
+   "family": 14,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "拂地",
+   "name_en": "Low Sweep"
+  },
+  {
+   "skill": 5794,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "天冲",
+   "name_en": "Heaven's Impact"
+  },
+  {
+   "skill": 54911,
+   "family": 14,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "冲破",
+   "name_en": "Shield Bash"
+  },
+  {
+   "skill": 24821,
+   "family": 14,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "破城冲",
+   "name_en": "Rending Charge"
+  },
+  {
+   "skill": 7377,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "乱突",
+   "name_en": "Havoc Strike"
+  },
+  {
+   "skill": 12500,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "击盾",
+   "name_en": "Shield Strike"
+  },
+  {
+   "skill": 14285,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "烈风",
+   "name_en": "Slashing Gale"
+  },
+  {
+   "skill": 54997,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "格挡突刺",
+   "name_en": "Slicing Thrust"
+  },
+  {
+   "skill": 65254,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "崩雷",
+   "name_en": "Crushing Thunder"
+  },
+  {
+   "skill": 11887,
+   "family": 14,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "迅雷",
+   "name_en": "Thunderclap"
+  },
+  {
+   "skill": 41409,
+   "family": 14,
+   "flags": 5242884,
+   "kind": "damage_50",
+   "name": "崩解盾击",
+   "name_en": "Breaking Smash"
+  },
+  {
+   "skill": 46443,
+   "family": 15,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "飞圆",
+   "name_en": "Flying Shield"
+  },
+  {
+   "skill": 4871,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "螺旋突刺",
+   "name_en": "Spiral Thrust"
+  },
+  {
+   "skill": 47875,
+   "family": 15,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "蹴闪",
+   "name_en": "Cyclone Kick"
+  },
+  {
+   "skill": 57629,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "蝶舞斩",
+   "name_en": "Slashing Butterfly"
+  },
+  {
+   "skill": 10077,
+   "family": 15,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "轰震",
+   "name_en": "Roaring Tremor"
+  },
+  {
+   "skill": 64390,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "天冲",
+   "name_en": "Heaven's Impact"
+  },
+  {
+   "skill": 13751,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞天踢",
+   "name_en": "Flying Roundhouse"
+  },
+  {
+   "skill": 5120,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞循",
+   "name_en": "Shield Boomerang"
+  },
+  {
+   "skill": 42198,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "风舞",
+   "name_en": "Wind Dance"
+  },
+  {
+   "skill": 35460,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "飞鹫",
+   "name_en": "Flying Eagle"
+  },
+  {
+   "skill": 53830,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "筱突雨",
+   "name_en": "Piercing Downpour"
+  },
+  {
+   "skill": 21983,
+   "family": 15,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "风波",
+   "name_en": "Storm Surge"
+  },
+  {
+   "skill": 24101,
+   "family": 14,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "未知武技 0x5e25",
+   "name_en": "Unknown Art 0x5e25"
+  },
+  {
+   "skill": 24256,
+   "family": 0,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "踢退",
+   "name_en": "Fending Kick"
+  },
+  {
+   "skill": 43097,
+   "family": 0,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "连环刺",
+   "name_en": "Successive Thrusts"
+  },
+  {
+   "skill": 17319,
+   "family": 0,
+   "flags": 1053716,
+   "kind": "damage_50",
+   "name": "天风",
+   "name_en": "Heavenly Wind"
+  },
+  {
+   "skill": 23711,
+   "family": 1,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "巴斩",
+   "name_en": "Crossing Slice"
+  },
+  {
+   "skill": 9646,
+   "family": 1,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "翔鲸",
+   "name_en": "Soaring Whale"
+  },
+  {
+   "skill": 54881,
+   "family": 6,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "返锤",
+   "name_en": "Weight Recall"
+  },
+  {
+   "skill": 33538,
+   "family": 6,
+   "flags": 2163716,
+   "kind": "secondary_20",
+   "name": "翻落",
+   "name_en": "Spinfall"
+  },
+  {
+   "skill": 22723,
+   "family": 2,
+   "flags": 1115172,
+   "kind": "damage_50",
+   "name": "五大转轮",
+   "name_en": "Fivefold Spin"
+  },
+  {
+   "skill": 39058,
+   "family": 2,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "逆旋",
+   "name_en": "Reverse Rotation"
+  },
+  {
+   "skill": 24074,
+   "family": 3,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "回旋溃击",
+   "name_en": "Crushing Roll"
+  },
+  {
+   "skill": 41756,
+   "family": 3,
+   "flags": 2180100,
+   "kind": "secondary_20",
+   "name": "斩踏",
+   "name_en": "Slash Step"
+  },
+  {
+   "skill": 6,
+   "family": 4,
+   "flags": 1065988,
+   "kind": "damage_50",
+   "name": "一枪一掷",
+   "name_en": "Spear Sling"
+  },
+  {
+   "skill": 24065,
+   "family": 4,
+   "flags": 1057796,
+   "kind": "damage_50",
+   "name": "撑竿",
+   "name_en": "Vault Strike"
+  },
+  {
+   "skill": 57310,
+   "family": 5,
+   "flags": 1057796,
+   "kind": "damage_50",
+   "name": "弹簧跃击",
+   "name_en": "Springboard"
+  },
+  {
+   "skill": 10165,
+   "family": 5,
+   "flags": 1119268,
+   "kind": "damage_50",
+   "name": "陀螺劈",
+   "name_en": "Spinning Split"
+  },
+  {
+   "skill": 21201,
+   "family": 7,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "崩岳",
+   "name_en": "Landslide"
+  },
+  {
+   "skill": 27581,
+   "family": 7,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "虎啸",
+   "name_en": "Tiger Roar"
+  },
+  {
+   "skill": 59266,
+   "family": 8,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "云雀",
+   "name_en": "Skylark"
+  },
+  {
+   "skill": 21178,
+   "family": 8,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "回风",
+   "name_en": "Revolving Gale"
+  },
+  {
+   "skill": 16932,
+   "family": 9,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "合岚",
+   "name_en": "United Storm"
+  },
+  {
+   "skill": 17481,
+   "family": 9,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "惊鹿",
+   "name_en": "Deer's Bane"
+  },
+  {
+   "skill": 41395,
+   "family": 10,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "碎斩",
+   "name_en": "Tapering Slice"
+  },
+  {
+   "skill": 34750,
+   "family": 10,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "薙丛",
+   "name_en": "Thicket Sweeper"
+  },
+  {
+   "skill": 22864,
+   "family": 11,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "逆瀑",
+   "name_en": "Reverse Torrent"
+  },
+  {
+   "skill": 17074,
+   "family": 11,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "旋舞穿刺",
+   "name_en": "Dancing Drill"
+  },
+  {
+   "skill": 53045,
+   "family": 12,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "天地一扫",
+   "name_en": "Heaven and Earth Sweep"
+  },
+  {
+   "skill": 2984,
+   "family": 12,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "潜击",
+   "name_en": "Concealed Assault"
+  },
+  {
+   "skill": 14279,
+   "family": 13,
+   "flags": 1049636,
+   "kind": "damage_50",
+   "name": "血涡冲",
+   "name_en": "Bloody Vortex"
+  },
+  {
+   "skill": 42,
+   "family": 13,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "熊掌",
+   "name_en": "Bear Paw"
+  },
+  {
+   "skill": 1361,
+   "family": 14,
+   "flags": 2098180,
+   "kind": "secondary_20",
+   "name": "峻拒",
+   "name_en": "Defiant Spurn"
+  },
+  {
+   "skill": 3642,
+   "family": 14,
+   "flags": 1053700,
+   "kind": "damage_50",
+   "name": "独擅斩",
+   "name_en": "Lone Slash"
+  },
+  {
+   "skill": 21561,
+   "family": 15,
+   "flags": 1049604,
+   "kind": "damage_50",
+   "name": "蚀浪",
+   "name_en": "Erosion Wave"
+  },
+  {
+   "skill": 42672,
+   "family": 15,
+   "flags": 5243908,
+   "kind": "damage_50",
+   "name": "霞光",
+   "name_en": "Tyndall Mist"
+  },
+  {
+   "skill": 84,
+   "family": 9,
+   "flags": 1053732,
+   "kind": "damage_50",
+   "name": "鬼神陀螺",
+   "name_en": "Deadly Spiral"
+  }
+ ],
+ "hell": [
+  {
+   "skill": 36114,
+   "family": 4,
+   "flags": 33796,
+   "name": "五月雨突刺",
+   "name_en": "Piercing Rain"
+  },
+  {
+   "skill": 22072,
+   "family": 2,
+   "flags": 33796,
+   "name": "鬼菱",
+   "name_en": "Demon Thrust"
+  },
+  {
+   "skill": 29854,
+   "family": 6,
+   "flags": 32772,
+   "name": "结锁",
+   "name_en": "Chain Pull"
+  },
+  {
+   "skill": 22975,
+   "family": 6,
+   "flags": 294916,
+   "name": "落瀑",
+   "name_en": "Waterfall"
+  },
+  {
+   "skill": 1542,
+   "family": 1,
+   "flags": 1082372,
+   "name": "旭光",
+   "name_en": "Morning Light"
+  },
+  {
+   "skill": 49345,
+   "family": 0,
+   "flags": 37892,
+   "name": "无想剑",
+   "name_en": "Sword of Meditation"
+  },
+  {
+   "skill": 41288,
+   "family": 5,
+   "flags": 33796,
+   "name": "碎地",
+   "name_en": "Earth Carver"
+  },
+  {
+   "skill": 10740,
+   "family": 8,
+   "flags": 32772,
+   "name": "连环腿",
+   "name_en": "Double Kick"
+  },
+  {
+   "skill": 16313,
+   "family": 8,
+   "flags": 32772,
+   "name": "灰烬",
+   "name_en": "Devastation"
+  },
+  {
+   "skill": 16543,
+   "family": 9,
+   "flags": 32772,
+   "name": "气焰",
+   "name_en": "All Ablaze"
+  },
+  {
+   "skill": 57611,
+   "family": 9,
+   "flags": 32772,
+   "name": "熊鹰",
+   "name_en": "Mountain Hawk"
+  },
+  {
+   "skill": 28342,
+   "family": 9,
+   "flags": 1081348,
+   "name": "地杀",
+   "name_en": "Arise"
+  },
+  {
+   "skill": 46627,
+   "family": 10,
+   "flags": 33796,
+   "name": "是空裁",
+   "name_en": "Empty Retribution"
+  },
+  {
+   "skill": 53799,
+   "family": 10,
+   "flags": 4228100,
+   "name": "帝释裁",
+   "name_en": "Celestial Retribution"
+  },
+  {
+   "skill": 14465,
+   "family": 10,
+   "flags": 33796,
+   "name": "罗刹天",
+   "name_en": "Rakshasa"
+  },
+  {
+   "skill": 10939,
+   "family": 11,
+   "flags": 32772,
+   "name": "碎五轮",
+   "name_en": "Shapeshift Strike"
+  },
+  {
+   "skill": 24866,
+   "family": 11,
+   "flags": 32772,
+   "name": "流破棍",
+   "name_en": "Ebb and Flow"
+  },
+  {
+   "skill": 39360,
+   "family": 12,
+   "flags": 33796,
+   "name": "罗业拳",
+   "name_en": "Fists of Reckoning"
+  },
+  {
+   "skill": 21294,
+   "family": 8,
+   "flags": 294916,
+   "name": "千弁莲",
+   "name_en": "Thousand Tongues"
+  },
+  {
+   "skill": 13365,
+   "family": 0,
+   "flags": 4227072,
+   "name": "昂龙牙",
+   "name_en": "Dragon Fang"
+  },
+  {
+   "skill": 43644,
+   "family": 2,
+   "flags": 4228096,
+   "name": "昂龙爪",
+   "name_en": "Dragon Claw"
+  },
+  {
+   "skill": 48031,
+   "family": 7,
+   "flags": 4227072,
+   "name": "昂龙角",
+   "name_en": "Dragon Horn"
+  },
+  {
+   "skill": 38776,
+   "family": 2,
+   "flags": 33796,
+   "name": "双头斩",
+   "name_en": "Double-Headed Slice"
+  },
+  {
+   "skill": 34908,
+   "family": 4,
+   "flags": 295940,
+   "name": "青岚",
+   "name_en": "Bracing Breeze"
+  },
+  {
+   "skill": 44038,
+   "family": 0,
+   "flags": 33812,
+   "name": "总卷",
+   "name_en": "Severing Spin"
+  },
+  {
+   "skill": 55033,
+   "family": 11,
+   "flags": 32772,
+   "name": "白鹭踢",
+   "name_en": "Heron Kick"
+  },
+  {
+   "skill": 25916,
+   "family": 12,
+   "flags": 33796,
+   "name": "豺狼手",
+   "name_en": "Wolf Claw"
+  },
+  {
+   "skill": 28528,
+   "family": 1,
+   "flags": 50180,
+   "name": "落月",
+   "name_en": "Falling Moon"
+  },
+  {
+   "skill": 16650,
+   "family": 6,
+   "flags": 49156,
+   "name": "舞藤",
+   "name_en": "Floating Vine"
+  },
+  {
+   "skill": 50922,
+   "family": 7,
+   "flags": 33796,
+   "name": "翔鸟",
+   "name_en": "Soaring Fowl"
+  },
+  {
+   "skill": 9942,
+   "family": 7,
+   "flags": 50180,
+   "name": "泷壶",
+   "name_en": "Cascading Wave"
+  },
+  {
+   "skill": 56714,
+   "family": 5,
+   "flags": 33796,
+   "name": "大旋风",
+   "name_en": "Tornado Edge"
+  },
+  {
+   "skill": 54185,
+   "family": 5,
+   "flags": 295940,
+   "name": "噬魂",
+   "name_en": "Soul Devourer"
+  },
+  {
+   "skill": 14863,
+   "family": 13,
+   "flags": 107524,
+   "name": "踏影",
+   "name_en": "Shadow Step"
+  },
+  {
+   "skill": 32362,
+   "family": 13,
+   "flags": 50180,
+   "name": "千手击",
+   "name_en": "Senju Rush"
+  },
+  {
+   "skill": 42101,
+   "family": 3,
+   "flags": 33796,
+   "name": "影斩",
+   "name_en": "Shadow Slice"
+  },
+  {
+   "skill": 63929,
+   "family": 3,
+   "flags": 50180,
+   "name": "天翔",
+   "name_en": "Divine Flight"
+  },
+  {
+   "skill": 39343,
+   "family": 14,
+   "flags": 37892,
+   "name": "震霆",
+   "name_en": "Thunder Roar"
+  },
+  {
+   "skill": 18701,
+   "family": 14,
+   "flags": 33796,
+   "name": "地裂挑击",
+   "name_en": "Earthsplitter"
+  },
+  {
+   "skill": 22593,
+   "family": 14,
+   "flags": 33796,
+   "name": "粉碎刺击",
+   "name_en": "Shatter"
+  },
+  {
+   "skill": 50810,
+   "family": 15,
+   "flags": 33796,
+   "name": "乱舞落",
+   "name_en": "Frenzied Rain"
+  },
+  {
+   "skill": 24739,
+   "family": 15,
+   "flags": 33796,
+   "name": "锚击",
+   "name_en": "Bedrock Breaker"
+  },
+  {
+   "skill": 13765,
+   "family": 15,
+   "flags": 33796,
+   "name": "龟翔",
+   "name_en": "Soaring Turtle"
+  }
+ ],
+ "weapons": {
+  "171": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "七杀薙刀镰"
+  },
+  "202": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "武艺者手甲"
+  },
+  "424": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "千手院太刀"
+  },
+  "457": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "百鬼锁镰"
+  },
+  "497": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "冰华手甲"
+  },
+  "1242": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "单镰枪"
+  },
+  "1443": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "九字兼定"
+  },
+  "1486": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "日本号"
+  },
+  "1552": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "古代将领盾矛"
+  },
+  "1691": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "破邪薙刀镰"
+  },
+  "1998": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "组长之枪"
+  },
+  "2190": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "土蜘蛛众手甲钩"
+  },
+  "2578": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "狮子王·骨食"
+  },
+  "2953": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "三郎兵卫大太刀"
+  },
+  "3322": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "刀匠之锤"
+  },
+  "3352": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "狱妖忍刀"
+  },
+  "3386": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "关物打刀双刀"
+  },
+  "4297": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "稻富流火绳枪"
+  },
+  "4569": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "处斩丽刀"
+  },
+  "4693": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "白莲手甲"
+  },
+  "5214": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "魔缘锡杖"
+  },
+  "5278": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "薙锁镰"
+  },
+  "5351": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "忌龙"
+  },
+  "5738": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "却邪旋棍"
+  },
+  "5760": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "赤栋大槌"
+  },
+  "6330": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "山贼手斧(红)"
+  },
+  "6474": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "邪马台国之矛"
+  },
+  "6492": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "足轻手甲"
+  },
+  "6711": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "地狱冰枪"
+  },
+  "6761": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "天龙大咆哮"
+  },
+  "6804": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "凶王之剑"
+  },
+  "6888": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "罗刹锁镰"
+  },
+  "6909": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "念珠丸恒次"
+  },
+  "6927": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "家光的装饰刀"
+  },
+  "7108": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "根来铁炮"
+  },
+  "7174": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破栅之斧"
+  },
+  "7180": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "君万岁友成"
+  },
+  "7197": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "上忍机关棍"
+  },
+  "7279": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "阳流秘传大炮"
+  },
+  "7475": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "步兵盾矛"
+  },
+  "7578": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "破瓶"
+  },
+  "7624": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "银朱大炮"
+  },
+  "8486": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "鬼武者大太刀"
+  },
+  "8511": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "郎党刀盾"
+  },
+  "8627": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "当麻国行"
+  },
+  "8671": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "云水机关棍"
+  },
+  "8744": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "之定双刀"
+  },
+  "8753": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "外法薙刀镰"
+  },
+  "9007": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "王祖旋棍"
+  },
+  "9088": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "震雷"
+  },
+  "9288": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "加州清光"
+  },
+  "9366": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "大般若长光·刨切"
+  },
+  "9956": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "木制大槌"
+  },
+  "9958": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "勇武者板斧"
+  },
+  "10050": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "总铁旋棍"
+  },
+  "10077": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "紫檀旋棍"
+  },
+  "10095": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "风魔手甲钩"
+  },
+  "10175": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "木刀"
+  },
+  "10177": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "狱妖双刀"
+  },
+  "10208": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "泷口武者盾矛"
+  },
+  "10750": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "朱漆手甲钩"
+  },
+  "10767": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "三日月宗近"
+  },
+  "11111": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "武艺者手斧"
+  },
+  "11185": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "赤备大将长卷"
+  },
+  "11407": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "关兼吉双刀"
+  },
+  "11794": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "狱妖机关棍"
+  },
+  "11810": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "亲方旋棍"
+  },
+  "12032": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "下忍手甲钩"
+  },
+  "12085": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "笼钓瓶村正·猪切"
+  },
+  "12099": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "勇僧大槌"
+  },
+  "12297": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "神通弓"
+  },
+  "12428": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "七星剑·丙子椒林剑"
+  },
+  "12516": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "侍童十字枪"
+  },
+  "12658": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "来派大太刀"
+  },
+  "12659": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "高手手甲"
+  },
+  "13025": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "凤凰翼"
+  },
+  "13072": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "山伏手甲钩"
+  },
+  "13360": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "古备前友成"
+  },
+  "13392": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "大和传打刀"
+  },
+  "13500": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "黑莲"
+  },
+  "13714": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "山城传大太刀"
+  },
+  "13901": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "两面宿傩之引"
+  },
+  "14010": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "独脚踏鞴之锤"
+  },
+  "14216": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "来国行大太刀"
+  },
+  "14341": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "日置当流之弓"
+  },
+  "14551": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "肉户锁镰"
+  },
+  "14599": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "十字枪"
+  },
+  "14682": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "打刀·阵笠"
+  },
+  "15054": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "地狱锯"
+  },
+  "15062": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "弟君双刀"
+  },
+  "15223": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "朱漆手甲"
+  },
+  "15410": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "狱妖手斧"
+  },
+  "15498": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "怪童板斧"
+  },
+  "15591": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "火焰光机关棍"
+  },
+  "15623": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "琉球盾矛"
+  },
+  "16017": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "退魔之斧"
+  },
+  "16391": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "黑铁斧"
+  },
+  "16612": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "蛇切丸"
+  },
+  "16615": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "朱漆薙刀镰"
+  },
+  "16743": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "美浓传太刀双刀"
+  },
+  "16756": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "最后的忍者旋棍"
+  },
+  "16899": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "地狱锯"
+  },
+  "17148": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "猿飞秘枪棍"
+  },
+  "17196": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "见越锡杖"
+  },
+  "17237": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "山贼手斧(黑)"
+  },
+  "17244": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "户隐流手甲钩"
+  },
+  "17332": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "大目付忍刀"
+  },
+  "17530": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "雷上动"
+  },
+  "17596": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "相州传打刀双刀"
+  },
+  "17989": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "激浪盾矛"
+  },
+  "18247": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "大名手甲"
+  },
+  "18307": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "白鸟枪"
+  },
+  "18319": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "百鬼斧"
+  },
+  "18535": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "天目一个神之斧"
+  },
+  "18551": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "锈蚀锄"
+  },
+  "18638": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "黑雨·霹雳"
+  },
+  "18696": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "三日月锁镰"
+  },
+  "19144": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "护国禅师之锤"
+  },
+  "19447": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "备前传太刀"
+  },
+  "19456": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "妖雷盾矛"
+  },
+  "19625": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "蛇腹大太刀"
+  },
+  "19742": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "独脚踏鞴大太刀"
+  },
+  "20051": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "武术家旋棍"
+  },
+  "20457": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "投掷名手的手斧"
+  },
+  "20493": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": false,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "三池典太・编笠"
+  },
+  "20503": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "木刀"
+  },
+  "20629": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "雪代"
+  },
+  "21631": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "大典太光世"
+  },
+  "21818": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "小夜岚"
+  },
+  "22296": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "手持大炮"
+  },
+  "22632": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "高手手甲钩"
+  },
+  "22823": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "狱妖手甲"
+  },
+  "22904": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "首领机关棍"
+  },
+  "23051": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "古笼火之枪"
+  },
+  "23071": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "安宅贞宗"
+  },
+  "23397": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "牛角十字枪"
+  },
+  "23419": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "狱妖之枪"
+  },
+  "23745": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "柳生众忍双刀"
+  },
+  "23884": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "龙王机关棍"
+  },
+  "24633": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "狱妖锁镰"
+  },
+  "24639": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "薄绿"
+  },
+  "24790": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "盗贼首领大太力"
+  },
+  "24808": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "弘法大师的锡杖"
+  },
+  "24859": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "压切长谷部"
+  },
+  "25158": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "赤备大将之弓"
+  },
+  "25402": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "勇僧机关棍"
+  },
+  "25437": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "钩刃锁镰"
+  },
+  "25537": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "射扇之弓"
+  },
+  "25901": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "白莲手甲钩"
+  },
+  "25974": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "小松明"
+  },
+  "26159": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "双木刀"
+  },
+  "26256": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "狱妖薙刀镰"
+  },
+  "26412": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "百雷手甲钩"
+  },
+  "26530": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "染血大菜刀"
+  },
+  "26597": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "武者十字枪"
+  },
+  "26765": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "亲云上盾矛"
+  },
+  "26767": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "仁屋盾矛"
+  },
+  "26800": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "金刚旋杵"
+  },
+  "26870": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "上忍锁镰"
+  },
+  "27022": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "武藏坊之斧"
+  },
+  "27191": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "狱妖旋棍"
+  },
+  "27329": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "第二队队长大太刀"
+  },
+  "27682": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "关兼则双刀"
+  },
+  "27754": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "前鬼·后鬼"
+  },
+  "27836": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "万骨"
+  },
+  "27846": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "行者手斧"
+  },
+  "27904": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "击碎旋棍"
+  },
+  "28431": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "雷神爪"
+  },
+  "28711": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "户隐流手斧"
+  },
+  "29264": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "人间无骨"
+  },
+  "29387": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "狱妖之斧"
+  },
+  "29406": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "五人弓"
+  },
+  "29607": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "田付流火绳枪"
+  },
+  "29945": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "备前一文字"
+  },
+  "30019": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "实休光忠"
+  },
+  "30106": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "高平大太刀"
+  },
+  "30162": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "雷切"
+  },
+  "30214": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "红蜘蛛"
+  },
+  "30357": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "步兵大将之枪"
+  },
+  "30572": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "狱妖忍双刀"
+  },
+  "31123": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "猎人薙刀镰"
+  },
+  "31517": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "染血双锲"
+  },
+  "31800": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "山伏手斧"
+  },
+  "31866": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "堺铁炮"
+  },
+  "32118": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "猎人机关棍"
+  },
+  "32193": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "按司旋棍"
+  },
+  "32485": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "神威"
+  },
+  "32637": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "圣人锡杖"
+  },
+  "32707": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "笑面青江"
+  },
+  "32738": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "蜥蜴丸"
+  },
+  "32817": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破军板斧"
+  },
+  "32893": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "木枪"
+  },
+  "32979": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "物部氏斧"
+  },
+  "33088": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "雷火旋棍"
+  },
+  "33094": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "雷公盾矛"
+  },
+  "33299": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "钵屋众手甲"
+  },
+  "33326": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "波切二丁斧"
+  },
+  "33371": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "七杀机关棍"
+  },
+  "33706": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "备前传大太刀"
+  },
+  "33812": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "镇西八郎之弓"
+  },
+  "34075": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "金刚杵机关棍"
+  },
+  "34144": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "破戒薙刀镰"
+  },
+  "34202": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "鬼神大槌"
+  },
+  "34208": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "宗近盾矛"
+  },
+  "34449": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "鸣神"
+  },
+  "34485": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "日巫女之杖"
+  },
+  "34496": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "关物太刀双刀"
+  },
+  "34845": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "大风手甲钩"
+  },
+  "34900": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "豪杰手斧"
+  },
+  "35236": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "宝塔旋棍"
+  },
+  "35381": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "地狱刺叉"
+  },
+  "35417": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "鬼牙锁镰"
+  },
+  "35474": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "黑铁薙刀镰"
+  },
+  "35536": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "两仪旋棍"
+  },
+  "35665": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "光世锁镰"
+  },
+  "35668": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "武艺者薙刀镰"
+  },
+  "35941": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "皮手甲钩"
+  },
+  "36187": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "甲斐国江"
+  },
+  "36267": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "皆朱枪"
+  },
+  "36294": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破魔金刚锤"
+  },
+  "36378": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "穿盾强弓"
+  },
+  "36480": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "焰怒手甲钩"
+  },
+  "36490": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "山贼斧"
+  },
+  "36624": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "斩朽绳"
+  },
+  "36794": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "童子切安纲"
+  },
+  "36950": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "藤原贞安"
+  },
+  "37629": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "首领手甲钩"
+  },
+  "37792": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "备前长船"
+  },
+  "38252": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "古代兵盾矛"
+  },
+  "38308": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "风魔手斧"
+  },
+  "38355": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "和泉守兼定·葵纹越前康继"
+  },
+  "38856": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "下忍锁镰"
+  },
+  "39034": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "山田流锁镰"
+  },
+  "39090": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "隼风矛"
+  },
+  "39128": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "怨嗟剑盾"
+  },
+  "39174": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "鬼腕甲"
+  },
+  "39187": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "万两义贼手甲"
+  },
+  "39636": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "牟庆梦想手甲钩"
+  },
+  "39768": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "昆沙门戟"
+  },
+  "39814": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "法桥来金道·宇多国光"
+  },
+  "39842": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "绵津见"
+  },
+  "39996": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "长曾祢虎彻"
+  },
+  "40110": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "风魔手甲"
+  },
+  "40147": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "狱妖大太刀"
+  },
+  "40517": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "武藏坊机关棍"
+  },
+  "40901": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "焦热锁镰"
+  },
+  "41176": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "狱妖手甲钩"
+  },
+  "41295": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "户隐流锁镰"
+  },
+  "41305": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "冰华手甲钩"
+  },
+  "41362": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "竹叶雪"
+  },
+  "41374": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "大目付旋棍"
+  },
+  "41508": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "孙六兼元双刀"
+  },
+  "41804": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "百万石长枪"
+  },
+  "41835": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "楚叶矢之剑"
+  },
+  "41885": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "鬼半藏之枪"
+  },
+  "41889": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "双木刀"
+  },
+  "41895": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "轩猿手甲钩"
+  },
+  "41965": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "曝野·白枝"
+  },
+  "42248": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "污迹手斧·锈蚀镰"
+  },
+  "42372": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "不知火"
+  },
+  "42646": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "足轻大将手甲"
+  },
+  "42786": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "豪杰刀盾"
+  },
+  "42805": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "石州和贞"
+  },
+  "42957": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "茨木童子大太刀"
+  },
+  "42970": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "本庄正宗·军刀"
+  },
+  "44068": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "怨嗟剑盾"
+  },
+  "44077": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "忍者旋棍"
+  },
+  "44350": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "家光的装饰刀"
+  },
+  "44623": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "两面宿摊之斧"
+  },
+  "44963": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "风魔首领手甲钩"
+  },
+  "45375": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "凶贼手斧"
+  },
+  "45407": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "朱雀嘴"
+  },
+  "45431": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "大风手甲"
+  },
+  "45519": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "种子岛枪"
+  },
+  "45552": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "风魔锁镰"
+  },
+  "45927": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "鬼神丸国重"
+  },
+  "46150": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "相州传太刀双刀"
+  },
+  "46158": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "诹访明神薙镰"
+  },
+  "47108": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "眉尖刀·团牌"
+  },
+  "47233": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "地狱棍棒"
+  },
+  "47456": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "怒涛机关棍"
+  },
+  "47542": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "御持弓"
+  },
+  "47560": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "备前传打刀"
+  },
+  "47887": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "太郎太刀"
+  },
+  "48033": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "刚力板斧"
+  },
+  "48050": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "神风盾矛"
+  },
+  "48215": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "上忍手甲钩"
+  },
+  "48567": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "微尘丸"
+  },
+  "48601": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "鬼切"
+  },
+  "48731": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "崩国大炮"
+  },
+  "48872": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "染血双锲"
+  },
+  "48887": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "大包平·莺丸"
+  },
+  "49161": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "山姥菜刀"
+  },
+  "49364": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "狱妖刀"
+  },
+  "49609": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "兼光薙刀镰"
+  },
+  "49676": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "乡义弘双刀"
+  },
+  "49814": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "断枪大槌"
+  },
+  "50008": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "木曾紫薙刀镰"
+  },
+  "50284": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "慈悲薙刀镰"
+  },
+  "50469": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "来国次双刀"
+  },
+  "50641": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "武艺者手甲钩"
+  },
+  "50932": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "不动国行·药研藤四郎"
+  },
+  "51075": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "平三手斧"
+  },
+  "51219": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "日野铁炮"
+  },
+  "51256": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "日轮·月轮"
+  },
+  "51496": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "长船近景"
+  },
+  "51529": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "小乌丸·拔丸"
+  },
+  "51885": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "焰怒手甲"
+  },
+  "52273": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "长弓"
+  },
+  "52411": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "大和传大太刀"
+  },
+  "52518": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "鬼泪村正"
+  },
+  "52574": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "青铜大锤"
+  },
+  "52711": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "御一门众双刀"
+  },
+  "52801": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "不动明王剑盾"
+  },
+  "52874": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "先锋盾矛"
+  },
+  "52923": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "皮手甲"
+  },
+  "52995": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "炼金术师剑盾"
+  },
+  "53347": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "侍大将手甲"
+  },
+  "53532": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "枪尖锁镰"
+  },
+  "53581": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "薄绿"
+  },
+  "53622": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "恶鬼手甲"
+  },
+  "53625": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "副将军手甲"
+  },
+  "53758": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "穴泽流薙刀镰"
+  },
+  "53876": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "面影"
+  },
+  "53900": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "辟邪手甲"
+  },
+  "53956": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "美浓传打刀"
+  },
+  "54013": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "下忍机关棍"
+  },
+  "54149": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "百雷手甲"
+  },
+  "54690": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "相州正宗双刀"
+  },
+  "54761": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "岩融"
+  },
+  "54849": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "大木太刀"
+  },
+  "54932": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "万两义贼手甲钩"
+  },
+  "55275": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "诹访盾矛"
+  },
+  "55525": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "白骨精旋棍"
+  },
+  "55559": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "萤丸"
+  },
+  "55692": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "菊一文字"
+  },
+  "55695": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "西洋炮术家铁锤"
+  },
+  "55740": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "镰仓大人之弓"
+  },
+  "55764": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "亲云上旋棍"
+  },
+  "56106": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "行脚僧机关棍"
+  },
+  "56357": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "大天狗正家"
+  },
+  "56454": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "按司盾矛"
+  },
+  "56623": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "佑定大太刀"
+  },
+  "56950": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "祢祢切丸"
+  },
+  "57110": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "次郎太刀"
+  },
+  "57151": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "山伏手甲"
+  },
+  "57412": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "数枪"
+  },
+  "57414": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "羽黑流手斧"
+  },
+  "57562": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "亲方盾矛"
+  },
+  "57609": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "中忍锁镰"
+  },
+  "57641": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "山姥菜刀"
+  },
+  "57787": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "武田兵刀盾"
+  },
+  "58011": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "雷火炮"
+  },
+  "58139": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": true,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "美浓传打刀双刀"
+  },
+  "58282": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "田付流秘传大炮"
+  },
+  "58493": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "双龙旋棍"
+  },
+  "58616": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "国友铁炮"
+  },
+  "58741": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "重藤弓"
+  },
+  "58772": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "御手杵"
+  },
+  "58910": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "鬼丸国纲"
+  },
+  "58967": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "黑檀旋棍"
+  },
+  "59231": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "间谍锁镰"
+  },
+  "59307": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "长船兼光"
+  },
+  "59542": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "一期一振·亲子藤四郎"
+  },
+  "59606": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "蜻玲切"
+  },
+  "59698": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "忍者手斧"
+  },
+  "59727": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "一玄居士之枪"
+  },
+  "59861": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "灭却薙刀镰"
+  },
+  "59964": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "明神镰"
+  },
+  "60062": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破盔斧"
+  },
+  "60130": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "黑竹锁镰"
+  },
+  "60271": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "玄翁大槌"
+  },
+  "60377": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "凶王妖剑"
+  },
+  "60606": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "十字镐"
+  },
+  "60800": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "邪马台国之剑"
+  },
+  "60859": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "碎铠战斧"
+  },
+  "60928": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "石切丸"
+  },
+  "60929": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破邪大槌"
+  },
+  "61068": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "御家人刀盾"
+  },
+  "61230": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "早鹰"
+  },
+  "61287": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "古备前大太刀"
+  },
+  "61300": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "两面宿摊之剑"
+  },
+  "61386": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "君真物盾矛"
+  },
+  "61390": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": true,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "夜叉锁镰"
+  },
+  "61723": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "髭切"
+  },
+  "62242": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "终止薙刀镰"
+  },
+  "62259": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "冰岳"
+  },
+  "62575": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "中忍手甲钩"
+  },
+  "62743": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "高手机关棍"
+  },
+  "62755": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "蜥蜴丸"
+  },
+  "63208": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "千鸟十字枪"
+  },
+  "63254": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": true,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "钵屋众手甲钩"
+  },
+  "63309": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "穿岩十字枪"
+  },
+  "63397": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": true,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "千手院打刀"
+  },
+  "63459": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "僧兵机关棍"
+  },
+  "63757": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "灼炎"
+  },
+  "63834": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "中忍机关棍"
+  },
+  "64228": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "破邪机关棍"
+  },
+  "64403": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "长枪"
+  },
+  "64523": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "本庄正宗·纯铁盾"
+  },
+  "64551": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "蜃影战斧"
+  },
+  "64793": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "瓮通枪"
+  },
+  "64844": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": true,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "牟庆梦想锡杖"
+  },
+  "65038": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "碎岩大槌"
+  },
+  "65113": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "大和传大太刀"
+  },
+  "65205": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "夜鸦薙刀镰"
+  },
+  "65229": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "灵炎剑盾"
+  },
+  "40740": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "美浓传打刀"
+  },
+  "14809": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "蜥蜴丸"
+  },
+  "62620": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "美浓传打刀双刀"
+  },
+  "3435": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "血吸·蜘蛛切"
+  },
+  "52146": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "长枪"
+  },
+  "12226": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "破栅之斧"
+  },
+  "63541": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "间谍锁镰"
+  },
+  "45340": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "大和传大太刀"
+  },
+  "34547": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": false,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "紫檀旋棍"
+  },
+  "40064": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "山贼手斧"
+  },
+  "24305": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "黑铁薙刀镰"
+  },
+  "25010": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "下忍机关棍"
+  },
+  "1519": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": false,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "皮手甲"
+  },
+  "24705": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "土蜘蛛众手甲钩"
+  },
+  "55151": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": false,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "步兵盾矛"
+  },
+  "33366": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": false,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "琉球盾矛"
+  },
+  "63116": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "长弓"
+  },
+  "21743": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "种子岛枪"
+  },
+  "12961": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "手持大炮"
+  },
+  "19642": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "石田正宗"
+  },
+  "55780": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": false,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "波游兼光"
+  },
+  "16126": {
+   "mode": 1,
+   "family": 0,
+   "weapon_word": 6409,
+   "hell_eligible": true,
+   "small": "刀",
+   "category": "武士武器",
+   "name": "一文字宗吉"
+  },
+  "13393": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "总督军刀"
+  },
+  "46006": {
+   "mode": 1,
+   "family": 1,
+   "weapon_word": 24575,
+   "hell_eligible": false,
+   "small": "忍刀",
+   "category": "忍者武器",
+   "name": "崇信者军刀"
+  },
+  "18913": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": false,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "了戒·无铭金重"
+  },
+  "46770": {
+   "mode": 1,
+   "family": 2,
+   "weapon_word": 28275,
+   "hell_eligible": true,
+   "small": "双刀",
+   "category": "武士武器",
+   "name": "川童双柴刀"
+  },
+  "2780": {
+   "mode": 1,
+   "family": 3,
+   "weapon_word": 21589,
+   "hell_eligible": false,
+   "small": "忍双刀",
+   "category": "忍者武器",
+   "name": "佑庵忍双刀"
+  },
+  "13574": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": false,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "鬼左近之枪"
+  },
+  "38729": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "宝藏院十字枪"
+  },
+  "827": {
+   "mode": 1,
+   "family": 4,
+   "weapon_word": 20629,
+   "hell_eligible": true,
+   "small": "枪",
+   "category": "武士武器",
+   "name": "狱卒鬼枪斧"
+  },
+  "9269": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": true,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "酒吞童子的铁棒"
+  },
+  "61991": {
+   "mode": 1,
+   "family": 5,
+   "weapon_word": 7191,
+   "hell_eligible": false,
+   "small": "斧",
+   "category": "武士武器",
+   "name": "肥前之熊战斧"
+  },
+  "49404": {
+   "mode": 1,
+   "family": 6,
+   "weapon_word": 11583,
+   "hell_eligible": false,
+   "small": "锁镰",
+   "category": "忍者武器",
+   "name": "宗意锁镰"
+  },
+  "44338": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "晒衣杆"
+  },
+  "45872": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": false,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "二天大木太刀"
+  },
+  "25228": {
+   "mode": 1,
+   "family": 7,
+   "weapon_word": 29361,
+   "hell_eligible": true,
+   "small": "大太刀",
+   "category": "武士武器",
+   "name": "川童骨锯"
+  },
+  "23513": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "狱妖旋棍"
+  },
+  "16917": {
+   "mode": 1,
+   "family": 8,
+   "weapon_word": 24091,
+   "hell_eligible": true,
+   "small": "旋棍",
+   "category": "忍者武器",
+   "name": "天龙旋棍"
+  },
+  "65136": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "狱妖手斧"
+  },
+  "558": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": true,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "破瓶二丁斧"
+  },
+  "32227": {
+   "mode": 1,
+   "family": 9,
+   "weapon_word": 636,
+   "hell_eligible": false,
+   "small": "手斧",
+   "category": "忍者武器",
+   "name": "下针射手手斧"
+  },
+  "55547": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": false,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "肥前之熊薙刀镰"
+  },
+  "21077": {
+   "mode": 1,
+   "family": 10,
+   "weapon_word": 3375,
+   "hell_eligible": true,
+   "small": "薙刀镰",
+   "category": "武士武器",
+   "name": "山姬薙刀镰"
+  },
+  "20956": {
+   "mode": 1,
+   "family": 11,
+   "weapon_word": 6102,
+   "hell_eligible": false,
+   "small": "机关棍",
+   "category": "忍者武器",
+   "name": "宗意机关棍"
+  },
+  "45719": {
+   "mode": 1,
+   "family": 12,
+   "weapon_word": 1254,
+   "hell_eligible": true,
+   "small": "手甲",
+   "category": "武士武器",
+   "name": "鬼神手甲"
+  },
+  "59508": {
+   "mode": 1,
+   "family": 13,
+   "weapon_word": 9554,
+   "hell_eligible": false,
+   "small": "手甲钩",
+   "category": "忍者武器",
+   "name": "佑庵手甲钩"
+  },
+  "25615": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "打刀·阵笠"
+  },
+  "18847": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "天逆矛·天石盾"
+  },
+  "38770": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "天逆矛·天石盾"
+  },
+  "43037": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": false,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "晓星剑盾"
+  },
+  "25454": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": false,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "晓星剑盾"
+  },
+  "19617": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "炼金术师剑盾"
+  },
+  "17874": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "暗夜剑盾"
+  },
+  "63648": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "暗夜剑盾"
+  },
+  "33286": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": true,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "炼金兵剑盾"
+  },
+  "63211": {
+   "mode": 1,
+   "family": 15,
+   "weapon_word": 13257,
+   "hell_eligible": true,
+   "small": "忍盾矛",
+   "category": "忍者武器",
+   "name": "炼金兵剑盾"
+  },
+  "19130": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "弓",
+   "category": "远程武器",
+   "name": "西国无双之弓"
+  },
+  "57312": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "火枪",
+   "category": "远程武器",
+   "name": "下针射手火枪"
+  },
+  "39377": {
+   "mode": 2,
+   "family": -1,
+   "weapon_word": 0,
+   "hell_eligible": false,
+   "small": "大炮",
+   "category": "远程武器",
+   "name": "井上流大炮"
+  },
+  "19786": {
+   "mode": 1,
+   "family": 14,
+   "weapon_word": 4866,
+   "hell_eligible": false,
+   "small": "盾矛",
+   "category": "武士武器",
+   "name": "炼金术师剑盾"
+  }
+ },
+ "families": {
+  "0": {
+   "word": "0x1909",
+   "label": ""
+  },
+  "1": {
+   "word": "0x5fff",
+   "label": ""
+  },
+  "2": {
+   "word": "0x6e73",
+   "label": ""
+  },
+  "3": {
+   "word": "0x5455",
+   "label": ""
+  },
+  "4": {
+   "word": "0x5095",
+   "label": ""
+  },
+  "5": {
+   "word": "0x1c17",
+   "label": ""
+  },
+  "6": {
+   "word": "0x2d3f",
+   "label": ""
+  },
+  "7": {
+   "word": "0x72b1",
+   "label": ""
+  },
+  "8": {
+   "word": "0x5e1b",
+   "label": ""
+  },
+  "9": {
+   "word": "0x27c",
+   "label": ""
+  },
+  "10": {
+   "word": "0xd2f",
+   "label": ""
+  },
+  "11": {
+   "word": "0x17d6",
+   "label": ""
+  },
+  "12": {
+   "word": "0x4e6",
+   "label": ""
+  },
+  "13": {
+   "word": "0x2552",
+   "label": ""
+  },
+  "14": {
+   "word": "0x1302",
+   "label": "刀"
+  },
+  "15": {
+   "word": "0x33c9",
+   "label": ""
+  }
+ },
+ "rules": {
+  "enhanced": "ordinary (non-Hell) R5 melee weapons only; record +0x12; DLC2+Shura progression required",
+  "hell": "record +0x1A bit0x10 marker; hell art u16 at +0x10; ordinary->Hell clears enhanced +0x12; Hell->ordinary clears +0x10 hell art and marker",
+  "hell_eligible": "item byte +0xB0 bit 0x02; native table coverage for melee and none ranged in this extract"
+ }
+}

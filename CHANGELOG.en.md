@@ -8,6 +8,29 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.0] - 2026-12-27
+
+### Weapon-only Enhanced Martial Arts, Hell arts and Hell conversion
+- Added `data/weapon_skills.json` extracted from the installed game tables and
+  localization: 353 legal Enhanced arts, 43 Hell arts, and 467 weapon records
+  with mode, weapon family and native Hell eligibility. Derived map_0x38 arts
+  are excluded.
+- Enhanced Martial Arts (`record +0x12`) can be set, changed or cleared only
+  on ordinary (non-Hell) rarity-5 melee weapons and only after DLC2 + Shura
+  progression is unlocked. The art must belong to that weapon's family.
+- Ordinary to Hell conversion is limited to weapons with native item bit
+  0xB0 bit 0x02 eligibility. It requires a Hell art from the same family and
+  writes marker `+0x1A bit 0x10`, skill at `+0x10`, and forces `+0x12 = 0`.
+  Hell conversion and Hell-art changes are not gated by DLC2 progression.
+- Hell to ordinary clears the marker and `+0x10`; Enhanced Martial Arts can
+  then be applied, including in the same atomic request. Other weapon bytes
+  are preserved and the user checksum is recomputed.
+- The Weapons page has a Weapon Skills card for these operations. Edits go to
+  the shared in-memory copy and persist through the normal Write Save flow.
+- Added `tests/test_weapon_skills.py` (6 tests). Read-only audit of the real
+  save found 178 ordinary R5 weapons with enhanced arts and 42 Hell R4 weapons
+  with Hell arts; the real save was not modified.
+
 ## [1.5.0] - 2026-12-27
 
 ### Picture-scroll level and rarity editing, including save writing
@@ -161,5 +184,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.5.0. Build metadata is generated at packaging time.
+- Current version: 1.6.0. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

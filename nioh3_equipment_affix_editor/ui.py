@@ -113,6 +113,7 @@ from . import scrolls as scroll_engine
 from .theme import configure_rarity_tags, install_theme, rarity_tag
 from .checksum import patch_user_checksum
 from .inventory_ui import InventoryTab, CodexTab
+from .weaponskills import WeaponSkillDb, apply_weapon_skill_edits, load_skill_db, read_weapon_skills
 from .preset_ui import PresetPanel
 from .i18n import _WidgetI18n, language as ui_language, load_language, save_language, set_language_code
 
@@ -617,6 +618,8 @@ class EquipmentTab(ttk.Frame):
         self._build_rarity(right)
         self._build_grace(right)
         self._build_actions(right)
+        if self.big == "武器":
+            self._build_weapon_skills(right)
         self.favorite_category = "武器" if self.big == "武器" else "防具"
         # 喜爱词条 / 槽位预设是跨记录工具，放在左右编辑器下方的整行区域，
         # 不占用右侧窄列的宽度；两面板并排，选择器和预设控件都有充足空间。
@@ -1396,6 +1399,128 @@ class EquipmentTab(ttk.Frame):
         self._refresh_grace_state(view)
         self._refresh_newly_unlocked_slots(view)
         self.preset_panel.refresh_choices(view)
+        if hasattr(self, "skill_frame"):
+            self._refresh_weapon_skill_widgets(view)
+
+    def _build_weapon_skills(self, right: ttk.Frame) -> None:
+        self.skill_frame = ttk.LabelFrame(right, text="武器技能（强化武技 / 地狱武技）", padding=(6, 4))
+        self.skill_frame.pack(fill=tk.X, pady=(6, 0))
+        self.skill_state_var = tk.StringVar(value="选择一把武器查看可修改的专属技能。")
+        ttk.Label(self.skill_frame, textvariable=self.skill_state_var, foreground="#1a4f8f",
+                  wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
+        self.enhanced_var = tk.StringVar(value="")
+        self.hell_var = tk.StringVar(value="")
+        self.enhanced_skill_map: dict[str, int] = {}
+        self.hell_skill_map: dict[str, int] = {}
+        er = ttk.Frame(self.skill_frame); er.pack(fill=tk.X, pady=(4, 2))
+        ttk.Label(er, text="强化武技:", width=10).pack(side=tk.LEFT)
+        self.enhanced_combo = ttk.Combobox(er, state="readonly", width=34, textvariable=self.enhanced_var, values=())
+        self.enhanced_combo.pack(side=tk.LEFT, padx=3)
+        self.enhanced_button = ttk.Button(er, text="应用强化武技", command=self._apply_enhanced_skill)
+        self.enhanced_button.pack(side=tk.LEFT, padx=3)
+        hr = ttk.Frame(self.skill_frame); hr.pack(fill=tk.X, pady=(2, 0))
+        ttk.Label(hr, text="地狱武技:", width=10).pack(side=tk.LEFT)
+        self.hell_combo = ttk.Combobox(hr, state="readonly", width=34, textvariable=self.hell_var, values=())
+        self.hell_combo.pack(side=tk.LEFT, padx=3)
+        self.to_hell_button = ttk.Button(hr, text="转为地狱武器", command=self._convert_to_hell)
+        self.to_hell_button.pack(side=tk.LEFT, padx=3)
+        self.to_normal_button = ttk.Button(hr, text="转为普通武器", command=self._convert_to_normal)
+        self.to_normal_button.pack(side=tk.LEFT, padx=3)
+        ttk.Label(self.skill_frame, text="规则：强化武技仅限普通（非地狱）品质5近战武器，且需 DLC2+修罗解锁；改为地狱武器会清空强化武技；改回普通武器会清空地獄武技。修改先到内存，再统一写入存档。",
+                  foreground="#666666", wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 0))
+
+    def _refresh_weapon_skill_widgets(self, view: EquipmentView) -> None:
+        if not hasattr(self, "skill_frame"):
+            return
+        db = self.app.weapon_skill_db
+        info = db.weapons.get(view.item.item_id)
+        self.enhanced_skill_map = {"（无）": 0}; self.hell_skill_map = {}
+        for combo in (self.enhanced_combo, self.hell_combo):
+            combo.state(["disabled"])
+        for button in (self.enhanced_button, self.to_hell_button, self.to_normal_button):
+            button.state(["disabled"])
+        if info is None or not info.melee:
+            self.skill_state_var.set("当前：远程武器/表外武器不支持强化武技或地狱武技。")
+            self.enhanced_var.set(""); self.hell_var.set("")
+            self.enhanced_combo.configure(values=()); self.hell_combo.configure(values=())
+            return
+        for entry in db.enhanced_for_family(info.family):
+            label = f"{entry.name}  [{entry.skill:#06x}]"
+            self.enhanced_skill_map[label] = entry.skill
+        for entry in db.hell_for_family(info.family):
+            label = f"{entry.name}  [{entry.skill:#06x}]"
+            self.hell_skill_map[label] = entry.skill
+        ev = {v: k for k, v in self.enhanced_skill_map.items()}
+        hv = {v: k for k, v in self.hell_skill_map.items()}
+        profile = self.app.progression
+        if view.hell:
+            hell_name = next((x.name for x in db.hell if x.skill == view.hell_skill), f"{view.hell_skill:#06x}")
+            self.skill_state_var.set(f"当前：地狱武器（已锁定地狱状态）· 地狱武技：{hell_name} [{view.hell_skill:#06x}]。地狱武器不能设置强化武技；可改选本种类地狱武技，或转为普通武器。")
+            self.enhanced_combo.configure(values=("地狱武器不可用",)); self.enhanced_var.set("地狱武器不可用")
+            self.hell_combo.configure(values=tuple(self.hell_skill_map)); self.hell_combo.state(["!disabled"])
+            self.hell_var.set(hv.get(view.hell_skill, next(iter(self.hell_skill_map), "")))
+            if self.hell_skill_map:
+                self.to_hell_button.configure(text="修改地狱武技"); self.to_hell_button.state(["!disabled"])
+            self.to_normal_button.state(["!disabled"])
+        else:
+            en = next((x.name for x in db.enhanced if x.skill == view.enhanced_skill), f"{view.enhanced_skill:#06x}") if view.enhanced_skill else "无"
+            state = f"当前：普通武器 · 强化武技：{en}" + (f" [{view.enhanced_skill:#06x}]" if view.enhanced_skill else "")
+            self.enhanced_combo.configure(values=tuple(self.enhanced_skill_map))
+            self.enhanced_var.set(ev.get(view.enhanced_skill, "（无）"))
+            if not profile.dlc2_unlocked:
+                state += "。未解锁 DLC2 + 修罗战场：不能修改或添加强化武技"
+            elif view.rarity < 5:
+                state += f"。当前品质 {view.rarity}：只有品质5普通近战武器可设置强化武技"
+            else:
+                self.enhanced_combo.state(["!disabled"]); self.enhanced_button.state(["!disabled"])
+            if info.hell_eligible:
+                state += "。可将此武器转为地狱武器并选择地狱武技。"
+                self.hell_combo.configure(values=tuple(self.hell_skill_map)); self.hell_combo.state(["!disabled"])
+                self.hell_var.set(next(iter(self.hell_skill_map), ""))
+                self.to_hell_button.configure(text="转为地狱武器"); self.to_hell_button.state(["!disabled"])
+            else:
+                state += "。此种类没有原生的地狱武器资格，不能转换。"
+                self.hell_combo.configure(values=()); self.hell_var.set("")
+            self.skill_state_var.set(state)
+        self.to_normal_button.state(["disabled"] if not view.hell else ["!disabled"])
+
+    def _apply_weapon_skill_change(self, edit: dict, message: str) -> None:
+        view = self._selected_view()
+        if view is None:
+            return
+        try:
+            target = view.slot_index
+            work = apply_weapon_skill_edits(self.app.decrypted, [dict(edit, record_index=target)],
+                                            profile=self.app.progression, db=self.app.weapon_skill_db)
+            self.app.decrypted = work
+            self.app.checksum_ok = save_checksum_is_valid(work)
+            self.reload()
+            if self.tree.exists(str(target)):
+                self.tree.selection_set(str(target)); self._on_selected()
+            self.app._status(message + "（已写入内存，尚未保存到存档）")
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("武器技能未修改", str(error))
+
+    def _apply_enhanced_skill(self) -> None:
+        view = self._selected_view()
+        if view is None: return
+        label = self.enhanced_var.get()
+        if label not in self.enhanced_skill_map: return
+        skill = self.enhanced_skill_map[label]
+        self._apply_weapon_skill_change({"enhanced_skill": skill},
+                                        f"武器技能：强化武技已设为 {label}")
+
+    def _convert_to_hell(self) -> None:
+        view = self._selected_view()
+        if view is None: return
+        label = self.hell_var.get()
+        if label not in self.hell_skill_map:
+            messagebox.showwarning("请选择地狱武技", "请先为这把武器选择一个属于其种类的狱武技，再转换为地狱武器。"); return
+        self._apply_weapon_skill_change({"hell": True, "hell_skill": self.hell_skill_map[label]},
+                                        f"武器技能：已转为地狱武器，地狱武技 {label}（强化武技已清空）")
+
+    def _convert_to_normal(self) -> None:
+        self._apply_weapon_skill_change({"hell": False}, "武器技能：已转为普通武器，地狱武技与标记已清空；现在可设置强化武技")
         self.detail_var.set("")
 
     # ------------------------------------------------------- 收 集 / 应 用
@@ -2365,6 +2490,7 @@ class AccessoryEditorApp(tk.Tk):
         # 武器 / 防具页签：物品种类表（物品总目录全类别）+ 三个词条池。
         # 缺文件时页签只读并说明原因，而不是让整个窗口起不来（fail closed）。
         self.equipment_item_db = equipmentdb.load_equipment_item_db()
+        self.weapon_skill_db = load_skill_db()
         self.equipment_error = self.equipment_item_db.error
         self.equipment_pools: dict[str, object] = {}
         for pool_key in (equipmentdb.POOL_MELEE, equipmentdb.POOL_RANGED,
