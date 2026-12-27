@@ -8,6 +8,23 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.2] - 2026-12-27
+
+### Correction: Hell affixes are identified by displayed name
+- User clarification: a Hell weapon affix means any affix whose displayed name
+  contains the Hell-related wording, including the native `(Hell Weapon)`
+  pool entries and ordinary/suffix `(Hell)` variants, not simply "slot 1".
+- Extracted 26 such effect IDs from the installed melee/ranged affix catalogs.
+- Ordinary to Hell no longer requires or forces replacing slot 1 with a Hell
+  affix. It writes only the Hell marker and selected Hell art and clears the
+  enhanced art, preserving all existing weapon affixes and their slots.
+- Hell to ordinary clears every occupied affix slot whose effect ID is in the
+  name-derived set (fixed Hell-named entries included), while all ordinary
+  affixes keep their slots, values and metadata. It also clears the Hell art
+  and marker. Enhanced art can be set in the same atomic request.
+- Removed the forced Hell-affix selector. Regression tests cover mixed
+  ordinary, Hell-pool and fixed Hell-named affixes; all 6 engine tests pass.
+
 ## [1.6.1] - 2026-12-27
 
 ### Strict same-family weapon arts and Hell affix add/remove
@@ -203,5 +220,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.1. Build metadata is generated at packaging time.
+- Current version: 1.6.2. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

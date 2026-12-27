@@ -79,28 +79,26 @@ class WeaponSkillEngineTests(unittest.TestCase):
         wrong = next(x for x in DB.hell if x.family != info.family)
         with self.assertRaises(ws.WeaponSkillError): ws.apply_weapon_skill_edits(_save(info), [{'hell': True, 'hell_skill': wrong.skill}], profile=PROFILE)
 
-    def test_ordinary_to_hell_sets_fields_clears_enhanced_then_back_to_ordinary(self):
+    def test_conversion_preserves_ordinary_affixes_and_back_removes_only_hell_named(self):
         info = _weapon(); enhanced = DB.enhanced_for_family(info.family)[0].skill; hellart = DB.hell_for_family(info.family)[0].skill
-        affix = next(iter(DB.hell_pool)); aval = DB.hell_pool[affix]['value']
-        ordinary = _save(info, rarity=4, enhanced=enhanced)  # conversion also allowed on R4 like native hell R4
-        with self.assertRaisesRegex(ws.WeaponSkillError, '必须选择一个地狱武器词条'):
-            ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart}], profile=PROFILE)
-        hell = ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart, 'hell_affix': affix}], profile=PROFILE)
+        hell_affix = 0x3790; fixed_hell = 0xf6b6; normal_affix = 0xdaf5
+        self.assertTrue({hell_affix, fixed_hell} <= DB.hell_named_ids and normal_affix not in DB.hell_named_ids)
+        effects = ((normal_affix, 10, 0x4364), (hell_affix, 50, 0x125d), (fixed_hell, 60, 0x4364))
+        ordinary = _save(info, rarity=4, enhanced=enhanced, effects=effects)
+        hell = ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart}], profile=PROFILE)
         self.assertEqual(_skills(hell), (True, hellart, 0)); self.assertTrue(editor.save_checksum_is_valid(hell))
-        hv = editor.list_equipment(hell)[0]; self.assertEqual((hv.effects[0].effect_id, hv.effects[0].value), (affix, aval))
-        # 地狱状态可改选同种类地狱武技，且不需要 DLC2（仅强化武技受 DLC2 门禁）。
+        hv = editor.list_equipment(hell)[0]; self.assertEqual([e.effect_id for e in hv.effects[:3]], [normal_affix, hell_affix, fixed_hell], '转地狱不替换或新增词条')
         alt = DB.hell_for_family(info.family)[1]
         hell2 = ws.apply_weapon_skill_edits(hell, [{'hell': True, 'hell_skill': alt.skill}], profile=LEGACY)
-        self.assertEqual(_skills(hell2), (True, alt.skill, 0))
-        self.assertEqual(editor.list_equipment(hell2)[0].effects[0].effect_id, affix, '只改地狱武技时保留地狱词条')
+        self.assertEqual(_skills(hell2), (True, alt.skill, 0)); self.assertEqual(editor.list_equipment(hell2)[0].effects[1].effect_id, hell_affix)
         normal = ws.apply_weapon_skill_edits(hell2, [{'hell': False}], profile=LEGACY)
-        self.assertEqual(_skills(normal), (False, 0, 0))
-        self.assertTrue(editor.list_equipment(normal)[0].effects[0].is_empty, '转普通后第1槽地狱词条必须消失')
-        # 回到普通后（升至R5）可加同种类强化武技；也可一次地狱→普通+强化武技。
-        r5 = _save(info, rarity=5, hell=True, hell_skill=hellart, effects=((affix, aval, 0x1f00),))
+        self.assertEqual(_skills(normal), (False, 0, 0)); nv = editor.list_equipment(normal)[0]
+        self.assertEqual(nv.effects[0].effect_id, normal_affix, '普通词条必须保留')
+        self.assertTrue(nv.effects[1].is_empty and nv.effects[2].is_empty, '所有名称含地狱/地狱武器的词条都必须消失，包括固定式地狱词条')
+        r5 = _save(info, rarity=5, hell=True, hell_skill=hellart, effects=effects)
         both = ws.apply_weapon_skill_edits(r5, [{'hell': False, 'enhanced_skill': enhanced}], profile=PROFILE)
-        self.assertEqual(_skills(both), (False, 0, enhanced))
-        self.assertTrue(editor.list_equipment(both)[0].effects[0].is_empty)
+        self.assertEqual(_skills(both), (False, 0, enhanced)); bv = editor.list_equipment(both)[0]
+        self.assertEqual([e.effect_id for e in bv.effects[:3]], [normal_affix, records.EMPTY_EFFECT_ID, records.EMPTY_EFFECT_ID])
         with self.assertRaises(ws.WeaponSkillError): ws.apply_weapon_skill_edits(r5, [{'hell': False, 'enhanced_skill': enhanced}], profile=LEGACY)
 
     def test_batch_is_atomic_and_unknown_or_malformed_refused(self):
@@ -120,6 +118,7 @@ class WeaponSkillEngineTests(unittest.TestCase):
         self.assertEqual(len({x.family for x in DB.enhanced}), 16)
         self.assertEqual(sum(len(DB.enhanced_for_family(f)) for f in range(16)), 353)
         self.assertEqual(len(DB.weapons), 467); self.assertTrue(all(not x.hell_eligible for x in DB.weapons.values() if x.mode == 2))
+        self.assertEqual(len(DB.hell_named_ids), 26); self.assertTrue({0x3790, 0xf6b6, 0x36e6, 0x89c2} <= DB.hell_named_ids)
         kinds = {k: sum(1 for e in DB.enhanced if e.kind == k) for k in ('damage_50','secondary_20','hell_override_no_extra')}
         self.assertEqual(kinds, {'damage_50': 267, 'secondary_20': 84, 'hell_override_no_extra': 2})
 

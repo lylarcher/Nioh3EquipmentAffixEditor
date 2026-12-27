@@ -7405,7 +7405,7 @@
   "enhanced": "ordinary (non-Hell) R5 melee weapons only; record +0x12; DLC2+Shura progression required",
   "hell": "record +0x1A bit0x10 marker; hell art u16 at +0x10; ordinary->Hell clears enhanced +0x12; Hell->ordinary clears +0x10 hell art and marker",
   "hell_eligible": "item byte +0xB0 bit 0x02; native table coverage for melee and none ranged in this extract",
-  "hell_affix": "First visible effect slot of a Hell weapon is its Hell-pool innate affix; ordinary->Hell replaces slot 1 with a chosen one of 14; Hell->ordinary clears slot 1 (Hell affix) and +0x10/+0x1A marker"
+  "hell_affix": "Hell affixes are identified by displayed name containing 地狱武器 or 地狱 (derived from catalogs). Hell->ordinary clears every such occupied slot; ordinary->Hell preserves existing affixes."
  },
  "hell_pool": [
   {
@@ -7492,5 +7492,33 @@
    "name_en": "(Hell Weapon)获得精华增加灵力 B",
    "value": 7
   }
+ ],
+ "hell_named_effect_ids": [
+  1101,
+  6175,
+  8489,
+  8659,
+  14054,
+  14224,
+  14931,
+  15434,
+  20459,
+  23423,
+  23466,
+  25893,
+  32169,
+  34369,
+  35266,
+  39298,
+  41318,
+  48144,
+  48279,
+  51885,
+  53762,
+  55231,
+  59825,
+  61037,
+  63158,
+  63963
  ]
 }

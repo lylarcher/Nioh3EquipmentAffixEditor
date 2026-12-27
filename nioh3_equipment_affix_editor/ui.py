@@ -1410,10 +1410,8 @@ class EquipmentTab(ttk.Frame):
                   wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
         self.enhanced_var = tk.StringVar(value="")
         self.hell_var = tk.StringVar(value="")
-        self.hell_affix_var = tk.StringVar(value="")
         self.enhanced_skill_map: dict[str, int] = {}
         self.hell_skill_map: dict[str, int] = {}
-        self.hell_affix_map: dict[str, int] = {}
         er = ttk.Frame(self.skill_frame); er.pack(fill=tk.X, pady=(4, 2))
         ttk.Label(er, text="强化武技:", width=10).pack(side=tk.LEFT)
         self.enhanced_combo = ttk.Combobox(er, state="readonly", width=34, textvariable=self.enhanced_var, values=())
@@ -1428,11 +1426,7 @@ class EquipmentTab(ttk.Frame):
         self.to_hell_button.pack(side=tk.LEFT, padx=3)
         self.to_normal_button = ttk.Button(hr, text="转为普通武器", command=self._convert_to_normal)
         self.to_normal_button.pack(side=tk.LEFT, padx=3)
-        ar = ttk.Frame(self.skill_frame); ar.pack(fill=tk.X, pady=(2, 0))
-        ttk.Label(ar, text="地狱词条:", width=10).pack(side=tk.LEFT)
-        self.hell_affix_combo = ttk.Combobox(ar, state="readonly", width=49, textvariable=self.hell_affix_var, values=())
-        self.hell_affix_combo.pack(side=tk.LEFT, padx=3)
-        ttk.Label(self.skill_frame, text="规则：强化武技仅限普通（非地狱）品质5近战武器，且需 DLC2+修罗解锁；改为地狱武器会把第1槽替换为所选地狱词条、清空强化武技；改回普通武器会移除第1槽地狱词条并清空地狱武技。修改先到内存，再统一写入存档。",
+        ttk.Label(self.skill_frame, text="规则：强化武技仅限普通（非地狱）品质5近战武器，且需 DLC2+修罗解锁；改为地狱武器会写地狱标记/所选地狱武技并清空强化武技（保留现有词条）；改回普通武器会移除全部名称带“地狱武器/地狱”的词条并清空地狱武技。修改先到内存，再统一写入存档。",
                   foreground="#666666", wraplength=520, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 0))
 
     def _refresh_weapon_skill_widgets(self, view: EquipmentView) -> None:
@@ -1441,8 +1435,6 @@ class EquipmentTab(ttk.Frame):
         db = self.app.weapon_skill_db
         info = db.weapons.get(view.item.item_id)
         self.enhanced_skill_map = {"（无）": 0}; self.hell_skill_map = {}
-        self.hell_affix_map = {f"{x['name']}  [{i:#06x}]": i for i, x in db.hell_pool.items()}
-        self.hell_affix_combo.configure(values=tuple(self.hell_affix_map)); self.hell_affix_combo.state(["disabled"])
         for combo in (self.enhanced_combo, self.hell_combo):
             combo.state(["disabled"])
         for button in (self.enhanced_button, self.to_hell_button, self.to_normal_button):
@@ -1468,8 +1460,6 @@ class EquipmentTab(ttk.Frame):
             self.hell_combo.configure(values=tuple(self.hell_skill_map)); self.hell_combo.state(["!disabled"])
             self.hell_var.set(hv.get(view.hell_skill, next(iter(self.hell_skill_map), "")))
             cur_affix = view.effects[0].effect_id if view.effects else 0
-            self.hell_affix_var.set(next((k for k, v in self.hell_affix_map.items() if v == cur_affix), next(iter(self.hell_affix_map), "")))
-            self.hell_affix_combo.state(["!disabled"])
             if self.hell_skill_map:
                 self.to_hell_button.configure(text="修改地狱武技"); self.to_hell_button.state(["!disabled"])
             self.to_normal_button.state(["!disabled"])
@@ -1488,7 +1478,6 @@ class EquipmentTab(ttk.Frame):
                 state += "。可将此武器转为地狱武器并选择地狱武技。"
                 self.hell_combo.configure(values=tuple(self.hell_skill_map)); self.hell_combo.state(["!disabled"])
                 self.hell_var.set(next(iter(self.hell_skill_map), ""))
-                self.hell_affix_var.set(next(iter(self.hell_affix_map), "")); self.hell_affix_combo.state(["!disabled"])
                 self.to_hell_button.configure(text="转为地狱武器"); self.to_hell_button.state(["!disabled"])
             else:
                 state += "。此种类没有原生的地狱武器资格，不能转换。"
@@ -1528,14 +1517,11 @@ class EquipmentTab(ttk.Frame):
         label = self.hell_var.get()
         if label not in self.hell_skill_map:
             messagebox.showwarning("请选择地狱武技", "请先为这把武器选择一个属于其种类的狱武技，再转换为地狱武器。"); return
-        affix_label = self.hell_affix_var.get()
-        if affix_label not in self.hell_affix_map:
-            messagebox.showwarning("请选择地狱词条", "请同时选择一个地狱武器词条（将替换武器第1槽原词条），再转换。"); return
-        self._apply_weapon_skill_change({"hell": True, "hell_skill": self.hell_skill_map[label], "hell_affix": self.hell_affix_map[affix_label]},
-                                        f"武器技能：已转为地狱武器，第1槽地狱词条 {affix_label}，地狱武技 {label}（强化武技已清空）")
+        self._apply_weapon_skill_change({"hell": True, "hell_skill": self.hell_skill_map[label]},
+                                        f"武器技能：已转为地狱武器，地狱武技 {label}（强化武技已清空；现有词条保留）")
 
     def _convert_to_normal(self) -> None:
-        self._apply_weapon_skill_change({"hell": False}, "武器技能：已转为普通武器，地狱武技与标记已清空；现在可设置强化武技")
+        self._apply_weapon_skill_change({"hell": False}, "武器技能：已转为普通武器：全部地狱词条、地狱武技与地狱标记已移除；现在可设置强化武技")
         self.detail_var.set("")
 
     # ------------------------------------------------------- 收 集 / 应 用

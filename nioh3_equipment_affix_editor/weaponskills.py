@@ -53,6 +53,9 @@ class WeaponSkillDb:
         self.hell_pool = {int(x["effect_id"]): x for x in raw.get("hell_pool", [])}
         if len(self.hell_pool) != 14:
             raise ValueError("weapon skill catalog requires 14 native Hell-pool affixes")
+        # User-facing definition of a “Hell affix”: displayed affix name contains
+        # “地狱武器” or “地狱”.  Derived from the full weapon affix catalogs.
+        self.hell_named_ids = frozenset(int(x) for x in raw.get("hell_named_effect_ids", []))
         self.weapons = {int(k): WeaponInfo(int(k), v["name"], int(v["mode"]), int(v["family"]), int(v["weapon_word"]), bool(v["hell_eligible"])) for k, v in raw["weapons"].items()}
 
     def enhanced_entry(self, skill: int) -> SkillEntry | None:
@@ -124,12 +127,12 @@ def apply_weapon_skill_edits(decrypted: bytes, edits, *, profile=None, db=None) 
         raw = record.record
         hell_now, hs_now, es_now = read_weapon_skills(raw)
         target_hell, target_hs, target_es = hell_now, hs_now, es_now
-        unknown = set(edit) - {"record_index", "hell", "hell_skill", "enhanced_skill", "hell_affix"}
+        unknown = set(edit) - {"record_index", "hell", "hell_skill", "enhanced_skill"}
         if unknown:
             raise WeaponSkillError("未知武器技能字段：" + ", ".join(sorted(unknown)))
         if "hell" in edit and not isinstance(edit["hell"], bool):
             raise WeaponSkillError("hell 必须是 true/false")
-        for field in ("hell_skill", "enhanced_skill", "hell_affix"):
+        for field in ("hell_skill", "enhanced_skill"):
             if field in edit and edit[field] is not None:
                 value = edit[field]
                 if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 0xFFFF:
@@ -160,10 +163,6 @@ def apply_weapon_skill_edits(decrypted: bytes, edits, *, profile=None, db=None) 
             if edit.get("enhanced_skill") not in (None, 0):
                 raise WeaponSkillError(f"记录 #{index}：地狱武器不能拥有强化武技")
             target_es = 0
-            if not hell_now and edit.get("hell_affix") in (None, 0):
-                raise WeaponSkillError(f"记录 #{index}：转为地狱武器时必须选择一个地狱武器词条（第一槽将变为该词条）")
-            if edit.get("hell_affix") not in (None, 0) and edit.get("hell_affix") not in db.hell_pool:
-                raise WeaponSkillError(f"记录 #{index}：{edit.get('hell_affix'):#06x} 不是原生地狱武器词条")
         else:
             target_hs = 0
             if edit.get("enhanced_skill") is not None:
@@ -175,40 +174,23 @@ def apply_weapon_skill_edits(decrypted: bytes, edits, *, profile=None, db=None) 
                 else:
                     _validate_enhanced(db, info, value, profile, record.rarity, index)
                     target_es = value
-        first = records.read_effect_slots(raw)[0]
-        target_affix = first.effect_id
-        clear_first = False
-        replace_first = False
-        if target_hell:
-            if edit.get("hell_affix") in db.hell_pool:
-                target_affix = edit["hell_affix"]
-                replace_first = first.is_empty or first.effect_id != target_affix
-        elif hell_now:
-            # Hell -> ordinary: the innate Hell affix in slot 1 disappears,
-            # together with the Hell marker and Hell art.
-            clear_first = not first.is_empty
-            target_affix = records.EMPTY_EFFECT_ID
-        if (target_hell, target_hs, target_es, target_affix) == (hell_now, hs_now, es_now, first.effect_id) and not clear_first:
+        slots = records.read_effect_slots(raw)
+        # Hell -> ordinary removes every affix whose displayed name contains
+        # “地狱武器” or “地狱”; ordinary affixes and slot positions stay intact.
+        hell_affix_slots = [i for i, e in enumerate(slots)
+                            if not e.is_empty and e.effect_id in db.hell_named_ids]
+        clear_hell_affixes = hell_now and not target_hell and bool(hell_affix_slots)
+        if (target_hell, target_hs, target_es) == (hell_now, hs_now, es_now) and not clear_hell_affixes:
             continue
         raw_out = bytearray(raw)
         raw_out[0x1A] = (raw_out[0x1A] & ~0x10) | (0x10 if target_hell else 0)
         struct.pack_into("<HH", raw_out, 0x10, target_hs, target_es)
         if read_weapon_skills(raw_out) != (target_hell, target_hs, target_es):
             raise WeaponSkillError(f"记录 #{index} 武器技能回读不一致")
-        if clear_first:
-            raw_out = bytearray(records.patch_effect_slots(bytes(raw_out), [{"slot_index": 0, "effect_id": records.EMPTY_EFFECT_ID, "value": 0, "metadata": 0}]))
-        elif replace_first:
-            from .editor import affix_metadata
-            entry = db.hell_pool[target_affix]
-            # Hell-pool affixes carry the category code in bits 0x1F00.
-            # Derive it from the native catalog by looking up the matching
-            # melee affix entry; never copy a previous affix's icon bits.
-            from . import equipmentdb
-            me = equipmentdb.load_pool(equipmentdb.POOL_MELEE).db.lookup(target_affix)
-            if me is None:
-                raise WeaponSkillError(f"地狱武器词条 {target_affix:#06x} 不在近战词条表")
-            metadata = affix_metadata(first.metadata, me)
-            raw_out = bytearray(records.patch_effect_slots(bytes(raw_out), [{"slot_index": 0, "effect_id": target_affix, "value": int(entry["value"]), "metadata": metadata}]))
+        if clear_hell_affixes:
+            raw_out = bytearray(records.patch_effect_slots(bytes(raw_out), [
+                {"slot_index": i, "effect_id": records.EMPTY_EFFECT_ID, "value": 0, "metadata": 0}
+                for i in hell_affix_slots]))
         out[record.offset:record.offset + records.SCROLL_RECORD_SIZE] = raw_out
     patch_user_checksum(out)
     return bytes(out)
