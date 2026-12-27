@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 from .theme import FONT_UI, PALETTE
 from .userdata import PRESET_SCOPE_LABELS, preset_edits_for_target
 from .i18n import tr
+from .affixdb import keyword_tokens, text_matches_all_keywords
 
 EMPTY_SLOT_TEXT = "（未设置：套用时保留目标物品此槽）"
 EFFECT_COUNT = 7
@@ -197,15 +198,32 @@ class PresetEditorDialog(tk.Toplevel):
     def _filter_slot(self, index: int) -> None:
         if self.slot_vars[index].get() == EMPTY_SLOT_TEXT:
             return
-        typed = self.slot_vars[index].get().strip().lower()
+        typed = self.slot_vars[index].get().strip()
         all_texts = tuple(text for text, _eid, _label in self._choosing)
-        if not typed or typed in (text.lower() for text in all_texts):
+        if not keyword_tokens(typed) or typed.lower() in (text.lower() for text in all_texts):
             return
-        matches = tuple(text for text, _eid, label in self._choosing
-                        if typed in text.lower() or typed in f"{label} {_eid:#06x}".lower())
+        matches = tuple(text for text, _eid, _label in self._choosing
+                        if text_matches_all_keywords(text, typed))
         self.slot_combos[index].configure(values=matches[:100] if matches else ())
-        self.hint_var.set(f"槽{index + 1}：关键词匹配 {len(matches)} 条" +
+        self.hint_var.set(f"槽{index + 1}：空格分词逐词 AND，关键词匹配 {len(matches)} 条" +
                           ("，请从下拉选择" if len(matches) > 1 else ""))
+
+    def _normalize_slot(self, index: int) -> None:
+        """Leave focus: replace a uniquely resolved query with its canonical label.
+
+        Ambiguous/no-match text is left untouched for the user to refine; since
+        the resolve helper shares the multi-keyword AND filter, tabbing out
+        after typing a unique space-separated query cleanly resolves the slot.
+        """
+        text = self.slot_vars[index].get().strip()
+        if not text or text == EMPTY_SLOT_TEXT:
+            return
+        try:
+            found = self._resolve(text)
+        except ValueError:
+            return
+        if found is not None:
+            self.slot_vars[index].set(self._display_for(found[0]))
 
     def _resolve(self, text: str) -> tuple[int, str] | None:
         typed = text.strip()
@@ -214,9 +232,8 @@ class PresetEditorDialog(tk.Toplevel):
         exact = self._by_display.get(typed)
         if exact is not None:
             return exact
-        needle = typed.lower()
         matches = [(eid, label) for display, eid, label in self._choosing
-                   if needle == display.lower() or needle in f"{label} {eid:#06x}".lower()]
+                   if text_matches_all_keywords(display, typed)]
         if len(matches) == 1:
             return matches[0]
         if len(matches) > 1:

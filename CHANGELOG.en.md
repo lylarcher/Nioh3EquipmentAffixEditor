@@ -8,6 +8,56 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.10] - 2026-12-27
+
+### Space-separated AND keywords for the favorite picker and preset slot inputs
+- Both UI inputs now match like the per-slot search boxes on the right:
+  whitespace (ASCII or full-width) splits the query into tokens and every token
+  must hit the same entry. Token order does not matter; this is AND, not OR.
+  For example, a query meaning "star" plus "recovery" lists only entries
+  containing both words, and reversing the two words gives the same set.
+  Blank or whitespace-only input still means no filter.
+- `FavoritePanel._on_pick_typed` uses the shared
+  `affixdb.text_matches_all_keywords`; the fallback unique resolution when
+  clicking Favorite/Unfavorite also honors AND, so a unique phrase such as an
+  id plus a name word can be favorited directly without copying the full label.
+- `PresetEditorDialog._filter_slot` filters each independent slot dropdown with
+  the same AND helper and states "space-separated token AND" in its match hint.
+  `PresetEditorDialog._resolve` accepts a unique multi-keyword query when
+  saving; zero or multiple matches are still rejected with a request to pick a
+  concrete `[0x...]` entry.
+- Restored the missing `_normalize_slot` focus-out handler already referenced
+  by the preset dialog: a uniquely resolved multi-keyword query is replaced by
+  its canonical `[0x...]` option on leaving the field; ambiguous or unmatched
+  text is kept unchanged for further editing.
+- Added reusable `keyword_tokens` / `text_matches_all_keywords` in
+  `affixdb.py`; the existing `AffixDb.search` behavior on the right is unchanged.
+
+### Scroll rules for the Deep Insight and Guidance affix families
+- `scrolls.plan_scroll_edits` now explicitly recognises these two groups by
+  displayed name (after stripping a leading star marker): names ending in the
+  Deep Insight suffix, and names beginning with the Guidance prefix and ending
+  in its Guidance suffix. Both live in the workbook's catch-all Other category;
+  they receive dedicated rules instead of merely relying on that exemption.
+- Multiple **different** insights may coexist in one scroll (for example the
+  insight entries at ids 0x23e8, 0x2b06, 0x3097, 0xa146 and 0xdff0). Repeating
+  the same insight name is refused; this is name-level deduplication, so two
+  different catalog ids that display the same name (for example 0x3097 and
+  0xae5a, which both display as a starred Technique Insight) count as
+  duplicates. The refusal reports both slots and leaves memory unchanged.
+- At most one guidance affix may be carried by a scroll, and it may coexist
+  with several different insights. Two different guidances are refused.
+  Replacing the sole guidance with another guidance remains allowed.
+- Read-only audit of the real save supports the rule: none of the 79 scrolls
+  carrying a guidance had more than one; 8 had both guidance and insight, and
+  up to 2 distinct insights appeared together. The rules apply to manual scroll
+  edits, preset staging/application and later edits after reloading; other
+  categories and ordinary scroll entries are unchanged.
+- Added `tests/test_scroll_special_affixes.py` (6 tests) and expanded
+  `tests/test_preset_favorites_staging.py` to 11 tests covering multi-keyword
+  AND behavior in both UI inputs (order/full-width space/no match/unique
+  resolution) and all scroll coexist/duplicate/refusal paths.
+
 ## [1.7.9] - 2026-12-27
 
 ### Favorite-only now also filters the preset editor (intersection, not union)
@@ -603,5 +653,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.9. Build metadata is generated at packaging time.
+- Current version: 1.7.10. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

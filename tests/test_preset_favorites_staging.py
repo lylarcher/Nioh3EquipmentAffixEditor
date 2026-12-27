@@ -192,6 +192,89 @@ class PresetFavoriteFilterTests(UiTestCase):
             "魂核", self.app.soul_preset_panel,
             lambda: self.app._soul_preset_entries_for_scope("soul"), entries)
 
+    def test_favorite_picker_input_uses_all_space_keywords(self) -> None:
+        panel = self.app.accessory_favorite_panel
+        choices = panel._pick_choices()
+
+        def shown(q: str) -> tuple[str, ...]:
+            panel.pick_var.set(q)
+            panel._on_pick_typed()
+            return tuple(panel.pick_combo.cget("values"))
+
+        def ids(values) -> set[int]:
+            return {panel._pick_by_text[text][0] for text in values}
+
+        def canonical(q: str) -> set[int]:
+            return {eid for text, eid, _label in choices
+                    if all(token in text.lower() for token in q.split())}
+
+        star = ids(shown("星"))
+        recovery = ids(shown("恢复"))
+        both_text = shown("星 恢复")
+        both = ids(both_text)
+        self.assertTrue(both)
+        self.assertEqual(both, canonical("星 恢复"))
+        self.assertEqual(both, star & recovery, "空格分词必须是逐词 AND，不是任一命中")
+        self.assertLess(len(both), len(star))
+        self.assertLess(len(both), len(recovery))
+        self.assertEqual(set(shown("恢复 星")), set(both_text), "关键词顺序不影响结果")
+        self.assertEqual(set(shown("星\u3000恢复")), set(both_text), "全角空格也应分词")
+        self.assertEqual(shown("星 绝不可能存在的词"), ())
+        # 输入“编号 + 名称词”同样按 AND 匹配，并且唯一时可直接点收藏按钮。
+        entry = next(e for e in self.app.affix_db.all() if "恢复" in e.name)
+        query = f"{entry.effect_id:#x} 恢复"
+        unique_text = shown(query)
+        self.assertEqual(len(unique_text), 1)
+        self.assertEqual(panel._pick_by_text[unique_text[0]][0], entry.effect_id)
+        self.assertFalse(self.app.userdata.is_favorite("饰品", entry.effect_id))
+        panel.pick_var.set(query)
+        panel.toggle_picked()
+        self.assertTrue(self.app.userdata.is_favorite("饰品", entry.effect_id))
+
+    def test_preset_slot_input_uses_all_space_keywords_and_resolves(self) -> None:
+        panel = self.app.accessory_preset_panel
+        panel.open_new()
+        dialog = panel.editor_window
+        combo = dialog.slot_combos[0]
+
+        def shown(q: str) -> tuple[str, ...]:
+            dialog.slot_vars[0].set(q)
+            dialog._filter_slot(0)
+            return tuple(combo.cget("values"))
+
+        star = set(shown("星"))
+        recovery = set(shown("恢复"))
+        both = shown("星 恢复")
+        self.assertTrue(both)
+        expected = {text for text, _eid, _label in dialog._choosing
+                    if "星" in text and "恢复" in text}
+        self.assertEqual(set(both), expected)
+        self.assertEqual(set(both), star & recovery)
+        self.assertLess(len(both), len(star))
+        self.assertLess(len(both), len(recovery))
+        self.assertEqual(set(shown("恢复 星")), set(both))
+        self.assertEqual(set(shown("星\u3000恢复")), set(both), "全角空格也应分词")
+        self.assertEqual(shown("星 绝不可能存在的词"), ())
+        self.assertIn("逐词 AND", dialog.hint_var.get())
+        # 点击保存时，输入“编号 + 名称词”的唯一 AND 匹配可直接解析为该词条。
+        chosen = next((text, eid, label) for text, eid, label in dialog._choosing
+                      if "恢复" in text)
+        query = f"{chosen[1]:#x} 恢复"
+        self.assertEqual(shown(query), (chosen[0],))
+        dialog._normalize_slot(0)
+        self.assertEqual(dialog.slot_vars[0].get(), chosen[0], "唯一多关键词查询离焦后应回填规范候选项")
+        dialog.slot_vars[0].set("星 恢复")
+        dialog._normalize_slot(0)
+        self.assertEqual(dialog.slot_vars[0].get(), "星 恢复", "多命中的查询不应被擅自替换")
+        dialog.name_var.set("多关键词唯一解析")
+        dialog.slot_vars[0].set(query)
+        dialog._save()
+        saved = self.app.userdata.find_preset("accessory", "多关键词唯一解析")
+        self.assertIsNotNone(saved)
+        self.assertEqual([(slot.slot_index, slot.effect_id) for slot in saved.slots],
+                         [(0, chosen[1])])
+        panel.editor_window = None
+
 
 @unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
 class PresetStageOnlyTests(UiTestCase):

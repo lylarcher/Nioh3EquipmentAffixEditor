@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.9 highlights
+## Version 1.7.10 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -41,12 +41,22 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   candidate set and the armor favorites (not a union); fixed entries are never
   offered. An open preset dialog refreshes on favorite changes and clears
   selections that no longer qualify.
+- The favorite picker's **pool affixes** input and each preset slot's input
+  support multiple keywords separated by spaces (or full-width spaces): every
+  keyword must match the same entry (AND), in any order, like the per-slot
+  search boxes on the right. A blank input keeps showing everything. A unique
+  multi-keyword query can resolve directly when favoriting or saving a preset.
 - A blank preset slot means **do not touch**. **Apply to Current Item** only
   fills the pending slot widgets (affix labels and nominal values) and does
   not change memory. Review the slots, optionally edit them, then click
   **Apply Changes** to commit to memory; **Write Save** is still separate.
   Unconfigured target slots keep their original affix, value and metadata;
   fixed/set/locked slots are skipped and slot numbers never shift.
+- Scroll special-affix rules: several **different** Deep Insight affixes (names
+  ending in the insight suffix) may coexist, plus at most one Guidance affix
+  (the "Guidance to ..." names). Duplicate names of the same insight are
+  refused even when two different catalog ids display the same name. Two
+  guidances are refused; replacing the only guidance is allowed.
 - **Edit Selected…** loads a preset back into the seven-slot editor. Renaming
   replaces the old name. Local preset storage is backward compatible.
 
@@ -181,15 +191,19 @@ transfer buttons are not implemented in this release.
 
 - `tests/test_user_library.py`: 19 tests (favorites, direct presets, blank-slot
   preservation, layout, rarity tags).
-- `tests/test_preset_favorites_staging.py`: 9 tests (favorite-only preset
-  intersections in all pools, live dialog refresh, staged-then-applied presets).
+- `tests/test_preset_favorites_staging.py`: 11 tests (favorite-only preset
+  intersections in all pools, live dialog refresh, staged-then-applied presets,
+  multi-keyword AND in the favorite picker and preset slot inputs).
+- `tests/test_scroll_special_affixes.py`: 6 tests (different insights and one
+  guidance coexistence, duplicate insight name/ID refusal, multiple guidance
+  refusal).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
 - `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.9**.
+- Current version: **1.7.10**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

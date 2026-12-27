@@ -210,6 +210,23 @@ def _opened_scroll_empty(view: ScrollView, profile: limits.Progression,
                                           grace_db=grace_db)
 
 
+def _scroll_special_kind(entry) -> tuple[str, str]:
+    """Classify a scroll-only special affix by its displayed name.
+
+    ``x之深奥`` and ``通往xx道的指引`` share the workbook's catch-all 其他
+    category, but have an extra rule: multiple *different* deep insights may
+    coexist (for example 刚之深奥 + 心之深奥) and one guidance may coexist with
+    them; the same insight name must not be repeated, even through two catalog
+    ids that display the same name.  Returns ``(kind, canonical_name)``.
+    """
+    name = "".join(entry.name.replace("(星)", "").replace("（星）", "").split())
+    if name.endswith("之深奥"):
+        return "insight", name
+    if name.startswith("通往") and name.endswith("的指引"):
+        return "guidance", name
+    return "", name
+
+
 def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
                       grace_db=None) -> tuple[ScrollEditPlan, ...]:
     if not edits:
@@ -288,16 +305,36 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
             continue
         changed = {e["slot_index"]: e["effect_id"] for e in prepared}
         seen_categories: set[str] = set()
+        insight_slots: dict[str, int] = {}
+        guidance_slots: list[tuple[int, str]] = []
         for i, effect in enumerate(view.effects):
             eid = changed.get(i, effect.effect_id)
             if eid in records.EMPTY_EFFECT_IDS:
                 continue
             entry = scroll_db.lookup(eid)
-            if entry is None or entry.category == "其他":
+            if entry is None:
+                continue
+            kind, special_name = _scroll_special_kind(entry)
+            if kind == "insight":
+                if special_name in insight_slots:
+                    first = insight_slots[special_name]
+                    raise ScrollEditError(
+                        f"绘卷记录 #{index} 不能有多个相同的「{special_name}」："
+                        f"槽{first + 1} 与槽{i + 1} 是同一深奥词条"
+                        "（即使来自不同词条 ID，显示同名也算重复）；不同的深奥可以并存")
+                insight_slots[special_name] = i
+            elif kind == "guidance":
+                guidance_slots.append((i, special_name))
+            if entry.category == "其他" or kind in ("insight", "guidance"):
                 continue
             if entry.category in seen_categories:
                 raise ScrollEditError(f"绘卷记录 #{index} 同一「{entry.category}」种类只能有一条词条")
             seen_categories.add(entry.category)
+        if len(guidance_slots) > 1:
+            listed = "、".join(f"槽{i + 1} {name}" for i, name in guidance_slots)
+            raise ScrollEditError(
+                f"绘卷记录 #{index} 最多只能有一个「通往…的指引」词条（{listed}）；"
+                "一个指引可以与多个不同的 x之深奥 并存")
         raw = decrypted[view.offset:view.offset + records.SCROLL_RECORD_SIZE]
         try:
             patched = records.patch_effect_slots(raw, [dict(e, record_index=index) for e in prepared],

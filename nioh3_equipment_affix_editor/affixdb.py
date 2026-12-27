@@ -61,10 +61,36 @@ __all__ = [
     "DEFAULT_SOUL_ITEM_CATALOG",
     "SOUL_CATALOG_SCHEMA",
     "SOUL_ITEM_CATALOG_SCHEMA",
+    "keyword_tokens",
+    "text_matches_all_keywords",
 ]
 
 DEFAULT_CATALOG = default_catalog_path()
 CATALOG_SCHEMA = "nioh3-accessory-affixes/v1"
+
+
+def keyword_tokens(keyword: str) -> tuple[str, ...]:
+    """Split a UI keyword query on ASCII or full-width whitespace (AND terms)."""
+    if not isinstance(keyword, str):
+        return ()
+    return tuple(token for token in keyword.lower().split() if token)
+
+
+def text_matches_all_keywords(text: str, keyword: str) -> bool:
+    """True when *every* space-separated keyword occurs in ``text``.
+
+    Used by the favorite picker and preset-slot filter so they follow the same
+    multi-keyword AND rules as the per-slot affix search.  A token also matches
+    the space-compacted text (``近距离 攻击`` behaves like ``近距离攻击`` when
+    the characters are contiguous after removing spaces).  Blank input matches
+    nothing; callers that mean "no filter" handle blank before calling.
+    """
+    tokens = keyword_tokens(keyword)
+    if not tokens or not isinstance(text, str):
+        return False
+    lowered = text.lower()
+    compact = lowered.replace(" ", "")
+    return all(token in lowered or token.replace(" ", "") in compact for token in tokens)
 
 #: 恩宠 / 套装组合 names.  These ids are **not** legal accessory affixes (armour
 #: carries 套装 codes), so they live in their own table used for display only:

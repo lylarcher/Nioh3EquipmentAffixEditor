@@ -26,7 +26,9 @@ from .affixdb import (
     AffixError,
     GraceDb,
     ItemDb,
+    keyword_tokens,
     load_soul_catalog,
+    text_matches_all_keywords,
 )
 from .bootstrap import ensure_once, last_report
 from .config import ConfigError, EditorConfig, load_config
@@ -417,14 +419,14 @@ class FavoritePanel(ttk.LabelFrame):
         self._on_pick_typed()
 
     def _on_pick_typed(self) -> None:
-        """在收藏下拉里输入关键词时即时缩小本池候选（只影响收藏选择器）。"""
-        typed = self.pick_var.get().strip().lower()
+        """在收藏下拉里输入关键词时即时缩小本池候选（空格分词，逐词 AND）。"""
+        typed = self.pick_var.get().strip()
         choices = self._pick_choices()
-        if not typed:
+        if not keyword_tokens(typed):
             texts = tuple(text for text, _eid, _label in choices)
         else:
-            texts = tuple(text for text, _eid, label in choices
-                          if typed in text.lower() or typed in f"{label} {_eid:#06x}".lower())
+            texts = tuple(text for text, _eid, _label in choices
+                          if text_matches_all_keywords(text, typed))
         self.pick_combo.configure(values=texts[:120] if typed else texts)
 
     def toggle_picked(self) -> None:
@@ -438,7 +440,7 @@ class FavoritePanel(ttk.LabelFrame):
         if found is None:
             # 容错：允许只输入名称，但同名必须用带 id 的完整下拉项消歧。
             matches = [(eid, label) for text, eid, label in self._pick_choices()
-                       if label == typed or typed.lower() in text.lower()]
+                       if label == typed or text_matches_all_keywords(text, typed)]
             if len(matches) == 1:
                 found = matches[0]
             else:
@@ -2467,7 +2469,9 @@ class ScrollTab(ttk.Frame):
                        "提升品质 +1 后新开的最高空槽才可写入普通词条。"
                        "原有恩宠词条可在槽内清空或改为绘卷普通池词条；原有套装词条不能手动改。"
                        "提升品质时，仍在场的恩宠/套装会自动移到新品质新增的最后可修改槽"
-                       "（如品质4→5通常为第6槽），原槽变空；目标槽已有其他词条时拒绝且不覆盖。")
+                       "（如品质4→5通常为第6槽），原槽变空；目标槽已有其他词条时拒绝且不覆盖。"
+                       "特殊词条：多个名称不同的 x之深奥 可以并存，也可与最多一个「通往xx道的指引」"
+                       "并存；但同一个深奥名称（如两个技之深奥）不能重复，指引也只能有一个。")
         self.app._note_button(shead, scroll_note)
         ttk.Label(slots_body, text="下拉替换词条；空槽按品质解锁规则可写",
                   style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
