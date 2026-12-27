@@ -8,6 +8,22 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.1] - 2026-12-27
+
+### Favorites and presets fixed outside the scrolling editor area
+- Moved the Favorite Affixes and Slot Presets panels into an app-level fixed
+  library host below the outer scrolling canvas and above the bottom status
+  bars. The five independent pools/scopes remain unchanged; selecting an item
+  editing tab shows only that page's two panels.
+- Warehouse Cleanup and Codex hide the fixed host and reclaim the full viewport
+  (331 to 542 px in the measured default window); returning to an item editor
+  restores it in the correct layout position.
+- Only the main editor canvas scrolls. Scrolling from top through the seventh
+  slot and down to Level/+Value/Weapon Skills never moves or hides the fixed
+  panels. Right columns keep natural heights without inner vertical scrolling.
+- Updated `test_ui_outer_scroll.py`; library UI (17), mouse wheel (3) and
+  general layout (8) suites pass.
+
 ## [1.7.0] - 2026-12-27
 
 ### Natural-height editors inside one outer page scroll
@@ -290,5 +306,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.0. Build metadata is generated at packaging time.
+- Current version: 1.7.1. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

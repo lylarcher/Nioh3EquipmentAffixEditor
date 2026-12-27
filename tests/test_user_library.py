@@ -372,13 +372,19 @@ class LibraryUiTests(UiTestCase):
         for tab, fav, preset, dock in cases:
             with self.subTest(tab=str(tab)):
                 self.app.notebook.select(tab)
-                self.app.update_idletasks(); self.app.update()
+                for _ in range(3):
+                    self.app.update_idletasks(); self.app.update()
                 main = next(child for child in tab.winfo_children()
                             if child.winfo_class() == "TPanedwindow")
                 self.assertEqual(str(fav.master), str(dock), "喜爱面板必须位于底部工具区")
                 self.assertEqual(str(preset.master), str(dock), "预设面板必须位于底部工具区")
-                self.assertGreaterEqual(dock.winfo_y(), main.winfo_y() + main.winfo_height())
-                self.assertGreaterEqual(dock.winfo_rooty(), main.winfo_rooty() + main.winfo_height())
+                # v1.7.1: the library panels live in the app-level fixed host,
+                # outside the notebook and outside the outer scrolling canvas.
+                self.assertIs(dock.master, self.app.library_host)
+                self.assertFalse(str(dock).startswith(str(self.app.main_canvas)))
+                self.assertGreater(dock.winfo_rooty(), main.winfo_rooty())
+                self.assertLessEqual(dock.winfo_rooty() + dock.winfo_height(),
+                                     self.app.winfo_rooty() + self.app.winfo_height())
                 self.assertGreaterEqual(fav.winfo_width(), 600)
                 self.assertGreaterEqual(preset.winfo_width(), 580)
                 self.assertGreaterEqual(fav.pick_combo.winfo_width(), 350)

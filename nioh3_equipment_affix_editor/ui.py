@@ -623,9 +623,8 @@ class EquipmentTab(ttk.Frame):
         self.favorite_category = "武器" if self.big == "武器" else "防具"
         # 喜爱词条 / 槽位预设是跨记录工具，放在左右编辑器下方的整行区域，
         # 不占用右侧窄列的宽度；两面板并排，选择器和预设控件都有充足空间。
-        self.library_dock = ttk.Frame(self, padding=(8, 2, 8, 4))
-        # 先给底部工具区保留高度，其余空间再由中间的编辑器分栏扩展。
-        self.library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
+        # 固定在外层窗口底部的独立工具区（由 App 按当前页签显示本页那一套）。
+        self.library_dock = ttk.Frame(self.app.library_host, padding=(8, 2, 8, 4))
         self.fav_panel = FavoritePanel(
             self.library_dock, self.app, self.favorite_category,
             entries_cb=self._favorite_entries, current_cb=self._current_favorite_entry,
@@ -2198,8 +2197,7 @@ class ScrollTab(ttk.Frame):
         ttk.Button(action_row, text="应用绘卷修改到内存", command=self.apply_manual).pack(side=tk.LEFT, padx=(0, 4))
         ttk.Button(action_row, text="写入存档（含绘卷修改）…", style="Accent.TButton",
                    command=self.apply_and_write).pack(side=tk.LEFT, padx=4)
-        self.library_dock = ttk.Frame(self, padding=(8, 2, 8, 4))
-        self.library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
+        self.library_dock = ttk.Frame(self.app.library_host, padding=(8, 2, 8, 4))
         self.fav_panel = FavoritePanel(
             self.library_dock, self.app, "绘卷", entries_cb=lambda: [(e.effect_id, e.label) for e in self.db.all()],
             current_cb=self._current_favorite, on_filter=self._on_favorite_filter)
@@ -2648,9 +2646,61 @@ class AccessoryEditorApp(tk.Tk):
             pass
 
     def _on_main_tab_changed(self, _event=None) -> None:
+        self._show_active_library_dock()
         self._fit_main_notebook(reset_scroll=True)
         # 新页签首次映射后内部自然列高才结算；下一次空闲再贴合一次。
         self.after_idle(self._fit_main_notebook)
+
+    def _register_library_docks(self) -> None:
+        self._library_docks = {
+            "accessory": self.accessory_library_dock,
+            "soul": self.soul_library_dock,
+            "scroll": self.scroll_tab.library_dock,
+        }
+        for tab in self.equipment_tabs:
+            self._library_docks[f"equipment:{tab.big}"] = tab.library_dock
+        self._shown_library_dock = None
+        self._show_active_library_dock()
+
+    def _active_library_dock(self):
+        try:
+            current = str(self.notebook.select())
+        except Exception:  # noqa: BLE001
+            return None
+        if current == str(self.accessory_tab):
+            return self._library_docks.get("accessory")
+        if current == str(self.soul_tab):
+            return self._library_docks.get("soul")
+        if current == str(self.scroll_tab):
+            return self._library_docks.get("scroll")
+        for tab in self.equipment_tabs:
+            if current == str(tab):
+                return self._library_docks.get(f"equipment:{tab.big}")
+        return None
+
+    def _show_active_library_dock(self) -> None:
+        """仅当前物品编辑页显示本池喜爱/预设；仓库清理/图鉴页隐藏固定栏。"""
+        docks = getattr(self, "_library_docks", None)
+        if docks is None:
+            return
+        wanted = self._active_library_dock()
+        previous = getattr(self, "_shown_library_dock", None)
+        if wanted is previous:
+            return
+        for dock in set(docks.values()) | ({previous} if previous is not None else set()):
+            try:
+                dock.pack_forget()
+            except Exception:  # noqa: BLE001
+                pass
+        if wanted is not None:
+            if not self.library_host.winfo_manager():
+                self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(2, 4),
+                                       before=self.main_vscroll)
+            wanted.pack(fill=tk.BOTH, expand=True)
+        else:
+            self.library_host.pack_forget()
+        self._shown_library_dock = wanted
+        self.after_idle(self._on_main_canvas_resize)
 
     def _fit_main_notebook(self, *, reset_scroll: bool = False) -> None:
         """Let the selected page use its full natural height; outer canvas scrolls."""
@@ -2841,6 +2891,10 @@ class AccessoryEditorApp(tk.Tk):
 
         # 唯一的外层滚动区：Notebook 保持自然内容高度，整页由右/下侧滚轮或
         # 滚动条上下浏览；各编辑列自身不再被压成矮框。
+        # 喜爱词条 / 槽位预设固定在滚动编辑区之外的下方；编辑内容由上方
+        # 外层 Canvas 滚动，因此不需要先滚到底才能看到工具面板。
+        self.library_host = ttk.Frame(self)
+        self.library_host.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=(2, 4))
         self.main_vscroll = ttk.Scrollbar(self, orient=tk.VERTICAL)
         self.main_vscroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.main_canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
@@ -3133,8 +3187,7 @@ class AccessoryEditorApp(tk.Tk):
                                     justify=tk.LEFT)
         self.item_label.pack(anchor=tk.W, pady=(6, 0))
 
-        self.accessory_library_dock = ttk.Frame(self.accessory_tab, padding=(8, 2, 8, 4))
-        self.accessory_library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
+        self.accessory_library_dock = ttk.Frame(self.library_host, padding=(8, 2, 8, 4))
         self.accessory_favorite_panel = FavoritePanel(
             self.accessory_library_dock, self, "饰品",
             entries_cb=lambda: [(e.effect_id, e.label) for e in self.affix_db.all()],
@@ -3161,6 +3214,7 @@ class AccessoryEditorApp(tk.Tk):
         # pointer is over (the scrollbar works regardless).
         for canvas, inner in self.scroll_columns:
             self._bind_wheel_to_children(inner, canvas)
+        self._register_library_docks()
 
     # ------------------------------------------------- 筛选 / 关键词 / 新建
     def clear_filters(self) -> None:
@@ -3759,8 +3813,7 @@ class AccessoryEditorApp(tk.Tk):
         self.soul_kind_choices: dict[str, object] = {}
         self.soul_by_label = {entry.label: entry for entry in self.soul_db.all()}
 
-        self.soul_library_dock = ttk.Frame(self.soul_tab, padding=(8, 2, 8, 4))
-        self.soul_library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
+        self.soul_library_dock = ttk.Frame(self.library_host, padding=(8, 2, 8, 4))
         self.soul_favorite_panel = FavoritePanel(
             self.soul_library_dock, self, "魂核",
             entries_cb=lambda: [(e.effect_id, e.label) for e in self.soul_db.all()],
