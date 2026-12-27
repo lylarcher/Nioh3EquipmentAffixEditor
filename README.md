@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.4.1 highlights
+## Version 1.5.0 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -76,6 +76,11 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   local pools, Graces/Sets and equipment names without network requests.
 
 ### Save rules and limits
+- **Picture Scrolls** can edit level (0..200, writing both level mirrors) and
+  rarity (3..5, writing both rarity bytes), following the sibling generator's
+  header patch. Seed, type, recommended level and transfer fields are kept.
+  The new dedicated write button applies pending changes and runs the shared
+  backup/encrypt/verify save pipeline; memory-only apply is retained.
 - Displayed journey uses `raw progress tier - 1`: the real PC 3.1.1.0 save's
   raw tier **4** means **third playthrough**, not fourth. The +value cap from
   that progression tier remains **100**.
@@ -154,7 +159,7 @@ transfer buttons are not implemented in this release.
 
 ## Version information
 
-- Current version: **1.4.1**.
+- Current version: **1.5.0**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

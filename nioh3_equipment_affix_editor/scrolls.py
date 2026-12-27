@@ -4,9 +4,10 @@ PC 3.x 的绘卷不在装备记录表里，而是存档内独立的 400×0xE8 �
 ``0x176F6E``，前置 ``0xD73A7C7F / size+4 / size`` 框架）。空槽定义为类型字
 ``+0x00 == 0``；有效记录的类型为 ``0xE604`` / ``0xD523`` 等绘制类型。
 
-本模块只做**词条槽**（+0x34 起 7×0x18）的替换/新开槽写入，供绘卷页签的喜爱词条与
-槽位预设使用；不实现绘卷重掷、生成、种子/等级编辑。固定词条与普通槽位规则沿用
-主引擎的 AffixDb 校验。
+本模块支持**词条槽**（+0x34 起 7×0x18）以及绘卷头部的**等级 / 稀有度**（参考
+Nioh3-Scroll-Generator 的 ``patch_local_scroll_header``）。等级同时写 +0x06 与
++0x08 镜像；稀有度同时写 +0x30/+0x31；推荐等级、种子、周目类型、转移次数保持
+原字节。不实现绘卷重掷/生成。固定词条与普通槽位规则沿用 AffixDb 校验。
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 
 from . import limits, records
 from .affixdb import AffixDb
+from .checksum import patch_user_checksum
 
 __all__ = [
     "SCROLL_START_PC3",
@@ -27,11 +29,19 @@ __all__ = [
     "list_scrolls",
     "plan_scroll_edits",
     "apply_scroll_edits",
+    "ScrollHeaderPlan",
+    "plan_scroll_header_edits",
+    "apply_scroll_header_edits",
+    "SCROLL_LEVEL_MIN", "SCROLL_LEVEL_MAX", "SCROLL_RARITY_MIN", "SCROLL_RARITY_MAX",
 ]
 
 SCROLL_START_PC3 = 0x176F6E
 SCROLL_START_LEGACY = records.SCROLL_GROUP_OFFSET
 _KNOWN_TYPES = frozenset(records.SCROLL_TYPES - {0x0000})
+SCROLL_LEVEL_MIN = 0
+SCROLL_LEVEL_MAX = 200       # PC 3.1.1 reference workshop editor bound
+SCROLL_RARITY_MIN = 3        # native scroll rarity domain
+SCROLL_RARITY_MAX = 5        # R5 (Ethereal) reachable through native upgrades
 
 
 class ScrollEditError(ValueError):
@@ -84,6 +94,16 @@ class ScrollEditPlan:
     edits: tuple[dict[str, int], ...]
     before: tuple[records.EffectSlot, ...]
     after: tuple[records.EffectSlot, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ScrollHeaderPlan:
+    record_index: int
+    offset: int
+    before_level: int
+    after_level: int
+    before_rarity: int
+    after_rarity: int
 
 
 def _candidate_starts(data: bytes):
@@ -253,4 +273,88 @@ def apply_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> bytes:
             allow_record_index=True)
         if records.read_effect_slots(bytes(output[plan.offset:plan.offset + records.SCROLL_RECORD_SIZE])) != plan.after:
             raise ScrollEditError(f"绘卷记录 #{plan.record_index} 的改动未能正确写入，已中止")
-    return bytes(output)
+    patched = bytearray(output)
+    patch_user_checksum(patched)
+    return bytes(patched)
+
+
+def plan_scroll_header_edits(decrypted: bytes, edits) -> tuple[ScrollHeaderPlan, ...]:
+    """计划绘卷等级/稀有度改写；未提供的字段或与当前相同的字段保持原字节。
+
+    参考 Nioh3-Scroll-Generator PC 3.x workshop 编辑器校验：等级改动范围 0..200
+    （真实存档中已有 180+ 的绘卷合法；不改时原样保留）；稀有度只允许原生
+    绘卷域 3..5。种子、绘制类型/周目、推荐等级（+0x10/+0x12）与转移次数不动。
+    """
+    if not edits:
+        raise ScrollEditError("至少需要一个绘卷等级或稀有度编辑项")
+    views = {v.slot_index: v for v in list_scrolls(decrypted)}
+    plans: list[ScrollHeaderPlan] = []
+    seen: set[int] = set()
+    for edit in edits:
+        if not isinstance(edit, dict):
+            raise ScrollEditError("绘卷头部编辑项必须是字典")
+        index = edit.get("record_index")
+        if not isinstance(index, int) or isinstance(index, bool) or index not in views:
+            raise ScrollEditError(f"记录 #{index!r} 不是当前存档里的绘卷")
+        if index in seen:
+            raise ScrollEditError(f"绘卷 #{index} 在同一次请求里重复出现")
+        seen.add(index)
+        view = views[index]
+        level, rarity = view.level, view.rarity
+        raw = decrypted[view.offset:view.offset + records.SCROLL_RECORD_SIZE]
+        low = struct.unpack_from("<H", raw, 0x06)[0]
+        mirror = struct.unpack_from("<H", raw, 0x08)[0]
+        if low != mirror or view.level != low:
+            raise ScrollEditError(f"绘卷 #{index} 的等级镜像字段不一致（{low}/{mirror}），拒绝改写")
+        if "level" in edit and edit["level"] is not None:
+            value = edit["level"]
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ScrollEditError("绘卷等级必须是整数")
+            if not SCROLL_LEVEL_MIN <= value <= SCROLL_LEVEL_MAX:
+                raise ScrollEditError(f"绘卷等级必须在 {SCROLL_LEVEL_MIN}..{SCROLL_LEVEL_MAX} 之间")
+            level = value
+        if "rarity" in edit and edit["rarity"] is not None:
+            value = edit["rarity"]
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise ScrollEditError("绘卷稀有度必须是整数")
+            if not SCROLL_RARITY_MIN <= value <= SCROLL_RARITY_MAX:
+                raise ScrollEditError(f"绘卷稀有度只允许 {SCROLL_RARITY_MIN}..{SCROLL_RARITY_MAX}（特大名器/神器/神宝）")
+            if raw[0x30] != raw[0x31] or raw[0x30] & 0x0F != view.rarity:
+                raise ScrollEditError(f"绘卷 #{index} 的稀有度镜像字段不一致（{raw[0x30]}/{raw[0x31]}），拒绝改写")
+            rarity = value
+        if level == view.level and rarity == view.rarity:
+            continue
+        plans.append(ScrollHeaderPlan(index, view.offset, view.level, level, view.rarity, rarity))
+    if not plans:
+        raise ScrollEditError("没有实际改动的绘卷等级或稀有度")
+    return tuple(plans)
+
+
+def apply_scroll_header_edits(decrypted: bytes, edits) -> bytes:
+    plans = plan_scroll_header_edits(decrypted, edits)
+    output = bytearray(decrypted)
+    for plan in plans:
+        at = plan.offset
+        if plan.after_level != plan.before_level:
+            struct.pack_into("<HH", output, at + 0x06, plan.after_level, plan.after_level)
+        if plan.after_rarity != plan.before_rarity:
+            output[at + 0x30] = plan.after_rarity
+            output[at + 0x31] = plan.after_rarity
+    # 后验：所有非目标字段必须逐字节保持，目标字段与镜像必须正确。
+    for plan in plans:
+        at = plan.offset
+        raw = bytes(output[at:at + records.SCROLL_RECORD_SIZE])
+        original = decrypted[at:at + records.SCROLL_RECORD_SIZE]
+        if struct.unpack_from("<HH", raw, 0x06) != (plan.after_level, plan.after_level):
+            raise ScrollEditError(f"绘卷 #{plan.record_index} 等级未能正确写入")
+        if (raw[0x30], raw[0x31]) != (plan.after_rarity, plan.after_rarity):
+            raise ScrollEditError(f"绘卷 #{plan.record_index} 稀有度未能正确写入")
+        allowed = set(range(0x06, 0x0A)) if plan.after_level != plan.before_level else set()
+        if plan.after_rarity != plan.before_rarity:
+            allowed.update((0x30, 0x31))
+        for pos, (a, b) in enumerate(zip(original, raw)):
+            if pos not in allowed and a != b:
+                raise ScrollEditError(f"绘卷 #{plan.record_index} 出现越界字节改动 {pos:#x}，已中止")
+    patched = bytearray(output)
+    patch_user_checksum(patched)
+    return bytes(patched)

@@ -20,7 +20,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from . import equipmentdb, limits, paths
+from . import equipmentdb, limits, paths, records
 from .affixdb import (
     AffixDb,
     AffixError,
@@ -111,6 +111,7 @@ from .userdata import (
 )
 from . import scrolls as scroll_engine
 from .theme import configure_rarity_tags, install_theme, rarity_tag
+from .checksum import patch_user_checksum
 from .inventory_ui import InventoryTab, CodexTab
 from .preset_ui import PresetPanel
 from .i18n import _WidgetI18n, language as ui_language, load_language, save_language, set_language_code
@@ -2030,11 +2031,26 @@ class ScrollTab(ttk.Frame):
 
         right_scroll = ttk.Frame(mid)
         right = self.app._scrollable(right_scroll, width=560, register=False)
-        ttk.Label(right, text="绘卷词条槽（下拉替换；数值采用词条目录默认值；不提供重掷/种子/等级修改）",
+        ttk.Label(right, text="绘卷等级 / 品质 / 词条槽（等级写 +0x06/+0x08，品质写 +0x30/+0x31；不提供重掷/种子修改）",
                   wraplength=540, justify=tk.LEFT).pack(anchor=tk.W)
         self.detail_var = tk.StringVar(value="选择一条绘卷后显示当前词条。")
         ttk.Label(right, textvariable=self.detail_var, foreground="#1a4f8f",
                   wraplength=540, justify=tk.LEFT).pack(anchor=tk.W, pady=(3, 4))
+        meta = ttk.Frame(right)
+        meta.pack(fill=tk.X, pady=(2, 4))
+        ttk.Label(meta, text="等级:").pack(side=tk.LEFT)
+        self.level_var = tk.StringVar(value="")
+        self.level_entry = ttk.Entry(meta, textvariable=self.level_var, width=7)
+        self.level_entry.pack(side=tk.LEFT, padx=(4, 16))
+        ttk.Label(meta, text="品质:").pack(side=tk.LEFT)
+        self.rarity_var = tk.StringVar(value="")
+        self.rarity_choices = tuple(f"{r} {records.RARITY_NAMES[r]}" for r in (3, 4, 5))
+        self.rarity_combo = ttk.Combobox(meta, state="readonly", width=14, textvariable=self.rarity_var,
+                                         values=self.rarity_choices)
+        self.rarity_combo.pack(side=tk.LEFT, padx=4)
+        ttk.Label(meta, text="（等级 0..200；品质 3..5；不改种子/类型/推荐等级）",
+                  foreground="#666666").pack(side=tk.LEFT, padx=6)
+        self.rarity_var.trace_add("write", lambda *_args: self._apply_scroll_slot_states())
         self.combos: list[ttk.Combobox] = []
         self.slot_vars: list[tk.StringVar] = []
         for index in range(EFFECT_COUNT):
@@ -2052,7 +2068,11 @@ class ScrollTab(ttk.Frame):
             self.slot_vars.append(var)
             ttk.Label(row, textvariable=var, foreground="#666666",
                       wraplength=180, justify=tk.LEFT).pack(side=tk.LEFT, padx=4)
-        ttk.Button(right, text="应用绘卷词条修改（仅内存）", command=self.apply_manual).pack(anchor=tk.W, pady=(4, 0))
+        action_row = ttk.Frame(right)
+        action_row.pack(anchor=tk.W, pady=(4, 0))
+        ttk.Button(action_row, text="应用绘卷修改到内存", command=self.apply_manual).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(action_row, text="写入存档（含绘卷修改）…", style="Accent.TButton",
+                   command=self.apply_and_write).pack(side=tk.LEFT, padx=4)
         self.library_dock = ttk.Frame(self, padding=(8, 2, 8, 4))
         self.library_dock.pack(side=tk.BOTTOM, fill=tk.X, pady=(2, 0), before=mid)
         self.fav_panel = FavoritePanel(
@@ -2130,6 +2150,7 @@ class ScrollTab(ttk.Frame):
         else:
             self.selected = None
             self.detail_var.set("选择一条绘卷后显示当前词条。")
+            self.level_var.set(""); self.rarity_var.set("")
             for combo, var in zip(self.combos, self.slot_vars):
                 combo.set(""); var.set(""); combo.state(["disabled"])
         self.preset_panel.refresh_choices()
@@ -2142,11 +2163,30 @@ class ScrollTab(ttk.Frame):
         view = self._selected()
         if view is None:
             return
-        labels = (EMPTY_LABEL,) + self._labels()
-        opened = opened_empty_slot_index(view, profile=self.app.progression, big="绘卷")
         self.detail_var.set(f"绘卷 #{view.slot_index} · 类型 {view.record_type:#06x} · "
                             f"Lv{view.level} · 品质 {view.rarity} {view.rarity_name} · "
                             f"已占用 {len(view.occupied_effects)}/7 槽")
+        self.level_var.set(str(view.level))
+        self.rarity_var.set(f"{view.rarity} {view.rarity_name}")
+        self._apply_scroll_slot_states(reset=True)
+        self.preset_panel.refresh_choices(view)
+
+    def _planned_scroll_rarity(self, view) -> int:
+        try:
+            value = int(self.rarity_var.get().strip().split()[0])
+        except (ValueError, IndexError, AttributeError):
+            return view.rarity
+        return value if scroll_engine.SCROLL_RARITY_MIN <= value <= scroll_engine.SCROLL_RARITY_MAX else view.rarity
+
+    def _apply_scroll_slot_states(self, *, reset: bool = False) -> None:
+        """按“当前记录的品质，或即将提升后的品质”刷新槽位可写状态，不清掉非空槽已选项。"""
+        view = self._selected()
+        if view is None:
+            return
+        labels = (EMPTY_LABEL,) + self._labels()
+        planned_rarity = self._planned_scroll_rarity(view)
+        opened = opened_empty_slot_index(view, rarity_after=planned_rarity,
+                                         profile=self.app.progression, big="绘卷")
         for index, combo in enumerate(self.combos):
             effect = view.effects[index]
             var = self.slot_vars[index]
@@ -2158,21 +2198,52 @@ class ScrollTab(ttk.Frame):
                 var.set("新开可写槽" if can else "空槽锁定")
                 continue
             if view.slot_is_fixed(index, self.db):
-                entry = self.db.lookup(effect.effect_id)
-                combo.set(entry.label if entry else f"{effect.effect_id:#010x}")
+                if reset:
+                    entry = self.db.lookup(effect.effect_id)
+                    combo.set(entry.label if entry else f"{effect.effect_id:#010x}")
                 combo.state(["disabled"])
                 var.set("固定词条，不可改")
                 continue
-            entry = self.db.lookup(effect.effect_id)
-            combo.set(entry.label if entry else f"{effect.effect_id:#010x}（表外）")
+            if reset:
+                entry = self.db.lookup(effect.effect_id)
+                combo.set(entry.label if entry else f"{effect.effect_id:#010x}（表外）")
             combo.state(["!disabled"])
             var.set(f"值={effect.value} 标记={effect.metadata:#010x}")
-        self.preset_panel.refresh_choices(view)
+        try:
+            planned_level = int(self.level_var.get().strip())
+        except (ValueError, AttributeError):
+            planned_level = view.level
+        if planned_level != view.level or planned_rarity != view.rarity:
+            self.detail_var.set(f"绘卷 #{view.slot_index} · 类型 {view.record_type:#06x} · "
+                                f"Lv{view.level} → {planned_level} · 品质 {view.rarity} → {planned_rarity}（待应用） · "
+                                f"已占用 {len(view.occupied_effects)}/7 槽")
 
     def apply_manual(self) -> None:
+        self._apply_scroll_changes(write_after=False)
+
+    def apply_and_write(self) -> None:
+        """先应用到内存，再走主窗口的统一确认/备份/加密写入流程落盘。"""
+        self._apply_scroll_changes(write_after=True)
+
+    def _apply_scroll_changes(self, *, write_after: bool) -> None:
         view = self._selected()
         if view is None:
             messagebox.showwarning("提示", "请先选择一条绘卷。")
+            return
+        header: dict[str, int] = {"record_index": view.slot_index}
+        try:
+            planned_level = int(self.level_var.get().strip())
+        except (ValueError, AttributeError):
+            messagebox.showwarning("绘卷修改未应用", "等级必须是整数（范围 0..200）。")
+            return
+        if planned_level != view.level:
+            header["level"] = planned_level
+        planned_rarity = self._planned_scroll_rarity(view)
+        rarity_text = self.rarity_var.get().strip()
+        if rarity_text and planned_rarity != view.rarity:
+            header["rarity"] = planned_rarity
+        if rarity_text and not scroll_engine.SCROLL_RARITY_MIN <= planned_rarity <= scroll_engine.SCROLL_RARITY_MAX:
+            messagebox.showwarning("绘卷修改未应用", "绘卷品质只允许 3（特大名器）到 5（神宝）。")
             return
         edits = []
         for index, combo in enumerate(self.combos):
@@ -2186,20 +2257,41 @@ class ScrollTab(ttk.Frame):
                 continue
             edits.append({"record_index": view.slot_index, "slot_index": index,
                           "effect_id": entry.effect_id, "value": entry.value})
-        if not edits:
-            messagebox.showwarning("提示", "当前没有检测到绘卷词条改动。")
+        has_header = len(header) > 1
+        if not edits and not has_header:
+            if write_after:
+                self.app.write_save()
+            else:
+                messagebox.showwarning("提示", "当前没有检测到绘卷等级、品质或词条改动。")
             return
         try:
             target = view.slot_index
-            self.app.decrypted = scroll_engine.apply_scroll_edits(
-                self.app.decrypted, edits, scroll_db=self.db)
-            self.populate(scroll_engine.list_scrolls(self.app.decrypted))
+            work = self.app.decrypted
+            # 先写头部：若品质 4→5，新开的最高空槽可随同一批改动一起写词条。
+            if has_header:
+                work = scroll_engine.apply_scroll_header_edits(work, [header])
+            if edits:
+                work = scroll_engine.apply_scroll_edits(work, edits, scroll_db=self.db)
+            checked = bytearray(work)
+            patch_user_checksum(checked)
+            work = bytes(checked)
+            self.app.decrypted = work
+            self.app.checksum_ok = save_checksum_is_valid(work)
+            self.populate(scroll_engine.list_scrolls(work))
             self.tree.selection_set(str(target))
             self.selected = target
             self._on_selected()
-            self.app._status(f"绘卷 #{target} 的词条修改已应用到内存（尚未写入存档）")
+            changed = []
+            if "level" in header: changed.append(f"等级→{header['level']}")
+            if "rarity" in header: changed.append(f"品质→{header['rarity']}")
+            changed.extend(f"槽{e['slot_index'] + 1}" for e in edits)
+            self.app._status(f"绘卷 #{target} 的修改（{'、'.join(changed)}）已应用到内存"
+                             + ("；正在进入写入存档确认" if write_after else "，尚未写入存档"))
         except Exception as error:  # noqa: BLE001
-            messagebox.showerror("绘卷词条未修改", str(error))
+            messagebox.showerror("绘卷修改未应用", str(error))
+            return
+        if write_after:
+            self.app.write_save()
 
     def _apply_preset(self, view, scope: str, preset, edits) -> str:
         prepared = []

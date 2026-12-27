@@ -8,6 +8,28 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.5.0] - 2026-12-27
+
+### Picture-scroll level and rarity editing, including save writing
+- Added scroll header edits following Nioh3-Scroll-Generator's local header
+  patch and PC 3.x workshop bounds. Level writes both `+0x06` and its `+0x08`
+  mirror (range 0..200). Rarity writes both `+0x30` and `+0x31` (native scroll
+  domain 3 / 4 / 5). Seed, record type/playthrough, recommended level bytes,
+  challenge/transfer fields and all affix bytes stay unchanged.
+- The engine checks the stored level and rarity mirrors before editing and
+  verifies byte-for-byte afterward; inconsistent mirrors fail closed.
+- The Picture Scrolls tab now has Level and Rarity fields. Changing rarity
+  refreshes writable empty-slot state immediately, so an R4 to R5 upgrade and
+  filling the newly opened highest empty slot can be applied together.
+- Memory edits remain and now recompute the user checksum. **Apply Scroll
+  Changes to Memory** is memory-only; the new **Write Save (with scroll
+  changes)…** button applies pending scroll edits and invokes the shared save
+  writer (confirmation, rolling backup, encryption, verification and reopen).
+  The global Write Save button can also persist the in-memory edits.
+- Added `tests/test_scroll_header.py`. Read-only audit of the real save found
+  97 scrolls with valid level mirrors and matching rarity pairs (3,3) or (4,4).
+  No real save was written.
+
 ## [1.4.1] - 2026-12-27
 
 ### Fix: mouse wheel no longer edits Combobox values
@@ -139,5 +161,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.4.1. Build metadata is generated at packaging time.
+- Current version: 1.5.0. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.
