@@ -8,6 +8,20 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.4.1] - 2026-12-27
+
+### Fix: mouse wheel no longer edits Combobox values
+- Problem: the native Windows ttk Combobox class binding changed the selected
+  value on wheel ticks even with the dropdown closed. A stray wheel over an
+  affix slot or a preset dialog slot could silently choose another affix.
+- Fix: `theme.install_theme` now binds `TCombobox` mouse-wheel events to
+  `break`, suppressing value changes at class-binding time. Existing per-widget
+  handlers still scroll the right-side editor canvas when the pointer is over
+  a slot combo; preset dialog combos simply ignore the wheel.
+- Added `tests/test_mouse_wheel.py` (3 tests): right-side slot keeps its value
+  while the editor scrolls, and preset-dialog slots stay unchanged across
+  repeated wheel events in both directions.
+
 ## [1.4.0] - 2026-12-27
 
 ### Simplified Chinese / English interface switch
@@ -125,5 +139,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.4.0. Build metadata is generated at packaging time.
+- Current version: 1.4.1. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

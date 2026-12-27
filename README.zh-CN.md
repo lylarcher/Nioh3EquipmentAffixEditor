@@ -17,7 +17,11 @@
 
 版本历史与发布检查清单见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 1.4.0：简体中文 / English 界面实时切换（当前版本）
+## 1.4.1：修复鼠标滚轮误改词条下拉（当前版本）
+
+* 鼠标停在右侧槽位词条下拉上（未打开或已选完关闭）滚动时，只滚动编辑器页面，不再切换或改动词条；预设编辑弹窗的七个槽位下拉同样对滚轮保持稳定。修复位于主题的 `TCombobox` 滚轮类绑定，Windows 原生改值行为被 `break` 拦截，控件滚动处理保留。
+
+## 1.4.0：简体中文 / English 界面实时切换（历史阶段）
 
 * **中文 / EN 按钮**：标题区右上角，点击立即切换全部主要界面文案，无需重启；偏好保存在用户状态目录 `ui-prefs.json`，下次启动沿用。内部筛选值与存档字节不因语言切换改变。
 * 主要英文术语：Weapons（武器）、Armor（防具）、Accessories（饰品）、Soul Cores（魂核）、Picture Scrolls（绘卷）、Warehouse Cleanup（仓库清理）、Codex（图鉴）、Favorite Affixes（喜爱词条）、Slot Presets（槽位预设）、Dismantle（分解）、Soul Forge（炼魂）、Offer（奉献）、Offer Soul Core（供养魂核）、Delete（删除）、Load Save（读取数据）、Apply Changes（应用修改）、Write Save（写入存档）。预设弹窗、按钮、表头、动态状态也会跟随切换；游戏专有名词数据及少数旧版长说明可能仍为中文。

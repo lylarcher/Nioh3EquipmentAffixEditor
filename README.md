@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.4.0 highlights
+## Version 1.4.1 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -56,6 +56,9 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   as `Mythic`; colour words in parentheses are gone. Colours are display-only.
 - The preset and favorite panels occupy a full-width dock beneath the main
   editor, never the narrow right column. Minimum window size is 1040 × 840.
+- Mouse-wheel ticks never change affix or preset Combobox values. Wheeling
+  over a right-side slot scrolls the editor canvas normally while the chosen
+  affix stays unchanged; preset-dialog slots ignore the wheel.
 
 ### Full native catalogs
 - Item catalog: **2,512** entries — **467** weapons, **698** armor pieces,
@@ -151,7 +154,7 @@ transfer buttons are not implemented in this release.
 
 ## Version information
 
-- Current version: **1.4.0**.
+- Current version: **1.4.1**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

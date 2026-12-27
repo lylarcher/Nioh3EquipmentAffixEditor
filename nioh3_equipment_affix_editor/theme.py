@@ -43,6 +43,17 @@ def install_theme(root) -> None:
     from tkinter import ttk
 
     p = PALETTE
+    # Windows' native ttk Combobox class binding changes the current value on
+    # MouseWheel even when the dropdown is closed.  In an affix editor a stray
+    # wheel tick over a slot would silently pick a different affix (and fire
+    # <<ComboboxSelected>>).  Swallow wheel events at the class level so the
+    # widget-level handlers installed by each scrolling column can still scroll
+    # the page first; scrolling must never edit a value or preset slot.
+    try:
+        for wheel_event in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            root.bind_class("TCombobox", wheel_event, lambda _event: "break")
+    except Exception:  # noqa: BLE001 - display enhancement must not stop startup
+        pass
     try:
         root.configure(bg=p["bg"])
         root.option_add("*Font", (FONT_UI, 10))
