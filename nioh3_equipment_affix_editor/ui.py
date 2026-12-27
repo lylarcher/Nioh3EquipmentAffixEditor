@@ -110,7 +110,7 @@ from .savefile import (
 )
 from .version import UNKNOWN, version_banner, version_info
 from .userdata import (
-    FAVORITE_CATEGORIES, PRESET_SCOPE_LABELS, PresetSlot, UserDataError,
+    ARMOR_SCOPE_BY_SMALL, FAVORITE_CATEGORIES, PRESET_SCOPE_LABELS, PresetSlot, UserDataError,
     UserDataStore, favorite_category_for_big, preset_edits_for_target,
     preset_scope_for_armor_small, userdata_path,
 )
@@ -911,13 +911,30 @@ class EquipmentTab(ttk.Frame):
         return f"{effect_id:#010x}"
 
     def _preset_entries_for_scope(self, scope: str) -> list[tuple[int, str]]:
-        """直接编排预设时可选的词条：本大类原生池中非固定（可手写）的全部条目。
+        """直接编排预设时可选的词条，按作者范围过滤装备种类标签。
 
-        武器范围合并近战/远程池供作者选择；套到具体近战或远程目标时仍由引擎按
-        目标真实种类标签逐条校验，选错池会整份拒绝而不是偷偷写入。
+        * ``weapon``：合并近战/远程池的非固定条目；套到具体武器时仍由引擎
+          按目标真实种类标签校验。
+        * ``armor_head/body/arms/legs/feet``：只列该部位能够出现的非固定词条
+          （与引擎 :func:`equipment_affix_allowed` 同一判据）。头、胸、手臂、
+          腿、足各自独立，不再把所有防具词条混在一起。
+        * 未知范围 fail closed，返回空列表。
         """
-        keys = ((equipmentdb.POOL_MELEE, equipmentdb.POOL_RANGED)
-                if scope == "weapon" else (equipmentdb.POOL_ARMOR,))
+        if scope == "weapon":
+            keys = (equipmentdb.POOL_MELEE, equipmentdb.POOL_RANGED)
+        elif scope in frozenset(ARMOR_SCOPE_BY_SMALL.values()):
+            pool = equipmentdb.load_pool(equipmentdb.POOL_ARMOR)
+            representative = next(
+                (item for item in self.item_db.all()
+                 if item.big == "防具" and ARMOR_SCOPE_BY_SMALL.get(item.small) == scope),
+                None)
+            if representative is None:
+                return []
+            return [(entry.effect_id, entry.label) for entry in pool.db.all()
+                    if not entry.is_fixed
+                    and equipment_affix_allowed(pool, representative, entry.effect_id)]
+        else:
+            return []
         seen, out = set(), []
         for key in keys:
             for entry in equipmentdb.load_pool(key).db.all():

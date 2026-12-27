@@ -260,6 +260,95 @@ class LibraryUiTests(UiTestCase):
         self.assertEqual([p.name for p in reloaded.presets_for("armor_body")], ["胸甲两槽改名"])
         self.assertEqual(reloaded.find_preset("armor_body", "胸甲两槽改名").slots, preset.slots)
 
+    def test_armor_preset_choices_are_limited_to_each_body_part(self) -> None:
+        """v1.7.8：防具预设按头/胸/手臂/腿/足各自能出的词条过滤，不能混选所有防具池。"""
+        from nioh3_equipment_affix_editor import equipmentdb as _equipmentdb
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
+        pool = _equipmentdb.load_pool(_equipmentdb.POOL_ARMOR)
+        parts = {"armor_head": "头部", "armor_body": "身体", "armor_arms": "手臂",
+                 "armor_legs": "腿部", "armor_feet": "足部"}
+        expected: dict[str, set[int]] = {}
+        for scope, part in parts.items():
+            wanted = {entry.effect_id for entry in pool.db.all()
+                      if not entry.is_fixed and part in pool.tags_of(entry.effect_id)}
+            got = {effect_id for effect_id, _label in tab._preset_entries_for_scope(scope)}
+            self.assertEqual(got, wanted, scope)
+            self.assertTrue(got)
+            expected[scope] = wanted
+        self.assertTrue(all(len(ids) > 100 for ids in expected.values()))
+        # 多部位词条可以出现在每个相容部位的列表；单部位词条不能串到其他部位。
+        body_only = next(entry for entry in pool.db.all()
+                         if not entry.is_fixed and "身体" in pool.tags_of(entry.effect_id)
+                         and "头部" not in pool.tags_of(entry.effect_id))
+        self.assertIn(body_only.effect_id, expected["armor_body"])
+        self.assertNotIn(body_only.effect_id, expected["armor_head"])
+        self.assertEqual(tab._preset_entries_for_scope("armor_unknown"), [])
+
+        panel = tab.preset_panel
+        panel.open_new()
+        editor = panel.editor_window
+        self.assertIsNotNone(editor)
+        from nioh3_equipment_affix_editor.userdata import PRESET_SCOPE_LABELS
+        for scope in parts:
+            editor.scope_var.set(PRESET_SCOPE_LABELS[scope])
+            editor._on_scope_changed()
+            shown = {effect_id for _text, effect_id, _name in editor._choosing}
+            self.assertEqual(shown, expected[scope], scope)
+            self.assertIn(PRESET_SCOPE_LABELS[scope], editor.hint_var.get())
+            self.assertIn("部位", editor.hint_var.get())
+
+        # A body-only affix must not be saved into a head preset.
+        editor.scope_var.set("防具·头")
+        editor._on_scope_changed()
+        editor.name_var.set("非法头预设")
+        editor.slot_vars[0].set(f"{body_only.label}  [{body_only.effect_id:#06x}]")
+        with mock.patch.object(ui.messagebox, "showwarning") as warned:
+            editor._save()
+        self.assertTrue(warned.called)
+        self.assertIsNone(self.app.userdata.find_preset("armor_head", "非法头预设"))
+        # The same affix is valid when authoring the body preset.
+        editor.scope_var.set("防具·胸")
+        editor._on_scope_changed()
+        editor.name_var.set("合法胸预设")
+        display = next(text for text, eid, _label in editor._choosing
+                       if eid == body_only.effect_id)
+        editor.slot_vars[0].set(display)
+        editor._save()
+        saved = self.app.userdata.find_preset("armor_body", "合法胸预设")
+        self.assertIsNotNone(saved)
+        self.assertEqual([(slot.slot_index, slot.effect_id) for slot in saved.slots],
+                         [(0, body_only.effect_id)])
+
+    def test_legacy_wrong_part_preset_is_refused_without_changing_memory(self) -> None:
+        """旧版本存下的串部位预设不会被自动删除，但套用时引擎仍整份拒绝、零字节改动。"""
+        pool = equipmentdb.load_pool(equipmentdb.POOL_ARMOR)
+        body_only = next(entry for entry in pool.db.all()
+                         if not entry.is_fixed and "身体" in pool.tags_of(entry.effect_id)
+                         and "头部" not in pool.tags_of(entry.effect_id))
+        self.app.userdata.save_preset("armor_head", "旧版串部位", {0: body_only.effect_id})
+        item_db = equipmentdb.load_equipment_item_db()
+        head = next(item for item in item_db.all() if item.big == "防具" and item.small == "头部")
+        weapon = next(item for item in item_db.all() if item.big == "武器")
+        normal_head = next(entry for entry in pool.db.all()
+                           if not entry.is_fixed and "头部" in pool.tags_of(entry.effect_id))
+        data = support.build_plain_save(records_by_slot={
+            0: support.build_record(record_type=weapon.item_id, rarity=5, level=170),
+            5: support.build_record(record_type=head.item_id, rarity=4, level=170,
+                                    effects=((normal_head.effect_id, normal_head.value, 0x40),))})
+        self._load(data)
+        tab = next(t for t in self.app.equipment_tabs if t.big == "防具")
+        tab.tree.selection_set("5"); tab._on_selected()
+        panel = tab.preset_panel
+        self.assertEqual(panel._scope, "armor_head")
+        self.assertEqual(panel.choice_var.get(), "旧版串部位")
+        with mock.patch.object(ui.messagebox, "showerror") as failed:
+            panel.apply_chosen()
+        self.assertTrue(failed.called)
+        self.assertIn("没有交集", failed.call_args.args[1])
+        self.assertEqual(self.app.decrypted, data)
+        self.assertEqual(records.read_item_record(data, 5).effects[0].effect_id,
+                         normal_head.effect_id)
+
     def test_preset_apply_skips_fixed_target_slot_and_keeps_original_slot_numbers(self) -> None:
         entries = self.entries
         weapon = next(x for x in equipmentdb.load_equipment_item_db().all() if x.big == "武器")

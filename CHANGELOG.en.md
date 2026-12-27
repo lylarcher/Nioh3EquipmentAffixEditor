@@ -8,6 +8,36 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.8] - 2026-12-27
+
+### Armor presets are limited to affixes available on the selected body part
+- Problem: the preset editor already exposed five armor scopes (head, chest,
+  arms, legs, feet), but its candidate provider returned the entire ordinary
+  armor pool for every scope, so a head preset could choose body-only or
+  legs-only affixes.
+- `EquipmentTab._preset_entries_for_scope` now selects a representative armor
+  item for each `armor_head/body/arms/legs/feet` scope via
+  `ARMOR_SCOPE_BY_SMALL` and filters the non-fixed pool with the same
+  `equipment_affix_allowed` predicate used by normal editing and preset
+  application. Unknown scopes return no candidates (fail closed).
+- Current non-fixed candidate counts: head 264, chest 212, arms 317, legs 178,
+  feet 192 (previously all five scopes incorrectly exposed the same roughly
+  705 armor entries). Multi-part affixes appear in each compatible part's
+  list; single-part affixes never leak into another part's scope.
+- The preset editor hint now states that only affixes available on that armor
+  part are listed. A hand-typed name/id outside the scope cannot be saved.
+- Legacy wrong-part presets are not silently deleted or rewritten. Editing
+  shows out-of-scope slots as not belonging to the preset pool and saving
+  unchanged is refused until cleared/changed. Applying one to an incompatible
+  target is still rejected atomically by the existing engine rule (no bytes
+  changed).
+- Weapon presets still use the combined melee/ranged pool; accessory, scroll
+  and soul scopes, the preset storage format and slot-preservation semantics
+  are unchanged.
+- Added two tests in `test_user_library.py`: exact per-part candidate sets,
+  UI save of a body-only affix accepted for chest and rejected for head; plus
+  refusal of a legacy wrong-part preset with completely unchanged memory.
+
 ## [1.7.7] - 2026-12-27
 
 ### Handle historical six-slot rarity-4 records: R4 -> R5 moves the special to slot 7
@@ -531,5 +561,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.7. Build metadata is generated at packaging time.
+- Current version: 1.7.8. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

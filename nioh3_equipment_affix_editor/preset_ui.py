@@ -130,6 +130,10 @@ class PresetEditorDialog(tk.Toplevel):
         values = tuple(text for text, _eid, _label in choices)
         for combo in self.slot_combos:
             combo.configure(values=values)
+        if scope.startswith("armor_"):
+            self.hint_var.set(
+                f"当前范围「{PRESET_SCOPE_LABELS.get(scope, scope)}」：只列出该防具部位"
+                "能够出现的非固定词条（按装备种类标签过滤）。")
 
     def _display_for(self, effect_id: int) -> str:
         for text, eid, _label in self._choosing:
@@ -143,7 +147,10 @@ class PresetEditorDialog(tk.Toplevel):
             var.set("")
         self._load_scope_choices(scope)
         self.title(f"新建预设 · {PRESET_SCOPE_LABELS.get(scope, scope)}")
-        self.hint_var.set(f"已切换到 {PRESET_SCOPE_LABELS.get(scope, scope)} 词条池（原已选槽位已清空，请重新选择）")
+        suffix = ("；防具预设按部位限定候选" if scope.startswith("armor_") else "")
+        self.hint_var.set(
+            f"已切换到 {PRESET_SCOPE_LABELS.get(scope, scope)} 词条池"
+            f"（原已选槽位已清空，请重新选择{suffix}）")
 
     def _clear_slot(self, index: int) -> None:
         self.slot_vars[index].set("")
