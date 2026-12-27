@@ -141,30 +141,37 @@ class UnknownNonGraceSlotTests(unittest.TestCase):
         self.assertNotIn("disabled", str(self.app.slot_combos[1].state()))
         self.assertNotIn("disabled", str(self.app.value_entries[1].state()))
 
-    def test_a_real_grace_slot_is_still_disabled(self) -> None:
+    def test_real_blessing_slot_is_editable_and_set_slot_stays_locked(self) -> None:
         from tests.test_ui_fixed_slots import _Effect, _View
 
-        grace = GRACES[0]
-        effects = [_Effect(0x9696, 80, 0), _Effect(grace.effect_id, 0, 0)]
-        effects += [_Effect(ui.EMPTY_EFFECT_ID, 0)] * (ui.EFFECT_COUNT - 2)
-        view = _View(9, effects, set(), grace={1})
-        self.app.decrypted = b"\x00" * 16
-        self.app.selected_accessory = 9
-        self.app.accessory_views = [view]
-        self.app._selected_view = lambda: view
-        with mock.patch.object(self.app, "tree") as tree, \
-                mock.patch.object(ui.messagebox, "showwarning"):
-            tree.selection.return_value = ("9",)
-            self.app._on_accessory_selected()
-        self.assertEqual(self.app._grace_slot_indexes(view), frozenset({1}))
-        self.assertIn("disabled", str(self.app.slot_combos[1].state()))
-        shown = self.app.slot_combos[1].get()
-        if grace.category in ("武士套装", "忍者套装"):
-            # 用户规则：套装槽锁死，文案要说明"不可替换"，不是"用恩宠栏替换"。
-            self.assertIn("不可替换", shown)
-            self.assertNotIn("固定，不可修改", shown)
-        else:
-            self.assertIn("用下方【恩宠】栏替换", shown)
+        grace = next(g for g in GRACES if g.category in ("恩宠", "上位恩宠"))
+        set_entry = next(g for g in GRACES if g.category in ("武士套装", "忍者套装", "套装"))
+        for entry, editable in ((grace, True), (set_entry, False)):
+            with self.subTest(category=entry.category):
+                effects = [_Effect(0x9696, 80, 0), _Effect(entry.effect_id, entry.value, 0)]
+                effects += [_Effect(ui.EMPTY_EFFECT_ID, 0)] * (ui.EFFECT_COUNT - 2)
+                view = _View(9, effects, set(), grace={1})
+                self.app.decrypted = b"\x00" * 16
+                self.app.selected_accessory = 9
+                self.app.accessory_views = [view]
+                self.app._selected_view = lambda: view
+                with mock.patch.object(self.app, "tree") as tree, \
+                        mock.patch.object(ui.messagebox, "showwarning"):
+                    tree.selection.return_value = ("9",)
+                    self.app._on_accessory_selected()
+                self.assertEqual(self.app._grace_slot_indexes(view), frozenset({1}))
+                state = str(self.app.slot_combos[1].state())
+                shown = self.app.slot_combos[1].get()
+                if editable:
+                    self.assertNotIn("disabled", state)
+                    self.assertIn(ui.EMPTY_LABEL, tuple(self.app.slot_combos[1].cget("values")))
+                    self.assertIn("普通词条", self.app.slot_labels[1].get())
+                    self.assertNotIn("不可替换", shown)
+                else:
+                    self.assertIn("disabled", state)
+                    self.assertIn("不可替换", shown)
+                    self.assertIn("套装", self.app.slot_labels[1].get())
+                    self.assertNotIn("固定，不可修改", shown)
 
 
 if __name__ == "__main__":  # pragma: no cover - manual runs only

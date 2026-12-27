@@ -324,15 +324,20 @@ class EquipmentTabTestCase(UiTestCase):
         self.assertIn("★ 词条（可改）", tab.slot_labels[0].get())
 
     def test_the_grace_slot_is_changed_in_its_own_affix_slot(self) -> None:
-        """恩宠已并入词条槽：那一槽可改、候选只有恩宠系，套装槽才不可替换。"""
+        """v1.7.5：原有恩宠槽可清空/换普通词条/换其他恩宠；未改时不产生差异。"""
         self._load_standard()
         tab = self.select("武器", 3)
         index = tab.grace_slot(next(v for v in tab.views if v.slot_index == 3))
         self.assertEqual(index, 2)
         self.assertNotIn("disabled", tab.slot_combos[index].state())
         self.assertIn("在这一槽里换成另一个恩宠", tab.slot_labels[index].get())
+        self.assertIn("清空为(空)", tab.slot_labels[index].get())
+        self.assertIn("普通词条", tab.slot_labels[index].get())
         values = tuple(tab.slot_combos[index].cget("values"))
-        self.assertEqual(values, tuple(tab.app.grace_db.labels()))
+        self.assertEqual(values[0], ui.EMPTY_LABEL)
+        self.assertEqual(values[1:1 + len(tab.app.grace_db.labels())],
+                         tuple(tab.app.grace_db.labels()))
+        self.assertTrue(set(tab._candidates) - {ui.EMPTY_LABEL} <= set(values))
         self.assertNotIn(index, [edit["slot_index"] for edit in tab.current_edits()])
 
     def test_an_out_of_pool_affix_is_reported_and_can_be_replaced(self) -> None:
@@ -696,12 +701,12 @@ class EquipmentTabTestCase(UiTestCase):
         self.assertIn("没有恩宠/套装词条槽", tab.grace_status_var.get())
         self.assertEqual(tab.grace_combo.get(), "")
 
-    def test_the_grace_slot_is_not_offered_as_a_normal_slot(self) -> None:
+    def test_the_original_blessing_slot_is_now_editable_but_not_fixed(self) -> None:
         tab = self._select_katana()
         view = tab._selected_view()
         self.assertIsNotNone(view)
         self.assertEqual(view.grace_slot(self.grace_db), 2)
-        self.assertNotIn(2, tab._editable_slots(view))
+        self.assertIn(2, tab._editable_slots(view))
 
     def test_applying_writes_exactly_what_the_engine_plans(self) -> None:
         data, layout = self._load_standard()
@@ -1319,21 +1324,27 @@ class GraceInSlotTests(EquipmentTabTestCase):
                 self.assertFalse(tab.grace_frame.winfo_ismapped(),
                                  "独立的恩宠 / 套装栏不该再出现")
 
-    def test_clearing_a_grace_slot_is_refused_and_writes_nothing(self) -> None:
-        """恩宠槽不能清空（只能换成另一个恩宠）——界面上也不提供 (空)。"""
-        self._load_standard()
-        before = self.app.decrypted
+    def test_clearing_an_original_blessing_slot_is_allowed_and_moves_no_rarity(self) -> None:
+        """v1.7.5：原恩宠槽可直接选 (空)，收集为普通清空改动；不是专用 apply_grace。"""
+        data, layout = self._load_standard()
         tab = self.select("武器", 3)
         view = next(v for v in tab.views if v.slot_index == 3)
         index = tab.grace_slot(view)
-        self.assertNotIn(ui.EMPTY_LABEL, tuple(tab.slot_combos[index].cget("values")))
+        self.assertIn(ui.EMPTY_LABEL, tuple(tab.slot_combos[index].cget("values")))
         tab.slot_combos[index].set(ui.EMPTY_LABEL)
-        with mock.patch.object(ui.messagebox, "showerror") as failed, \
-                mock.patch.object(ui.messagebox, "showwarning") as warned:
-            tab.apply_grace()
-        self.assertTrue(failed.called or warned.called,
-                        "清空恩宠槽必须被拒绝并给出说明")
-        self.assertEqual(self.app.decrypted, before)
+        edits = tab.current_edits()
+        self.assertEqual(edits, ({"slot_index": index,
+                                  "effect_id": records.EMPTY_EFFECT_ID,
+                                  "record_index": 3},))
+        expected = editor.apply_equipment_edits(
+            data, edits, item_db=self.item_db, pools=self.app.equipment_pools,
+            grace_db=self.grace_db, layout=layout)
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True):
+            tab.apply_all()
+        self.assertEqual(self.app.decrypted, expected)
+        written = next(v for v in tab.views if v.slot_index == 3)
+        self.assertTrue(written.effects[index].is_empty)
+        self.assertEqual(written.rarity, 4)
 
     def test_the_unified_apply_handles_a_grace_only_change(self) -> None:
         data, layout = self._load_standard()
@@ -1371,3 +1382,56 @@ class GraceInSlotTests(EquipmentTabTestCase):
         self.assertTrue(failed.called or warned.called,
                         "把恩宠换成套装必须被拒绝并给出说明")
         self.assertEqual(self.app.decrypted, before)
+
+    def test_ui_collects_replacing_original_blessing_with_a_normal_affix(self) -> None:
+        data, layout = self._load_standard()
+        tab = self.select("武器", 3)
+        view = next(v for v in tab.views if v.slot_index == 3)
+        index = tab.grace_slot(view)
+        occupied_id = view.effects[0].effect_id
+        occupied = self.melee.db.lookup(occupied_id)
+        target = _first(self.melee.db.all(),
+                        lambda e: not e.is_fixed and e.label in tab._candidate_entries
+                        and e.effect_id != occupied_id
+                        and (occupied is None or e.category != occupied.category))
+        tab.slot_combos[index].set(target.label)
+        edits = tab.current_edits()
+        self.assertEqual(len(edits), 1)
+        self.assertEqual(edits[0]["slot_index"], index)
+        self.assertEqual(edits[0]["effect_id"], target.effect_id)
+        expected = editor.apply_equipment_edits(
+            data, edits, item_db=self.item_db, pools=self.app.equipment_pools,
+            grace_db=self.grace_db, layout=layout)
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True):
+            tab.apply_all()
+        self.assertEqual(self.app.decrypted, expected)
+        after = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(after.effects[index].effect_id, target.effect_id)
+        self.assertEqual(editor.grace_family_for_id(after.effects[index].effect_id, self.grace_db), "")
+
+    def test_ui_rarity_r4_to_r5_moves_blessing_to_new_sixth_slot(self) -> None:
+        normal = self.melee_free
+        effects = tuple((normal.effect_id, normal.value, PLAIN) for _ in range(4))
+        effects += ((self.grace.effect_id, self.grace.value, GRACE_META),)
+        self._load({
+            3: support.build_record(record_type=self.katana.item_id, level=170,
+                                    rarity=4, effects=effects),
+            # Existing orange record: DLC2/underworld progression evidence.
+            4: support.build_record(record_type=self.bow.item_id, level=170, rarity=5),
+        })
+        tab = self.select("武器", 3)
+        before = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(before.rarity, 4)
+        tab.rarity_var.set("5")
+        self.assertIn("disabled", str(tab.slot_combos[5].state()))
+        self.assertIn("自动迁入", tab.slot_labels[5].get())
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_rarity()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        after = next(v for v in tab.views if v.slot_index == 3)
+        self.assertEqual(after.rarity, 5)
+        self.assertTrue(after.effects[4].is_empty)
+        self.assertEqual(after.effects[5].effect_id, self.grace.effect_id)
+        self.assertEqual(after.effects[5].metadata, before.effects[4].metadata)
+        self.assertIn("恩宠", tab.slot_combos[5].get())

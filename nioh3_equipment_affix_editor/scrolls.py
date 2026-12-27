@@ -153,7 +153,7 @@ def list_scrolls(decrypted: bytes) -> tuple[ScrollView, ...]:
     return ()
 
 
-def _normalize(edit: dict, db: AffixDb) -> dict[str, int]:
+def _normalize(edit: dict, db: AffixDb, grace_db=None) -> dict[str, int]:
     if not isinstance(edit, dict):
         raise ScrollEditError("编辑项必须是字典")
     index = edit.get("slot_index")
@@ -165,8 +165,22 @@ def _normalize(edit: dict, db: AffixDb) -> dict[str, int]:
     if not isinstance(effect_id, int) or isinstance(effect_id, bool):
         raise ScrollEditError("绘卷词条必须是整数 id")
     if effect_id == records.EMPTY_EFFECT_ID:
-        return {"slot_index": index, "effect_id": effect_id, "value": 0, "metadata": 0}
+        return {"slot_index": index, "effect_id": effect_id, "value": 0,
+                "metadata": 0, "prefix": 0, "tail_0": 0, "tail_1": 0}
     entry = db.lookup(effect_id)
+    if entry is None and grace_db is not None:
+        from . import editor as _editor
+        grace_entry = grace_db.lookup(effect_id)
+        if grace_entry is not None:
+            if _editor.grace_family_of(grace_entry.category) != "恩宠":
+                raise ScrollEditError(
+                    f"「{grace_entry.name}」是{grace_entry.category}，不能写入恩宠槽；"
+                    "恩宠只能换成另一个恩宠")
+            value = edit.get("value", grace_entry.value)
+            if value != grace_entry.value:
+                raise ScrollEditError(
+                    f"恩宠「{grace_entry.name}」只允许写目录值 {grace_entry.value}，不能改成 {value}")
+            return {"slot_index": index, "effect_id": effect_id, "value": value}
     if entry is None:
         raise ScrollEditError(f"词条 {effect_id:#010x} 不在绘卷词条表（data/scroll_affixes.json）里")
     if entry.is_fixed:
@@ -194,7 +208,8 @@ def _opened_scroll_empty(view: ScrollView, profile: limits.Progression) -> int |
     return _editor.opened_empty_slot_index(view, profile=profile, big="绘卷")
 
 
-def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> tuple[ScrollEditPlan, ...]:
+def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
+                      grace_db=None) -> tuple[ScrollEditPlan, ...]:
     if not edits:
         raise ScrollEditError("至少需要一个绘卷词条编辑项")
     views = {v.slot_index: v for v in list_scrolls(decrypted)}
@@ -207,7 +222,8 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> tuple[S
             raise ScrollEditError("绘卷编辑缺少 record_index")
         if index not in views:
             raise ScrollEditError(f"记录 #{index} 不是当前存档里的绘卷")
-        by_record.setdefault(index, []).append(_normalize(dict(raw), scroll_db))
+        by_record.setdefault(index, []).append(
+            _normalize(dict(raw), scroll_db, grace_db=grace_db))
     from . import editor as _editor
     from . import progression
     profile = progression.progression_for_save(decrypted)
@@ -225,15 +241,46 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> tuple[S
                     "绘卷空槽不可修改：只有把绘卷品质提升 +1 后新开的最高空槽可写"
                     f"（本次可写槽：{'无' if opened is None else opened + 1}），"
                     f"拒绝 #{index} 槽{slot + 1}")
-            if not current.is_empty and view.slot_is_fixed(slot, scroll_db):
+            family = ""
+            if not current.is_empty and grace_db is not None:
+                family = _editor.grace_family_for_id(current.effect_id, grace_db)
+                if family == "套装":
+                    raise ScrollEditError(
+                        f"绘卷记录 #{index} 槽{slot + 1} 是套装词条「"
+                        f"{grace_db.describe(current.effect_id)}」：不能手动清空或替换，"
+                        "只能在提升品质时由程序自动迁到新增槽")
+                if (family == "恩宠" and target != records.EMPTY_EFFECT_ID
+                        and scroll_db.lookup(target) is None):
+                    replacement_grace = grace_db.lookup(target)
+                    if (_editor.grace_family_of(replacement_grace.category)
+                            if replacement_grace is not None else "") != "恩宠":
+                        raise ScrollEditError(
+                            f"绘卷记录 #{index} 槽{slot + 1} 的恩宠可以清空、改为绘卷普通词条，"
+                            "或换成另一个恩宠；目标不是合法词条")
+            if (not current.is_empty and family != "恩宠"
+                    and view.slot_is_fixed(slot, scroll_db)):
                 raise ScrollEditError(f"绘卷记录 #{index} 槽{slot + 1} 是固定词条，不能修改")
             if (target != records.EMPTY_EFFECT_ID and current.effect_id == target
                     and edit.get("value") == current.value and "metadata" not in edit):
                 continue  # 同词条同值，不是改动
             with_meta = dict(edit)
             entry = scroll_db.lookup(target) if target != records.EMPTY_EFFECT_ID else None
-            if entry is not None and "metadata" not in with_meta:
-                with_meta["metadata"] = _editor.affix_metadata(current.metadata, entry)
+            target_grace = grace_db.lookup(target) if (
+                grace_db is not None and target != records.EMPTY_EFFECT_ID) else None
+            if target_grace is not None:
+                if _editor.grace_family_for_id(current.effect_id, grace_db) != "恩宠":
+                    raise ScrollEditError(
+                        f"绘卷记录 #{index} 槽{slot + 1} 原本不是恩宠：不能把普通词条"
+                        "或空槽改成恩宠；只允许把原有恩宠换成另一个恩宠")
+                # 恩宠换恩宠只写 id/value，原槽 metadata（族标记/逐件字节）保持。
+                with_meta = {"slot_index": slot, "effect_id": target,
+                             "value": edit["value"], "metadata": current.metadata}
+            elif entry is not None and "metadata" not in with_meta:
+                metadata = _editor.affix_metadata(current.metadata, entry)
+                if _editor.grace_family_for_id(current.effect_id, grace_db) == "恩宠":
+                    metadata &= ~(records.EFFECT_FIXED_MARKER_BIT
+                                  << records.EFFECT_FIXED_MARKER_SHIFT)
+                with_meta["metadata"] = metadata
             prepared.append(with_meta)
         if not prepared:
             continue
@@ -263,8 +310,10 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> tuple[S
     return tuple(plans)
 
 
-def apply_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb) -> bytes:
-    plans = plan_scroll_edits(decrypted, edits, scroll_db=scroll_db)
+def apply_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
+                       grace_db=None) -> bytes:
+    plans = plan_scroll_edits(decrypted, edits, scroll_db=scroll_db,
+                              grace_db=grace_db)
     output = bytearray(decrypted)
     for plan in plans:
         raw = bytes(output[plan.offset:plan.offset + records.SCROLL_RECORD_SIZE])
@@ -330,31 +379,49 @@ def plan_scroll_header_edits(decrypted: bytes, edits) -> tuple[ScrollHeaderPlan,
     return tuple(plans)
 
 
-def apply_scroll_header_edits(decrypted: bytes, edits) -> bytes:
+def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> bytes:
+    """Write scroll level/rarity; a rarity increase relocates grace/set first.
+
+    ``grace_db`` is optional for backward compatibility with plain fixtures.
+    With it, raising rarity moves the catalogue-recognised 恩宠/套装 into the
+    newly available last slot of the target quality and clears its old slot.
+    """
     plans = plan_scroll_header_edits(decrypted, edits)
     output = bytearray(decrypted)
+    from . import editor as _editor
+    expected: dict[int, bytes] = {}
     for plan in plans:
         at = plan.offset
+        original = decrypted[at:at + records.SCROLL_RECORD_SIZE]
+        raw_bytes = original
         if plan.after_level != plan.before_level:
-            struct.pack_into("<HH", output, at + 0x06, plan.after_level, plan.after_level)
+            raw_bytes = bytearray(raw_bytes)
+            struct.pack_into("<HH", raw_bytes, 0x06, plan.after_level, plan.after_level)
         if plan.after_rarity != plan.before_rarity:
-            output[at + 0x30] = plan.after_rarity
-            output[at + 0x31] = plan.after_rarity
-    # 后验：所有非目标字段必须逐字节保持，目标字段与镜像必须正确。
+            raw_bytes = bytearray(raw_bytes)
+            raw_bytes[0x30] = plan.after_rarity
+            raw_bytes[0x31] = plan.after_rarity
+            if plan.after_rarity > plan.before_rarity and grace_db is not None:
+                try:
+                    raw_bytes, _migration = _editor.relocate_grace_for_rarity_upgrade(
+                        bytes(raw_bytes), old_rarity=plan.before_rarity,
+                        new_rarity=plan.after_rarity, grace_db=grace_db)
+                except _editor.EditorError as error:
+                    raise ScrollEditError(f"绘卷 #{plan.record_index}：{error}") from error
+        raw = bytes(raw_bytes)
+        output[at:at + records.SCROLL_RECORD_SIZE] = raw
+        expected[plan.record_index] = raw
+
+    # Post-write verification: exact expected record (header + optional move).
     for plan in plans:
         at = plan.offset
         raw = bytes(output[at:at + records.SCROLL_RECORD_SIZE])
-        original = decrypted[at:at + records.SCROLL_RECORD_SIZE]
+        if raw != expected[plan.record_index]:
+            raise ScrollEditError(f"绘卷 #{plan.record_index} 出现越界字节改动，已中止")
         if struct.unpack_from("<HH", raw, 0x06) != (plan.after_level, plan.after_level):
             raise ScrollEditError(f"绘卷 #{plan.record_index} 等级未能正确写入")
         if (raw[0x30], raw[0x31]) != (plan.after_rarity, plan.after_rarity):
             raise ScrollEditError(f"绘卷 #{plan.record_index} 稀有度未能正确写入")
-        allowed = set(range(0x06, 0x0A)) if plan.after_level != plan.before_level else set()
-        if plan.after_rarity != plan.before_rarity:
-            allowed.update((0x30, 0x31))
-        for pos, (a, b) in enumerate(zip(original, raw)):
-            if pos not in allowed and a != b:
-                raise ScrollEditError(f"绘卷 #{plan.record_index} 出现越界字节改动 {pos:#x}，已中止")
     patched = bytearray(output)
     patch_user_checksum(patched)
     return bytes(patched)

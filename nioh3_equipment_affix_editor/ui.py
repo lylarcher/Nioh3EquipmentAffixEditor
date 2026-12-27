@@ -31,8 +31,12 @@ from .affixdb import (
 from .bootstrap import ensure_once, last_report
 from .config import ConfigError, EditorConfig, load_config
 from .editor import (
+    STAGE_SLOT_COUNTS,
     apply_equipment_grace_edit,
     grace_family_of,
+    grace_family_for_id,
+    is_grace_slot_replaceable,
+    is_set_slot,
     equipment_grace_availability,
     plan_equipment_grace_edit,
     AccessoryView,
@@ -289,6 +293,15 @@ def _slot_badge_text(detail: str) -> str:
     if "不可改" in text:
         return "只读"
     return "已占用"
+
+
+def _rarity_upgrade_moves_special(view, target, grace_db) -> bool:
+    """Will raising this record to ``target`` automatically occupy the new slot?"""
+    return (isinstance(target, int) and not isinstance(target, bool)
+            and target > getattr(view, "rarity", target)
+            and any(not effect.is_empty
+                    and grace_family_for_id(effect.effect_id, grace_db) in ("恩宠", "套装")
+                    for effect in getattr(view, "effects", ())))
 
 
 class FavoritePanel(ttk.LabelFrame):
@@ -588,16 +601,23 @@ class EquipmentTab(ttk.Frame):
 
     def _refresh_newly_unlocked_slots(self, view: EquipmentView) -> None:
         """只刷新空槽可用性：新开最高槽可写，其余空槽照旧置灰。"""
+        planned = self._planned_rarity(view)
         opened = opened_empty_slot_index(
-            view, rarity_after=self._planned_rarity(view),
+            view, rarity_after=planned,
             profile=getattr(self.app, "progression", None), big=self.big)
+        reserved = _rarity_upgrade_moves_special(
+            view, planned, getattr(self.app, "grace_db", None))
         for index, effect in enumerate(view.effects):
             if not effect.is_empty:
                 continue
+            can_write = index == opened and not reserved
             apply_empty_slot_state(
                 self.slot_combos[index], self.slot_labels[index],
                 self.value_entries[index], self.value_vars[index],
-                allow_empty=index == opened)
+                allow_empty=can_write)
+            if reserved and index == opened:
+                self.slot_labels[index].set(
+                    "提升品质后由原恩宠/套装自动迁入 · 此新增槽不可手写")
 
     def _rarity_after_for_plan(self, view: EquipmentView) -> int | None:
         """传给引擎的“同批品质改成多少”；仅改稀有度输入框、尚未应用时有效。"""
@@ -843,13 +863,15 @@ class EquipmentTab(ttk.Frame):
         for index, effect in enumerate(view.effects):
             if effect.is_empty or pool.db.lookup(effect.effect_id) is None:
                 skip.add(index)
-            elif self.app.grace_db.lookup(effect.effect_id) is not None:
+            elif is_set_slot(effect.effect_id, self.app.grace_db):
                 skip.add(index)
         return skip
 
     def _preset_apply_skip(self, view) -> set[int]:
         pool = self.pool_for(view)
-        return set(view.fixed_slots(pool, grace_db=self.app.grace_db))
+        return set(view.fixed_slots(pool, grace_db=self.app.grace_db)) | {
+            index for index, effect in enumerate(view.effects)
+            if is_set_slot(effect.effect_id, self.app.grace_db)}
 
     def _preset_label(self, effect_id: int) -> str:
         for pool in self.app.equipment_pools.values():
@@ -904,8 +926,10 @@ class EquipmentTab(ttk.Frame):
             "其余武器只看近战词条表，防具看防具词条表；并且只列出源表标着"
             "「装备种类」相容的词条 —— 例如只标「近战」的词条不会出现在弓的列表里。\n"
             "同名固定词条是该件装备固有的一部分，**禁止修改**（显示为「固定，不可修改」）；"
-            "★（星号）词条可以改。恩宠/套装词条不在这排槽里改 —— "
-            "选中记录后用右下角的【恩宠 / 套装】栏替换。\n"
+            "★（星号）词条可以改。原有恩宠词条可以在自己的槽里清空为(空)、换成另一个恩宠，"
+            "或改为本装备可用的普通词条；套装词条不能手动清空或替换。\n"
+            "提升品质时，仍在场的恩宠/套装词条会自动整槽移到新品质新增的最后可修改槽"
+            "（品质4→5通常为第6槽），原先占用的槽变成空槽；若新槽已有其他词条则拒绝且不覆盖。\n"
             f"等级上限 {limits.LEVEL_CAP}；+值上限按大类（武器 / 防具都是 0..30，"
             f"上限表见 limits.py）；稀有度上限 {limits.rarity_cap(self.big)}"
             "（品质字段 +0x30）。\n"
@@ -1377,6 +1401,8 @@ class EquipmentTab(ttk.Frame):
         typed = combo.get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self._candidate_entries:
             return typed
+        if is_grace_slot_replaceable(_grace_id_from_text(typed), self.app.grace_db):
+            return typed  # 恩宠槽里的另一个恩宠由 apply_grace 专用路径处理
         matches = self._search_candidates(typed)
         if len(matches) == 1:
             combo.set(matches[0].label)
@@ -1451,15 +1477,18 @@ class EquipmentTab(ttk.Frame):
                         f"数值={effect.value} 标识={effect.metadata:#010x}"
                         f" ← {kind}：套装与物品种类强绑定，任何替换都会被拒绝")
                 else:
-                    # 恩宠在这一槽里直接换（原先指向右侧那个独立的恩宠栏，已并入本行）。
-                    text_value = f"{effect.effect_id:#06x} {named}（{kind}）"
-                    combo.configure(values=self.app.grace_db.labels())
+                    # 原有恩宠：可清空、改成普通词条，或换成另一个恩宠。
+                    text_value = f"{effect.effect_id:#06x} {grace_entry.name}（{kind}）"
+                    normal_labels = tuple(label for label in self._candidates
+                                          if label != EMPTY_LABEL)
+                    combo.configure(values=(EMPTY_LABEL,) + self.app.grace_db.labels()
+                                           + normal_labels)
                     combo.set(text_value)
                     combo.state(["!disabled"])
                     self._show_slot_value(index, effect.value, editable=False)
                     self.slot_labels[index].set(
                         f"数值={effect.value} ← {kind}：在这一槽里换成另一个恩宠"
-                        "（恩宠只能换恩宠；套装不可替换）")
+                        "、清空为(空)，或改为本装备可用的普通词条（套装不可手改）")
                 continue
             if view.slot_is_fixed(index, pool):
                 label = entry.label if entry is not None else                     f"{effect.effect_id:#06x}（非本池词条）"
@@ -1688,11 +1717,11 @@ class EquipmentTab(ttk.Frame):
                 "value": entry.value if typed is None else typed}
 
     def _editable_slots(self, view: EquipmentView) -> tuple[int, ...]:
-        """能改的槽：既不是固定词条，也不是恩宠/套装那一槽。"""
-        grace = self.grace_slot(view)
+        """能手动改的槽：固定/套装不可改；原有恩宠槽允许清空或换普通词条。"""
         pool = self.pool_for(view)
         return tuple(index for index in range(len(view.effects))
-                     if index != grace and not view.slot_is_fixed(index, pool))
+                     if not view.slot_is_fixed(index, pool, self.app.grace_db)
+                     and not is_set_slot(view.effects[index].effect_id, self.app.grace_db))
 
     def current_edits(self) -> tuple[dict[str, int], ...]:
         view = self._selected_view()
@@ -1920,7 +1949,8 @@ class EquipmentTab(ttk.Frame):
         if grace_index is not None and grace_index < len(self.slot_combos):
             chosen_id = _grace_id_from_text(self.slot_combos[grace_index].get())
             current_id = view.effects[grace_index].effect_id
-            if chosen_id is not None and chosen_id != current_id:
+            if (chosen_id is not None and chosen_id != current_id
+                    and self.app.grace_db.lookup(chosen_id) is not None):
                 parts.append(f"恩宠/套装 {self.grace_name(view) or '（无）'} → "
                              f"{self.app.grace_db.describe(chosen_id)}")
                 calls.append(self.apply_grace)
@@ -1978,11 +2008,19 @@ class EquipmentTab(ttk.Frame):
         cap = self.app.rarity_cap_for_record(view.record_type)
         cap_text = "（这条记录的种类不在物品总目录里，引擎会拒绝）" if cap is None \
             else f"0..{cap}"
+        grace_slot = self.grace_slot(view)
+        raises_with_special = rarity > view.rarity and grace_slot is not None
+        slot_rule = (
+            "· 提升品质会触发自动迁移：原恩宠/套装词条整槽（含标识）移到新品质新增的"
+            "最后可修改槽（R4→R5 通常为第6槽），原槽变空；不会覆盖已有词条；\n"
+            if raises_with_special else
+            "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
+            "词条、等级、+值、标识都不动；\n"
+        )
         if not messagebox.askokcancel(
             "确认修改稀有度",
             f"把{self.title}记录 #{view.slot_index} 的稀有度改成 {rarity}？\n\n"
-            "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
-            "词条、等级、+值、标识都不动；\n"
+            + slot_rule +
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
             f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「恢复备份」恢复。",
@@ -1994,7 +2032,8 @@ class EquipmentTab(ttk.Frame):
                                     affix_db=self.app.affix_db,
                                     known_ids=self.app.known_ids,
                                     layout=self.app.layout)
-            self.app.decrypted = apply_rarity_edits(self.app.decrypted, [plan])
+            self.app.decrypted = apply_rarity_edits(
+                self.app.decrypted, [plan], grace_db=self.app.grace_db)
         except Exception as error:  # noqa: BLE001 - 通过对话框反馈
             messagebox.showerror("错误", str(error))
             return
@@ -2314,7 +2353,10 @@ class ScrollTab(ttk.Frame):
         ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
         scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
                        "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
-                       "提升品质 +1 后新开的最高空槽才可写入词条。")
+                       "提升品质 +1 后新开的最高空槽才可写入普通词条。"
+                       "原有恩宠词条可在槽内清空或改为绘卷普通池词条；原有套装词条不能手动改。"
+                       "提升品质时，仍在场的恩宠/套装会自动移到新品质新增的最后可修改槽"
+                       "（如品质4→5通常为第6槽），原槽变空；目标槽已有其他词条时拒绝且不覆盖。")
         self.app._note_button(shead, scroll_note)
         ttk.Label(slots_body, text="下拉替换词条；空槽按品质解锁规则可写",
                   style="Muted.TLabel").pack(anchor=tk.W, pady=(1, 4))
@@ -2424,12 +2466,15 @@ class ScrollTab(ttk.Frame):
     def _preset_save_skip(self, view) -> set[int]:
         skip = set(view.fixed_slots(self.db))
         for index, effect in enumerate(view.effects):
-            if effect.is_empty or self.db.lookup(effect.effect_id) is None:
+            if (effect.is_empty or self.db.lookup(effect.effect_id) is None
+                    or grace_family_for_id(effect.effect_id, self.app.grace_db) == "套装"):
                 skip.add(index)
         return skip
 
     def _preset_apply_skip(self, view) -> set[int]:
-        return set(view.fixed_slots(self.db))
+        return set(view.fixed_slots(self.db)) | {
+            index for index, effect in enumerate(view.effects)
+            if grace_family_for_id(effect.effect_id, self.app.grace_db) == "套装"}
 
     def populate(self, views, *, keep: bool = True) -> None:
         self.views = tuple(views)
@@ -2488,16 +2533,49 @@ class ScrollTab(ttk.Frame):
         planned_rarity = self._planned_scroll_rarity(view)
         opened = opened_empty_slot_index(view, rarity_after=planned_rarity,
                                          profile=self.app.progression, big="绘卷")
+        has_special = any(
+            not effect.is_empty
+            and grace_family_for_id(effect.effect_id, self.app.grace_db) in ("恩宠", "套装")
+            for effect in view.effects)
+        migrates = has_special and planned_rarity > view.rarity
+        reserved_index = (STAGE_SLOT_COUNTS[planned_rarity] - 1
+                          if migrates and 0 <= planned_rarity < len(STAGE_SLOT_COUNTS)
+                          else None)
         for index, combo in enumerate(self.combos):
             effect = view.effects[index]
             var = self.slot_vars[index]
             combo.configure(values=labels)
             if effect.is_empty:
                 combo.set(EMPTY_LABEL)
+                if index == reserved_index:
+                    combo.state(["disabled"])
+                    var.set("提升品质后由恩宠/套装自动迁入")
+                    continue
                 can = index == opened
                 combo.state(["!disabled"] if can else ["disabled"])
                 var.set("新开可写槽" if can else "空槽锁定")
                 continue
+            grace_entry = self.app.grace_db.lookup(effect.effect_id)
+            if grace_entry is not None:
+                family = grace_family_of(grace_entry.category)
+                shown = f"{effect.effect_id:#06x} {grace_entry.name}（{grace_entry.category}）"
+                if family == "套装":
+                    if reset:
+                        combo.configure(values=(shown + "（套装 · 不可手改）",))
+                        combo.set(shown + "（套装 · 不可手改）")
+                    combo.state(["disabled"])
+                    var.set("套装 · 不可手改，仅提升品质时自动迁移")
+                    continue
+                if family == "恩宠":
+                    choices = ((EMPTY_LABEL,) + self.app.grace_db.labels()
+                               + tuple(label for label in self._labels()
+                                       if label not in self.app.grace_db.labels()))
+                    combo.configure(values=choices)
+                    if reset:
+                        combo.set(shown)
+                    combo.state(["!disabled"])
+                    var.set("恩宠 · 可清空、改普通词条或其他恩宠")
+                    continue
             if view.slot_is_fixed(index, self.db):
                 if reset:
                     entry = self.db.lookup(effect.effect_id)
@@ -2550,10 +2628,23 @@ class ScrollTab(ttk.Frame):
         for index, combo in enumerate(self.combos):
             if "disabled" in combo.state():
                 continue
-            entry = self.by_label.get(combo.get())
-            if entry is None:
-                continue
+            text = combo.get().strip()
             current = view.effects[index]
+            if text == EMPTY_LABEL:
+                if not current.is_empty:
+                    edits.append({"record_index": view.slot_index, "slot_index": index,
+                                  "effect_id": EMPTY_EFFECT_ID})
+                continue
+            entry = self.by_label.get(text)
+            if entry is None:
+                grace_id = _grace_id_from_text(text)
+                grace_entry = self.app.grace_db.lookup(grace_id) if grace_id is not None else None
+                if (grace_entry is not None
+                        and grace_family_of(grace_entry.category) == "恩宠"
+                        and (current.is_empty or current.effect_id != grace_id)):
+                    edits.append({"record_index": view.slot_index, "slot_index": index,
+                                  "effect_id": grace_id, "value": grace_entry.value})
+                continue
             if not current.is_empty and current.effect_id == entry.effect_id:
                 continue
             edits.append({"record_index": view.slot_index, "slot_index": index,
@@ -2568,11 +2659,29 @@ class ScrollTab(ttk.Frame):
         try:
             target = view.slot_index
             work = self.app.decrypted
-            # 先写头部：若品质 4→5，新开的最高空槽可随同一批改动一起写词条。
-            if has_header:
-                work = scroll_engine.apply_scroll_header_edits(work, [header])
-            if edits:
-                work = scroll_engine.apply_scroll_edits(work, edits, scroll_db=self.db)
+            raising = (has_header and "rarity" in header
+                       and header["rarity"] > view.rarity)
+            migrating = raising and any(
+                grace_family_for_id(effect.effect_id, self.app.grace_db) in ("恩宠", "套装")
+                for effect in view.effects if not effect.is_empty)
+            if migrating:
+                # 恩宠/套装会自动占住新增末槽：先落用户对原恩宠槽的清空/替换及普通槽改动；
+                # 若原恩宠已被手动换掉，品质提升时自然没有恩宠可迁。不能先迁再往旧槽写，
+                # 否则旧槽已是空槽而被“只有新增槽可写”闸门拒绝。
+                if edits:
+                    work = scroll_engine.apply_scroll_edits(
+                        work, edits, scroll_db=self.db, grace_db=self.app.grace_db)
+                if has_header:
+                    work = scroll_engine.apply_scroll_header_edits(
+                        work, [header], grace_db=self.app.grace_db)
+            else:
+                # 无恩宠/套装：先写头部，若品质4→5，新开的最高空槽可随同一批写普通词条。
+                if has_header:
+                    work = scroll_engine.apply_scroll_header_edits(
+                        work, [header], grace_db=self.app.grace_db)
+                if edits:
+                    work = scroll_engine.apply_scroll_edits(
+                        work, edits, scroll_db=self.db, grace_db=self.app.grace_db)
             checked = bytearray(work)
             patch_user_checksum(checked)
             work = bytes(checked)
@@ -2603,7 +2712,7 @@ class ScrollTab(ttk.Frame):
                                   "不在绘卷词条表，已拒绝整份预设")
             prepared.append(dict(edit, record_index=view.slot_index, value=entry.value))
         self.app.decrypted = scroll_engine.apply_scroll_edits(
-            self.app.decrypted, prepared, scroll_db=self.db)
+            self.app.decrypted, prepared, scroll_db=self.db, grace_db=self.app.grace_db)
         self.populate(scroll_engine.list_scrolls(self.app.decrypted))
         kept = sorted({e["slot_index"] + 1 for e in prepared})
         skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
@@ -3629,14 +3738,17 @@ class AccessoryEditorApp(tk.Tk):
 
     def _accessory_preset_save_skip(self, view) -> set[int]:
         skip = set(view.fixed_slots(self.affix_db, grace_db=self.grace_db))
-        skip |= set(self._grace_slot_indexes(view))
+        skip |= {index for index, effect in enumerate(view.effects)
+                 if is_set_slot(effect.effect_id, self.grace_db)}
         for index, effect in enumerate(view.effects):
             if effect.is_empty or self.affix_db.lookup(effect.effect_id) is None:
                 skip.add(index)
         return skip
 
     def _accessory_preset_apply_skip(self, view) -> set[int]:
-        return set(view.fixed_slots(self.affix_db, grace_db=self.grace_db))
+        return set(view.fixed_slots(self.affix_db, grace_db=self.grace_db)) | {
+            index for index, effect in enumerate(view.effects)
+            if is_set_slot(effect.effect_id, self.grace_db)}
 
     def _apply_accessory_preset(self, view, scope: str, preset, edits) -> str:
         prepared = []
@@ -3757,6 +3869,8 @@ class AccessoryEditorApp(tk.Tk):
         typed = self.slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.affix_by_label:
             return typed
+        if is_grace_slot_replaceable(_grace_id_from_text(typed), self.grace_db):
+            return typed  # 恩宠槽里的另一个恩宠由 apply_grace_to_selection 处理
         matches = self._accessory_label_entries(typed)
         if len(matches) == 1:
             self.slot_combos[index].set(matches[0].label)
@@ -5179,16 +5293,20 @@ class AccessoryEditorApp(tk.Tk):
                     self.value_vars[index].set(str(effect.value))
                     self.value_entries[index].state(["disabled"])
                     continue
-                # 恩宠并入词条槽：这一槽自己就能换，候选只有恩宠系。
-                self.slot_combos[index].configure(values=self.grace_db.labels())
+                # 原有恩宠：可清空、改成合法饰品普通词条，或换成另一个恩宠。
+                normal_labels = tuple(entry.label for entry in self._accessory_label_entries())
+                self.slot_combos[index].configure(
+                    values=(EMPTY_LABEL,) + self.grace_db.labels() + normal_labels)
                 self.slot_combos[index].set(
-                    f"{effect.effect_id:#06x} {named}" if named
-                    else f"{effect.effect_id:#06x} 恩宠/套装词条（表外）")
+                    f"{effect.effect_id:#06x} {grace_entry.name}（{kind}）"
+                    if grace_entry is not None and kind
+                    else (f"{effect.effect_id:#06x} {named}" if named
+                          else f"{effect.effect_id:#06x} 恩宠/套装词条（表外）"))
                 self.slot_combos[index].state(["!disabled"])
                 self.slot_labels[index].set(
                     f"数值={effect.value} 标识={effect.metadata:#010x}"
-                    f" ← {kind or '恩宠/套装'}：在这一槽里换成另一个恩宠"
-                    "（恩宠只能换恩宠；套装不可替换）")
+                    f" ← {kind or '恩宠/套装'}：可换成另一个恩宠、清空为(空)"
+                    "或改为本池合法的普通词条（套装不可手改）")
                 self.value_vars[index].set(str(effect.value))
                 self.value_entries[index].state(["disabled"])
                 continue
@@ -5204,7 +5322,8 @@ class AccessoryEditorApp(tk.Tk):
         self.item_var.set(
             f"记录 #{view.slot_index}：{view.describe_item(self.item_db)}"
             f"  Lv{view.level} {view.rarity_name}"
-            + (f" · 词条命中 {view.catalog_hits}" if view.catalog_hits is not None else "")
+            + (f" · 词条命中 {view.catalog_hits}"
+               if getattr(view, "catalog_hits", None) is not None else "")
         )
         self.level_var.set(str(view.level))
         self._refresh_grace_state(view)
@@ -5231,15 +5350,21 @@ class AccessoryEditorApp(tk.Tk):
 
     def _refresh_opened_accessory_slots(self, view: AccessoryView) -> None:
         """提升品质 +1 时只开放新开的最高空槽；其余空槽保持置灰。"""
+        planned = self._planned_accessory_rarity(view)
         opened = opened_empty_slot_index(
-            view, rarity_after=self._planned_accessory_rarity(view),
+            view, rarity_after=planned,
             profile=self.progression, big="饰品")
+        reserved = _rarity_upgrade_moves_special(view, planned, self.grace_db)
         for index, effect in enumerate(view.effects):
             if effect.is_empty and index < len(self.slot_combos):
+                can_write = index == opened and not reserved
                 apply_empty_slot_state(
                     self.slot_combos[index], self.slot_labels[index],
                     self.value_entries[index], self.value_vars[index],
-                    allow_empty=index == opened)
+                    allow_empty=can_write)
+                if reserved and index == opened:
+                    self.slot_labels[index].set(
+                        "提升品质后由原恩宠/套装自动迁入 · 此新增槽不可手写")
 
     def _set_grace_enabled(self, enabled: bool) -> None:
         state = ["!disabled"] if enabled else ["disabled"]
@@ -5415,13 +5540,12 @@ class AccessoryEditorApp(tk.Tk):
         if view is None:
             return ()
         edits: list[dict[str, int]] = []
-        grace_slots = self._grace_slot_indexes(view)
         skipped: list[str] = []
         for index in range(EFFECT_COUNT):
-            if view.slot_is_fixed(index, self.affix_db, grace_db=self.grace_db) or index in grace_slots:
-                # 固定词条 is part of what the item is, and an 恩宠/套装 slot is named
-                # from 词条总目录: neither is an affix choice, so neither is a pending
-                # edit here (the 恩宠 combo is how a grace gets replaced).
+            if (view.slot_is_fixed(index, self.affix_db, grace_db=self.grace_db)
+                    or is_set_slot(view.effects[index].effect_id, self.grace_db)):
+                # 固定词条与套装不可手改；恩宠槽现在走普通收集器，可清空/换普通词条，
+                # 选成另一个恩宠时由 apply_grace_to_selection 专用路径处理。
                 continue
             try:
                 edit = self._pending_edit(index, view.effects[index])
@@ -5515,7 +5639,8 @@ class AccessoryEditorApp(tk.Tk):
         if grace_index is not None:
             chosen_id = _grace_id_from_text(self.slot_combos[grace_index].get())
             current_id = view.effects[grace_index].effect_id
-            if chosen_id is not None and chosen_id != current_id:
+            if (chosen_id is not None and chosen_id != current_id
+                    and self.grace_db.lookup(chosen_id) is not None):
                 parts.append(f"恩宠/套装 {self.grace_db.describe(current_id)} → "
                              f"{self.grace_db.describe(chosen_id)}")
                 calls.append(self.apply_grace_to_selection)
@@ -5897,11 +6022,18 @@ class AccessoryEditorApp(tk.Tk):
         cap = self.rarity_cap_for_record(view.record_type) if view else None
         cap_text = "（这条记录的种类不在物品总目录里，引擎会拒绝）" if cap is None \
             else f"0..{cap}"
+        raises_with_special = rarity > view.rarity and self._grace_slot_index(view) is not None
+        slot_rule = (
+            "· 提升品质会触发自动迁移：原恩宠/套装词条整槽（含标识）移到新品质新增的"
+            "最后可修改槽（品质4→5 通常为第6槽），原槽变空；不会覆盖已有词条；\n"
+            if raises_with_special else
+            "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
+            "词条、等级、+值、标识都不动；\n"
+        )
         if not messagebox.askokcancel(
             "确认修改稀有度",
             f"把记录 #{target} 的稀有度改成 {rarity}？\n\n"
-            "· 只写入品质字段（+0x30 的低 4 位；写成 0 时才顺带清 +0x31 的低 4 位），"
-            "词条、等级、+值、标识都不动；\n"
+            + slot_rule +
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
             f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「回滚」恢复。",
@@ -5913,7 +6045,8 @@ class AccessoryEditorApp(tk.Tk):
             plan = plan_rarity_edit(self.decrypted, target, rarity,
                                     affix_db=self.affix_db, known_ids=known_ids,
                                     layout=self.layout)
-            self.decrypted = apply_rarity_edits(self.decrypted, [plan])
+            self.decrypted = apply_rarity_edits(
+                self.decrypted, [plan], grace_db=self.grace_db)
         except Exception as error:  # noqa: BLE001 - surfaced through the GUI
             messagebox.showerror("错误", str(error))
             return

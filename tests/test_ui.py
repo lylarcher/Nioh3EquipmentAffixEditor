@@ -779,21 +779,26 @@ class GraceWidgetTests(UiTestCase):
         self.assertIsNotNone(index, "夹具应当有一条恩宠/套装词条")
         return int(index)
 
-    def test_the_slot_offers_only_graces(self) -> None:
-        """恩宠并入词条槽：候选是当前版本 36 条可替换恩宠，套装从源头选不到。"""
+    def test_the_grace_slot_offers_empty_normal_and_only_replaceable_graces(self) -> None:
+        """v1.7.5：原恩宠可清空、改普通词条或换其他恩宠；套装不能作为目标。"""
         self._load(self.GRACE_A)
         values = tuple(self.app.slot_combos[self._grace_slot()]["values"])
-        self.assertEqual(len(values), len(self.app.grace_db.grace_entries()))
-        self.assertEqual(len(values), 36)
-        self.assertTrue(all("的恩宠" in value for value in values), values)
-        self.assertFalse(any("套装" in value for value in values), values)
+        grace_labels = self.app.grace_db.labels()
+        self.assertEqual(values[0], ui.EMPTY_LABEL)
+        self.assertEqual(values[1:1 + len(grace_labels)], grace_labels)
+        self.assertEqual(len(grace_labels), 36)
+        self.assertFalse(any("套装" in value for value in grace_labels), grace_labels)
+        normal_labels = tuple(entry.label for entry in self.app.affix_db.all())
+        self.assertEqual(values[1 + len(grace_labels):], normal_labels)
 
     def test_a_grace_slot_is_editable_in_its_own_slot(self) -> None:
         self._load(self.GRACE_A)
         index = self._grace_slot()
         self.assertNotIn("disabled", self.app.slot_combos[index].state())
         self.assertTrue(self.app.slot_combos[index].get().startswith(f"{self.GRACE_A:#06x}"))
-        self.assertIn("在这一槽里换成另一个恩宠", self.app.slot_labels[index].get())
+        self.assertIn("可换成另一个恩宠", self.app.slot_labels[index].get())
+        self.assertIn("清空为(空)", self.app.slot_labels[index].get())
+        self.assertIn("普通词条", self.app.slot_labels[index].get())
 
     def test_a_set_effect_is_locked_with_a_reason(self) -> None:
         self._load(self.SET_ITEM, byte9=0x4C)

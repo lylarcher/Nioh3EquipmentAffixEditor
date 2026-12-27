@@ -8,6 +8,47 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.5] - 2026-12-27
+
+### Original blessing slots become editable; set slots stay locked for people
+- On weapons, armor, accessories and picture scrolls, an originally present
+  grace/blessing affix slot can now be cleared to `(Empty)`, replaced with a
+  legal ordinary affix from that item's own pool/tags, or changed to another
+  blessing. Normal pool, fixed-affix, category-uniqueness and value-range gates
+  still apply. Clearing zeroes the complete slot and writes the empty id.
+- Replacing a blessing with an ordinary affix stamps the new category code and
+  clears the old grace `0x40` marker so the new ordinary affix is not later
+  mistaken for a fixed affix.
+- Set entries (samurai set, ninja set and the generic set category) remain
+  read-only for people: UI disables them, collectors and presets skip them and
+  the engine refuses manual clear/replacement even with a blessing target.
+
+### Automatic migration only when rarity increases
+- `relocate_grace_for_rarity_upgrade` now moves a grace/set still present on
+  the record into the newly available last editable slot of the target
+  rarity: R1/R2 index 2, R3 index 3, R4 index 4, R5 index 5. The common
+  rarity 4 -> 5 upgrade therefore moves it into the newly opened sixth slot,
+  not blindly into the seventh array slot.
+- The whole source slot (prefix, effect id, value, metadata and both tails) is
+  copied byte-for-byte and the old slot becomes a canonical empty slot. This
+  applies to both blessings and sets, on weapons, armor, accessories and
+  scrolls through the catalogue-aware rarity APIs and their GUI handlers.
+- If the destination is occupied by an ordinary affix, or the lower prefix is
+  incomplete so the new writable slot cannot be proven, the whole change is
+  refused without overwriting anything. Lowering or keeping rarity never moves
+  anything. A manually cleared/replaced blessing is no longer present to move.
+- Scroll UI marks the future migration destination as reserved, supports
+  blessing -> empty / ordinary scroll affix / another blessing, and keeps sets
+  locked. Guard notes and confirmation dialogs explain the migration.
+
+### Verification
+- Added `tests/test_grace_slot_changes.py` (19 tests): engine and real-GUI
+  coverage for empty/replacement, blessing-to-blessing, both set categories,
+  R4->R5 on weapons/armor/accessories/scrolls, byte-for-byte slot movement,
+  complete clearing, target-occupied refusal and no move on rarity decrease.
+- Updated obsolete UI assertions that required blessing slots to be disabled;
+  reran grace, rarity, scroll, editor, library and UI suites.
+
 ## [1.7.4] - 2026-12-27
 
 ### Review polish: remove clipped text from the new cards
@@ -433,5 +474,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.4. Build metadata is generated at packaging time.
+- Current version: 1.7.5. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

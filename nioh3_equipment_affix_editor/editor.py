@@ -63,6 +63,7 @@ __all__ = [
     "EquipmentSlotView",
     "EquipmentView",
     "FreeSlotReport",
+    "GraceMigration",
     "KindSample",
     "KindSwapError",
     "KindSwapPlan",
@@ -89,6 +90,10 @@ __all__ = [
     "equipment_affix_allowed",
     "equipment_grace_availability",
     "find_free_slots",
+    "grace_family_for_id",
+    "grace_family_of",
+    "is_grace_slot_replaceable",
+    "is_set_slot",
     "identify_soul_cores",
     "list_accessories",
     "list_armor",
@@ -109,6 +114,7 @@ __all__ = [
     "plan_soul_edits",
     "resolve_item_id",
     "restore_backup",
+    "relocate_grace_for_rarity_upgrade",
     "soul_catalog_ids",
     "DONOR_SAME_KIND",
     "DONOR_SAME_TYPE",
@@ -832,6 +838,98 @@ class RarityPlan:
                 f"{self.new_value}{colored}（{self.big}，+0x30，只写这一个字段）")
 
 
+@dataclass(frozen=True, slots=True)
+class GraceMigration:
+    """One automatic grace/set relocation caused by raising rarity."""
+
+    source_slot: int
+    destination_slot: int
+    family: str
+    effect_id: int
+    name: str
+
+
+def relocate_grace_for_rarity_upgrade(
+    record: bytes,
+    *,
+    old_rarity: int,
+    new_rarity: int,
+    grace_db: GraceDb | None,
+) -> tuple[bytes, GraceMigration | None]:
+    """Move a grace/set affix into the newly available last slot on rarity up.
+
+    The destination is the highest slot of the **target** native stage
+    (R1/R2: index 2, R3: 3, R4: 4, R5: 5).  For the normal R4 -> R5 upgrade
+    that is the newly opened sixth slot (index 5), not the seventh array slot.
+    All lower slots must already be occupied and the destination empty; raising
+    rarity never overwrites an ordinary affix.  The complete source slot
+    (prefix/id/value/metadata/tails) is copied and the old slot is cleared.
+
+    Only a rarity increase relocates; lowering/same rarity is untouched.
+    Records without a catalogued 恩宠/套装 affix are returned byte-for-byte.
+    """
+    if new_rarity <= old_rarity or grace_db is None:
+        return record, None
+    effects = records.read_effect_slots(record)
+    specials = [slot for slot in effects
+                if not slot.is_empty
+                and grace_family_for_id(slot.effect_id, grace_db) in ("恩宠", "套装")]
+    if not specials:
+        return record, None
+    if len(specials) > 1:
+        slots = "、".join(str(slot.slot_index + 1) for slot in specials)
+        raise EditorError(
+            f"这条记录同时有多个恩宠/套装词条（槽{slots}），无法判断提升品质时"
+            "应把哪一个迁到新增槽；原记录未修改。"
+        )
+    if not 0 <= new_rarity < len(STAGE_SLOT_COUNTS):
+        raise EditorError(f"无法确定品质 {new_rarity} 的新增可修改槽；原记录未修改")
+    source = specials[0]
+    destination = STAGE_SLOT_COUNTS[new_rarity] - 1
+    if not 0 <= destination < len(effects):
+        raise EditorError(f"记录没有品质 {new_rarity} 对应的最后槽位；原记录未修改")
+    entry = grace_db.lookup(source.effect_id)
+    family = grace_family_of(entry.category) if entry is not None else ""
+    name = entry.name if entry is not None else f"{source.effect_id:#010x}"
+    if source.slot_index == destination:
+        return record, None
+    target = effects[destination]
+    if not target.is_empty:
+        raise EditorError(
+            f"提升品质后原恩宠/套装词条应迁到新增的最后可修改槽{destination + 1}，"
+            f"但该槽现在已有词条 {target.effect_id:#06x}；不会覆盖现有词条，"
+            "本次未修改。请先单独处理目标槽的冲突。"
+        )
+    if not all(not effects[index].is_empty for index in range(destination)):
+        raise EditorError(
+            f"提升品质后无法确定新增的可修改槽：品质 {new_rarity} 的末槽应为"
+            f"槽{destination + 1}，但它之前的槽位并不连续占用（存在更早的空槽）。"
+            "为避免把恩宠/套装迁错位置，本次未修改。"
+        )
+    copy_fields = {
+        "prefix": source.prefix,
+        "effect_id": source.effect_id,
+        "value": source.value,
+        "metadata": source.metadata,
+        "tail_0": source.tail_0,
+        "tail_1": source.tail_1,
+    }
+    cleared = {
+        "prefix": 0,
+        "effect_id": records.EMPTY_EFFECT_ID,
+        "value": 0,
+        "metadata": 0,
+        "tail_0": 0,
+        "tail_1": 0,
+    }
+    moved = records.patch_effect_slots(record, [
+        dict(copy_fields, slot_index=destination),
+        dict(cleared, slot_index=source.slot_index),
+    ])
+    return moved, GraceMigration(source.slot_index, destination, family,
+                                 source.effect_id, name)
+
+
 def plan_rarity_edit(
     decrypted: bytes,
     record_index: int,
@@ -902,18 +1000,26 @@ def plan_rarity_edit(
 def apply_rarity_edits(
     decrypted: bytes,
     plans: tuple[RarityPlan, ...] | list[RarityPlan],
+    *,
+    grace_db: GraceDb | None = None,
 ) -> bytes:
-    """Return new save bytes with the planned 稀有度 changes applied."""
+    """Apply rarity changes; raising moves a grace/set into the newly added slot.
+
+    ``grace_db`` enables the automatic relocation for 武器/防具/饰品/绘卷-style
+    records.  The caller's original bytes stay untouched on any refusal.
+    """
     if not plans:
         raise EditorError("没有稀有度修改计划")
     output = bytearray(decrypted)
     for plan in plans:
         offset = plan.offset
         record = bytes(output[offset:offset + records.SCROLL_RECORD_SIZE])
-        output[offset:offset + records.SCROLL_RECORD_SIZE] = (
-            records.patch_record_rarity(record, plan.new_value,
-                                        max_rarity=plan.rarity_cap)
-        )
+        record = records.patch_record_rarity(record, plan.new_value,
+                                             max_rarity=plan.rarity_cap)
+        record, _migration = relocate_grace_for_rarity_upgrade(
+            record, old_rarity=plan.old_value, new_rarity=plan.new_value,
+            grace_db=grace_db)
+        output[offset:offset + records.SCROLL_RECORD_SIZE] = record
     return bytes(output)
 
 
@@ -1877,7 +1983,8 @@ def affix_metadata(current: int, entry: AffixEntry | None,
 
 
 def _with_category_code(edit: dict[str, int], view, db: AffixDb,
-                        markers: AffixMarkers | None = None) -> dict[str, int]:
+                        markers: AffixMarkers | None = None,
+                        grace_db: GraceDb | None = None) -> dict[str, int]:
     """``edit`` plus its slot's metadata with the new affix's 种类 code applied.
 
     A value-only edit (no ``effect_id``) leaves the metadata alone: the affix keeps
@@ -1890,9 +1997,17 @@ def _with_category_code(edit: dict[str, int], view, db: AffixDb,
     """
     if "effect_id" not in edit:
         return dict(edit)
+    if edit["effect_id"] == records.EMPTY_EFFECT_ID:
+        # 空槽不保留旧词条的 prefix/数值/标识/尾字段，避免留下幽灵数据。
+        return dict(edit, prefix=0, value=0, metadata=0, tail_0=0, tail_1=0)
     slot = view.effects[edit["slot_index"]]
     entry = db.lookup(edit["effect_id"])
-    stamped = dict(edit, metadata=affix_metadata(slot.metadata, entry))
+    metadata = affix_metadata(slot.metadata, entry)
+    if (entry is not None and grace_db is not None
+            and grace_family_for_id(slot.effect_id, grace_db) == "恩宠"):
+        # 恩宠槽常带 0x40 族标记；改成普通词条后必须去掉，否则新普通词条会被误认成固定。
+        metadata &= ~(records.EFFECT_FIXED_MARKER_BIT << records.EFFECT_FIXED_MARKER_SHIFT)
+    stamped = dict(edit, metadata=metadata)
     table = _affix_markers() if markers is None else markers
     marker = table.prefix_for(edit["effect_id"])
     if marker is not None and "prefix" not in stamped:
@@ -2268,6 +2383,7 @@ def plan_edits(
     # reporting a 数值区间 error for it would be misleading (and the value the
     # caller happened to pass is irrelevant).  需求(1).
     fixed_refusals = []
+    set_refusals = []
     for edit in edits:
         record_index = edit.get("record_index")
         slot_index = edit.get("slot_index")
@@ -2276,6 +2392,11 @@ def plan_edits(
         view = known.get(record_index)
         if view is None or not 0 <= slot_index < records.EFFECT_COUNT:
             continue
+        if is_set_slot(view.effects[slot_index].effect_id, grace_db):
+            set_refusals.append(
+                f"#{record_index} 槽{slot_index + 1}"
+                f"（{grace_db.describe(view.effects[slot_index].effect_id)}）"
+            )
         if view.slot_is_fixed(slot_index, affix_db, grace_db=grace_db):
             entry = affix_db.lookup(view.effects[slot_index].effect_id)
             fixed_refusals.append(
@@ -2285,6 +2406,11 @@ def plan_edits(
     if fixed_refusals:
         raise EditorError(
             "同名固定词条不能修改：" + "、".join(fixed_refusals)
+        )
+    if set_refusals:
+        raise EditorError(
+            "套装词条不能手动清空或替换（只能由提升品质时程序自动迁到新增槽）："
+            + "、".join(set_refusals)
         )
 
     normalized = tuple(_validate_edit(dict(edit), affix_db) for edit in edits)
@@ -2311,7 +2437,7 @@ def plan_edits(
         record = records.read_item_record(decrypted, record_index, layout=layout)
         if record is None:
             raise EditorError(f"记录 #{record_index} 无法解析为饰品记录")
-        prepared = [dict(_with_category_code(edit, view, affix_db),
+        prepared = [dict(_with_category_code(edit, view, affix_db, grace_db=grace_db),
                          record_index=record_index)
                     for edit in record_edits]
         patched = records.patch_effect_slots(
@@ -2560,6 +2686,7 @@ def plan_equipment_edits(
     # 固定词条先拒（与饰品路径同一个顺序）：这种槽根本不可编辑，再报数值/标签
     # 的问题只会误导。★ 一律不算固定（绘卷例外只对绘卷成立，武器/防具不是绘卷）。
     fixed_refusals: list[str] = []
+    set_refusals: list[str] = []
     for index, edit in targets:
         view = known[index]
         slot_index = edit.get("slot_index")
@@ -2567,6 +2694,10 @@ def plan_equipment_edits(
             continue  # 形状不对的编辑交给 _validate_edit 报
         if not 0 <= slot_index < records.EFFECT_COUNT:
             continue
+        if is_set_slot(view.effects[slot_index].effect_id, grace_db):
+            set_refusals.append(
+                f"#{index} 槽{slot_index + 1}"
+                f"（{grace_db.describe(view.effects[slot_index].effect_id)}）")
         if view.slot_is_fixed(slot_index, resolved[index], grace_db):
             entry = resolved[index].db.lookup(view.effects[slot_index].effect_id)
             fixed_refusals.append(
@@ -2575,6 +2706,10 @@ def plan_equipment_edits(
             )
     if fixed_refusals:
         raise EditorError("固定词条不能修改：" + "、".join(fixed_refusals))
+    if set_refusals:
+        raise EditorError(
+            "套装词条不能手动清空或替换（只能由提升品质时程序自动迁到新增槽）："
+            + "、".join(set_refusals))
 
     # 规则 1 + 既有字段校验。规则 1 只看这个 edit 新写的 effect_id，历史状态不参与。
     # 恩宠/套装是唯一的例外：它们的 id 不在武器/防具词条池里，所以走单独的闸门
@@ -2603,7 +2738,7 @@ def plan_equipment_edits(
         record = records.read_item_record(decrypted, record_index, layout=layout)
         if record is None:
             raise EditorError(f"记录 #{record_index} 无法解析为武器/防具记录")
-        prepared = [dict(_with_category_code(edit, view, pool.db),
+        prepared = [dict(_with_category_code(edit, view, pool.db, grace_db=grace_db),
                          record_index=record_index)
                     for edit in record_edits]
         patched = records.patch_effect_slots(
@@ -2686,10 +2821,10 @@ GRACE_FAMILY_BYTE9 = 0x0C
 SET_FAMILY_BYTE9 = 0x4C
 
 #: 恩宠名表自身的两大类（见 ``data/grace_affixes.json`` 的 category）。用户规则：
-#: **套装槽一旦存在就锁死**（既不能换成别的套装，也不能改成恩宠），**恩宠槽只能换成
-#: 另一个恩宠**。理由是套装与物品种类强绑定（例如「加贺百万石的荣华」只出在
-#: 百万石之铠与百万石长枪上），换个套装就等于让物品与它的套装脱钩。
-SET_KINDS = ("武士套装", "忍者套装")
+#: **套装槽不能手动清空/替换**（专属/武士/忍者/general「套装」都算），只能由提升品质
+#: 自动迁到新增末槽；**原有恩宠槽**可以手动清空、改为合法普通词条或换成另一个恩宠。
+#: 理由是套装与物品种类强绑定，换个套装就等于让物品与它的套装脱钩。
+SET_KINDS = ("武士套装", "忍者套装", "套装")
 
 
 def grace_family_of(category: str) -> str:
@@ -2699,6 +2834,23 @@ def grace_family_of(category: str) -> str:
     if category in SET_KINDS:
         return "套装"
     return ""
+
+
+def grace_family_for_id(effect_id: object, grace_db: GraceDb | None) -> str:
+    """Catalog family of an equipped affix id: ``恩宠`` / ``套装`` / ``""``."""
+    if grace_db is None or not isinstance(effect_id, int) or isinstance(effect_id, bool):
+        return ""
+    entry = grace_db.lookup(effect_id)
+    return grace_family_of(entry.category) if entry is not None else ""
+
+
+def is_grace_slot_replaceable(effect_id: object, grace_db: GraceDb | None) -> bool:
+    """Original 恩宠 may be cleared/replaced; 套装 is never changed by hand."""
+    return grace_family_for_id(effect_id, grace_db) == "恩宠"
+
+
+def is_set_slot(effect_id: object, grace_db: GraceDb | None) -> bool:
+    return grace_family_for_id(effect_id, grace_db) == "套装"
 
 
 def grace_slot_kind(effect: "records.EffectSlot", *, grace_db: GraceDb) -> str:
