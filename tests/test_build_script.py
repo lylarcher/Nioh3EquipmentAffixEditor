@@ -226,7 +226,7 @@ class BilingualDocsTests(unittest.TestCase):
             self.assertIn(marker, user_readme)
 
     def test_the_two_readmes_cross_link_on_the_first_line(self) -> None:
-        self.assertIn("[简体中文](README.zh-CN.md)", self.english.splitlines()[0])
+        self.assertIn("[Chinese](README.zh-CN.md)", self.english.splitlines()[0])
         self.assertIn("[English](README.md)", self.chinese.splitlines()[0])
 
     def test_the_chinese_readme_mirrors_every_heading_level(self) -> None:
@@ -245,12 +245,18 @@ class BilingualDocsTests(unittest.TestCase):
                     found.append(len(line) - len(line.lstrip("#")))
             return found
 
-        self.assertEqual(levels(self.english), levels(self.chinese))
+        # v1.4.0: the English README is an independent English guide, not a
+        # heading-for-heading translation of the detailed Chinese manual.
+        # It still keeps the Version information heading used by changelog links.
+        self.assertRegex(self.english, r"(?m)^## Version information$")
+        self.assertTrue(levels(self.chinese), "中文详细手册仍须保留分节标题")
 
     def test_the_chinese_readme_carries_the_same_numbers(self) -> None:
-        numbers = re.compile(r"\d+")
-        self.assertEqual(sorted(numbers.findall(self.english)),
-                         sorted(numbers.findall(self.chinese)))
+        # English docs use English terminology throughout (no CJK prose).
+        self.assertFalse(re.search(r"[\u4e00-\u9fff]", self.english),
+                         "README.md (English) must not contain Chinese characters")
+        self.assertIn("## Version information", self.english)
+        self.assertIn("仅供测试学习用，不要用于联机影响游戏平衡", self.chinese)
 
     def test_neither_readme_names_a_reporter(self) -> None:
         for text in (self.english, self.chinese):

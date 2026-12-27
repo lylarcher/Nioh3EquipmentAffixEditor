@@ -113,6 +113,7 @@ from . import scrolls as scroll_engine
 from .theme import configure_rarity_tags, install_theme, rarity_tag
 from .inventory_ui import InventoryTab, CodexTab
 from .preset_ui import PresetPanel
+from .i18n import _WidgetI18n, language as ui_language, load_language, save_language, set_language_code
 
 DISCLAIMER = (
     "仅供测试学习用，不要用于联机影响游戏平衡。\n"
@@ -2226,7 +2227,10 @@ class AccessoryEditorApp(tk.Tk):
         self.config = config if config is not None else load_config()
         self.state_root = self.config.resolved_backup_root()
         self.userdata = UserDataStore.open(userdata_path(self.state_root))
-        self.title(f"{TITLE} · v{version_info().version}")
+        self._saved_language = load_language(self.state_root)
+        set_language_code(self._saved_language)
+        self._version_display = version_info().version
+        self.title(f"{TITLE} · v{self._version_display}")
         # The editor column is tall (词条槽 + 等级 + +值 + 种类 + 新建), so the
         # default window is sized for it and every column scrolls as a fallback.
         self.geometry("1280x900")
@@ -2319,6 +2323,10 @@ class AccessoryEditorApp(tk.Tk):
                 button.pack_forget()
         self.after(80, self._poll_worker)
         self.after(200, self._poll_game_status)
+        self._i18n_helper = _WidgetI18n(self)
+        if ui_language() == "en":
+            self._i18n_helper.apply(True)
+        self._refresh_language_buttons()
         self.refresh_saves()
 
     def _build_crypto(self) -> SaveCrypto:
@@ -2364,11 +2372,36 @@ class AccessoryEditorApp(tk.Tk):
         else:
             ttk.Label(header, text="勾玉", font=("Yu Mincho", 20)).pack(side=tk.LEFT)
 
+        # Language switch is always visible, independent of the selected tab.
+        lang_box = ttk.Frame(header)
+        lang_box.pack(side=tk.RIGHT, padx=(8, 4))
+        self.lang_zh_button = ttk.Button(lang_box, text="中文", width=5, command=lambda: self.set_language("zh_CN"))
+        self.lang_zh_button.pack(side=tk.LEFT, padx=2)
+        self.lang_en_button = ttk.Button(lang_box, text="EN", width=5, command=lambda: self.set_language("en"))
+        self.lang_en_button.pack(side=tk.LEFT, padx=2)
+
         text = ttk.Frame(header, padding=(10, 0, 0, 0))
         text.pack(side=tk.LEFT, fill=tk.X, expand=True)
         ttk.Label(text, text=TITLE, font=("Microsoft YaHei UI", 13, "bold"),
                   foreground="#1b2233").pack(anchor=tk.W)
         ttk.Label(text, text=SUBTITLE, foreground="#666666").pack(anchor=tk.W)
+
+    def _refresh_language_buttons(self) -> None:
+        try:
+            active = "en" if ui_language() == "en" else "zh_CN"
+            for lang, button in (("zh_CN", self.lang_zh_button), ("en", self.lang_en_button)):
+                button.state(["disabled"] if lang == active else ["!disabled"])
+                button.configure(style="Accent.TButton" if lang == active else "TButton")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def set_language(self, lang: str) -> None:
+        """Switch the whole visible interface between 简体中文 and English in place."""
+        lang = set_language_code(lang)
+        self._i18n_helper.apply(lang == "en")
+        self._saved_language = lang
+        save_language(self.state_root, lang)
+        self._refresh_language_buttons()
 
     # ------------------------------------------------------------------ UI
 

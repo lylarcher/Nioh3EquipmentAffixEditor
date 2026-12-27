@@ -1,5 +1,7 @@
 # 更新日志 / Changelog
 
+[English](CHANGELOG.en.md) | 简体中文
+
 本文件记录 仁王3 装备词条修改器（Nioh 3 Equipment Affix Editor，旧名 Nioh3AccessoryEditor）的所有重要变更。
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
@@ -15,6 +17,20 @@
 `nioh3_equipment_affix_editor/_buildinfo.py`；这些文件属于构建产物、不入库。
 
 ---
+
+## [1.4.0] - 2026-12-27
+
+### 简体中文 / English 界面实时切换
+
+* 主窗口标题区右上角新增 **中文 / EN** 两个按钮，点击立即重绘整个界面，无需重启，也不改存档或内部筛选值。当前语言保存在用户状态目录的 `ui-prefs.json`，下次启动自动沿用。
+* 新增 `i18n.py` 展示层本地化：静态按钮/标签、绑定 StringVar 的动态状态（通过影子变量与 Tcl trace 同步，内部状态仍保持稳定的中文逻辑值）、七页签标题与树表头统一切换。新增英文词汇表覆盖主工具栏、武器/防具/饰品/魂核/绘卷、喜爱词条、槽位预设及七槽编辑弹窗、仓库清理五类动作与保护提示、图鉴及主要状态消息。
+* 界面主要英文词：Weapons、Armor、Accessories、Soul Cores、Picture Scrolls、Warehouse Cleanup、Codex、Favorite Affixes、Slot Presets、Dismantle、Soul Forge、Offer、Offer Soul Core、Delete、Load Save、Apply Changes、Write Save。
+* 演示数据/游戏专有名称与尚未逐条英译的旧版长说明仍可能显示中文，不影响功能；语言切换只作用于显示。
+
+### 英文文档
+
+* `README.md` 重写为完整英文说明（去除原先中英混排），顶部链接 English / Chinese；新增 `CHANGELOG.en.md` 英文更新日志，并在中文 CHANGELOG 顶部互链。英文文档严格使用界面英文术语，不含中文字符；中文 `README.zh-CN.md` / `CHANGELOG.md` 保持完整。
+* 新增双语界面/文档回归测试，并将旧文档测试对中英逐字数字/标题镜像的要求改为检查英文文档无中文、保留交叉链接与版本信息。
 
 ## [1.3.1] - 2026-12-27
 

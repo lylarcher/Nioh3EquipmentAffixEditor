@@ -7,6 +7,7 @@ from tkinter import messagebox, ttk
 
 from .theme import FONT_UI, PALETTE
 from .userdata import PRESET_SCOPE_LABELS, preset_edits_for_target
+from .i18n import tr
 
 EMPTY_SLOT_TEXT = "（未设置：套用时保留目标物品此槽）"
 EFFECT_COUNT = 7
@@ -23,7 +24,7 @@ class PresetEditorDialog(tk.Toplevel):
         self.preset = preset
         self.original_name = preset.name if preset is not None else None
         self.original_scope = scope
-        self.title(("编辑预设" if preset is not None else "新建预设") + f" · {PRESET_SCOPE_LABELS.get(scope, scope)}")
+        self.title(tr("编辑预设" if preset is not None else "新建预设", "Edit Preset" if preset is not None else "New Preset") + f" · {PRESET_SCOPE_LABELS.get(scope, scope)}")
         self.configure(bg=PALETTE["bg"])
         self.resizable(True, True)
         try:
@@ -94,6 +95,10 @@ class PresetEditorDialog(tk.Toplevel):
             self.after_idle(self.name_entry.focus_set)
         except Exception:  # noqa: BLE001
             pass
+        helper = getattr(self.app, "_i18n_helper", None)
+        if helper is not None and helper.english:
+            for widget in helper._walk(self):
+                helper._localize_widget(widget, True)
 
     def _scope_key(self) -> str:
         text = self.scope_var.get()

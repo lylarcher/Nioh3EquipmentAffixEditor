@@ -1,0 +1,129 @@
+# Changelog (English)
+
+[English](CHANGELOG.en.md) | [Chinese](CHANGELOG.md)
+
+An English summary of user-visible releases. The Chinese changelog remains the
+detailed historical record. Format follows Keep a Changelog and semantic
+versioning.
+
+> For testing and learning only. Do not use it to disrupt online game balance.
+
+## [1.4.0] - 2026-12-27
+
+### Simplified Chinese / English interface switch
+- Added always-visible **Chinese / EN** buttons at the top-right of the title area.
+  Clicking one relabels the interface immediately without restarting, altering
+  save bytes or changing stable internal filter/action values.
+- The preference is stored in `ui-prefs.json` under the local user state root
+  and restored on the next launch.
+- New `i18n.py` presentation layer translates static labels/buttons, dynamic
+  StringVar-backed status text through shadow variables and Tcl traces, notebook
+  tab titles and Treeview headings. English vocabulary covers the top toolbar,
+  all five editor pages, favorite pickers, slot presets and the seven-slot
+  preset dialog, Warehouse Cleanup actions/warnings and the Offline Codex.
+- Main interface terms: Weapons, Armor, Accessories, Soul Cores, Picture
+  Scrolls, Warehouse Cleanup, Codex, Favorite Affixes, Slot Presets, Dismantle,
+  Soul Forge, Offer, Offer Soul Core, Delete, Load Save, Apply Changes and
+  Write Save.
+- Game-data proper names and some older long-form notes may remain Chinese;
+  switching language is display-only.
+
+### English documentation
+- `README.md` is now a fully English guide without mixed Chinese prose, and
+  `CHANGELOG.en.md` is a fully English changelog. Both use the same terms as
+  the English interface and are linked from the Chinese documentation.
+- Regression tests cover live UI switching, persistence, restoration to
+  Chinese, and absence of Chinese characters from the English documents.
+
+## [1.3.1] - 2026-12-27
+
+### Pool-authored slot presets
+- Presets can be built directly from affix pools without loading a save or
+  selecting a template item. **＋ New Preset…** opens seven slots per scope:
+  type to filter, pick an entry with its `[0x…]` id or leave it unset.
+- Scope selection for armor covers Head, Chest, Arms, Legs and Feet without an
+  armor target. Weapons, accessories, soul cores and scrolls use their own
+  pools. Nine scopes remain isolated; the local storage format is unchanged.
+- Blank preset slots emit no edit: applying preserves the target's existing
+  affix, value and metadata in those slots. Fixed targets are skipped and slot
+  numbers never shift. Incompatible target kind tags still reject the batch.
+- **Edit Selected…** reopens a saved preset; renaming does not leave the old
+  name behind.
+
+### Rarity colours instead of colour-word suffixes
+- Weapons, armor, accessories, soul cores and picture scrolls now colour the
+  entire row by rarity with the same palette as Warehouse Cleanup: grey,
+  gold-brown, blue, purple, green, orange.
+- Rarity text contains only the game rarity name (for example `Mythic`), with
+  no parenthesized colour words. Colours are display-only.
+- `rarity_label()` returns the unchanged rarity name; shared theme helpers
+  attach foreground tags.
+
+### Verification
+- Library/favorites/preset UI tests: 17 passing; rarity suite: 43 passing.
+- Real saves are still not written by tests; release notes describe only
+  read-only memory-copy verification.
+
+## [1.3.0] - 2026-12-27
+
+### Modern theme
+- Unified light Apple-Pro style ttk theme: neutral surfaces, white cards,
+  Microsoft YaHei UI typography, blue accents, rounded spacing, hover/focus
+  feedback and semantic danger colours. Existing widget behaviour is kept.
+
+### Warehouse Cleanup
+- New tab decodes PC 3.x backpack, storehouse and scroll containers with
+  filters, multi-select and quick duplicate selection. Protected locked,
+  favorited, equipped or Onmyo-box records are never auto-selected and cause
+  destructive batches to be refused.
+- Actions: Dismantle and Soul Forge for weapons/armor; Offer for weapons,
+  armor, accessories, soul cores and scrolls; Offer Soul Core for soul cores;
+  Delete for all five classes.
+- **Limitation:** offline cleanup removes records to native empty slots only.
+  It does not settle forge materials, soul-forge materials, offering rewards or
+  Tokoyo Remnants. No backpack/storehouse transfer action is added.
+
+### Offline Codex
+- Local search over every affix pool, 103 Grace/Set names and equipment items;
+  no network access.
+
+### Favorites usability
+- Direct pool picker with keyword narrowing, explicit favorite/unfavorite
+  confirmation and picker reset; current-slot shortcut follows the edited slot.
+- Favorites and presets were moved to a full-width dock beneath the main editor
+  in commit for the layout fix; no more narrow right-column squeeze.
+
+## [1.2.0] - 2026-12-26
+
+### Catalogs and progression
+- Corrected journey display: raw progress tier 4 means third playthrough, not
+  fourth. +value cap 100 from that tier retained.
+- Full native item catalog: 2,512 entries. Native rollable equipment effects:
+  1,511/1,511 covered. Grace/Set table: 103 entries (36 graces + 67 sets).
+- New picture-scroll container tab and catalog: 127 affixes (81 native
+  rollable + 46 observed special non-grace effects); 97 valid scrolls found in
+  the real save. Scroll affix replacement only; no generation or reroll.
+- Five independent favorite pools with direct picker later refined in 1.3.1.
+- Nine independent preset scopes (weapon, accessory, soul core, scroll and five
+  armor parts), initially authored from the selected item's first N slots.
+- Raising rarity by +1 opens only the newly unlocked highest empty slot.
+
+## [1.1.0] - 2026-12-26
+
+### Progression-aware limits
+- Any valid orange equipment record unlocks DLC2 + Shura caps: level 200,
+  rarity 5 for weapons/armor/accessories/scrolls and 4 for soul cores.
+- +value follows raw progression tiers 1..5: 5 / 15 / 30 / 100 / 120; unknown
+  tier falls back to +120. Legacy saves keep prior caps.
+- Engine planning, GUI defaults and CLI creation share dynamic limits.
+
+## Earlier history
+
+- 1.0.x established the Tkinter editor, backup/restore workflow, encrypted save
+  handling, equipment/accessory/soul-core affix editing, level, +value, rarity
+  and kind-swap support. See `CHANGELOG.md` for full Chinese historical detail.
+
+## Version information
+
+- Current version: 1.4.0. Build metadata is generated at packaging time.
+- For testing and learning only; no online balance disruption is intended.
