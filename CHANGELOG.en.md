@@ -8,6 +8,25 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.6.1] - 2026-12-27
+
+### Strict same-family weapon arts and Hell affix add/remove
+- Both Enhanced Martial Arts and Hell arts are strictly restricted to the
+  current weapon's family. The UI lists only that family and the engine
+  rejects valid IDs belonging to another family.
+- Added the exact 14 native Hell-pool weapon affixes extracted from effect
+  flags. Ordinary to Hell conversion now requires choosing one: slot 1 is
+  replaced by that Hell affix (ID, default value, category metadata), the
+  Hell marker and chosen Hell art are written, and the enhanced art is cleared.
+- Hell to ordinary now clears slot 1 (the Hell weapon affix) in addition to
+  clearing the Hell marker and Hell art. Remaining ordinary affixes are kept.
+  Changing only Hell affix/art preserves Hell state; converting back may also
+  set an Enhanced art in the same atomic request.
+- Expanded weapon skill tests cover same-family rejection for both art types,
+  required Hell affix, slot-1 write/readback, preservation while changing
+  Hell art, slot-1 emptiness after conversion and simultaneous enhanced setup.
+  The real save was inspected read-only and not modified.
+
 ## [1.6.0] - 2026-12-27
 
 ### Weapon-only Enhanced Martial Arts, Hell arts and Hell conversion
@@ -184,5 +203,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.6.0. Build metadata is generated at packaging time.
+- Current version: 1.6.1. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

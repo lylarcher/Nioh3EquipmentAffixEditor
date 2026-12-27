@@ -17,8 +17,8 @@ def _weapon(*, family=0, eligible=True, melee=True):
     return next(i for i in DB.weapons.values() if i.family == family and i.melee == melee and (not melee or i.hell_eligible == eligible))
 
 
-def _record(info, *, rarity=5, hell=False, hell_skill=0, enhanced=0):
-    rec = bytearray(support.build_record(record_type=info.item_id, rarity=rarity, level=170))
+def _record(info, *, rarity=5, hell=False, hell_skill=0, enhanced=0, effects=()):
+    rec = bytearray(support.build_record(record_type=info.item_id, rarity=rarity, level=170, effects=effects))
     if hell:
         rec[0x1A] |= 0x10
     struct.pack_into('<HH', rec, 0x10, hell_skill, enhanced)
@@ -81,19 +81,26 @@ class WeaponSkillEngineTests(unittest.TestCase):
 
     def test_ordinary_to_hell_sets_fields_clears_enhanced_then_back_to_ordinary(self):
         info = _weapon(); enhanced = DB.enhanced_for_family(info.family)[0].skill; hellart = DB.hell_for_family(info.family)[0].skill
+        affix = next(iter(DB.hell_pool)); aval = DB.hell_pool[affix]['value']
         ordinary = _save(info, rarity=4, enhanced=enhanced)  # conversion also allowed on R4 like native hell R4
-        hell = ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart}], profile=PROFILE)
+        with self.assertRaisesRegex(ws.WeaponSkillError, '必须选择一个地狱武器词条'):
+            ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart}], profile=PROFILE)
+        hell = ws.apply_weapon_skill_edits(ordinary, [{'hell': True, 'hell_skill': hellart, 'hell_affix': affix}], profile=PROFILE)
         self.assertEqual(_skills(hell), (True, hellart, 0)); self.assertTrue(editor.save_checksum_is_valid(hell))
+        hv = editor.list_equipment(hell)[0]; self.assertEqual((hv.effects[0].effect_id, hv.effects[0].value), (affix, aval))
         # 地狱状态可改选同种类地狱武技，且不需要 DLC2（仅强化武技受 DLC2 门禁）。
         alt = DB.hell_for_family(info.family)[1]
         hell2 = ws.apply_weapon_skill_edits(hell, [{'hell': True, 'hell_skill': alt.skill}], profile=LEGACY)
         self.assertEqual(_skills(hell2), (True, alt.skill, 0))
+        self.assertEqual(editor.list_equipment(hell2)[0].effects[0].effect_id, affix, '只改地狱武技时保留地狱词条')
         normal = ws.apply_weapon_skill_edits(hell2, [{'hell': False}], profile=LEGACY)
         self.assertEqual(_skills(normal), (False, 0, 0))
+        self.assertTrue(editor.list_equipment(normal)[0].effects[0].is_empty, '转普通后第1槽地狱词条必须消失')
         # 回到普通后（升至R5）可加同种类强化武技；也可一次地狱→普通+强化武技。
-        r5 = _save(info, rarity=5, hell=True, hell_skill=hellart)
+        r5 = _save(info, rarity=5, hell=True, hell_skill=hellart, effects=((affix, aval, 0x1f00),))
         both = ws.apply_weapon_skill_edits(r5, [{'hell': False, 'enhanced_skill': enhanced}], profile=PROFILE)
         self.assertEqual(_skills(both), (False, 0, enhanced))
+        self.assertTrue(editor.list_equipment(both)[0].effects[0].is_empty)
         with self.assertRaises(ws.WeaponSkillError): ws.apply_weapon_skill_edits(r5, [{'hell': False, 'enhanced_skill': enhanced}], profile=LEGACY)
 
     def test_batch_is_atomic_and_unknown_or_malformed_refused(self):

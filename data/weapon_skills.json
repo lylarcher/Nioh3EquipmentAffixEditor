@@ -7404,6 +7404,93 @@
  "rules": {
   "enhanced": "ordinary (non-Hell) R5 melee weapons only; record +0x12; DLC2+Shura progression required",
   "hell": "record +0x1A bit0x10 marker; hell art u16 at +0x10; ordinary->Hell clears enhanced +0x12; Hell->ordinary clears +0x10 hell art and marker",
-  "hell_eligible": "item byte +0xB0 bit 0x02; native table coverage for melee and none ranged in this extract"
- }
+  "hell_eligible": "item byte +0xB0 bit 0x02; native table coverage for melee and none ranged in this extract",
+  "hell_affix": "First visible effect slot of a Hell weapon is its Hell-pool innate affix; ordinary->Hell replaces slot 1 with a chosen one of 14; Hell->ordinary clears slot 1 (Hell affix) and +0x10/+0x1A marker"
+ },
+ "hell_pool": [
+  {
+   "effect_id": 35266,
+   "name": "(地狱武器)地狱武器掉落率 +10.0%",
+   "name_en": "(Hell Weapon)地狱武器掉落率 +10.0%",
+   "value": 100
+  },
+  {
+   "effect_id": 14224,
+   "name": "(地狱武器)武技精力伤害 +5.0%",
+   "name_en": "(Hell Weapon)武技精力伤害 +5.0%",
+   "value": 50
+  },
+  {
+   "effect_id": 8659,
+   "name": "(地狱武器)近距离攻击精力伤害 +3.0%",
+   "name_en": "(Hell Weapon)近距离攻击精力伤害 +3.0%",
+   "value": 30
+  },
+  {
+   "effect_id": 20459,
+   "name": "(地狱武器)近距离攻击伤害 +7.6%",
+   "name_en": "(Hell Weapon)近距离攻击伤害 +7.6%",
+   "value": 76
+  },
+  {
+   "effect_id": 59825,
+   "name": "(地狱武器)武技伤害 +8.0%",
+   "name_en": "(Hell Weapon)武技伤害 +8.0%",
+   "value": 80
+  },
+  {
+   "effect_id": 15434,
+   "name": "(地狱武器)赋予火属性 +10～25",
+   "name_en": "(Hell Weapon)赋予火属性 +10～25",
+   "value": 25
+  },
+  {
+   "effect_id": 8489,
+   "name": "(地狱武器)赋予水属性 +10～25",
+   "name_en": "(Hell Weapon)赋予水属性 +10～25",
+   "value": 25
+  },
+  {
+   "effect_id": 34369,
+   "name": "(地狱武器)赋予雷属性 +10～25",
+   "name_en": "(Hell Weapon)赋予雷属性 +10～25",
+   "value": 22
+  },
+  {
+   "effect_id": 14931,
+   "name": "(地狱武器)赋予风属性 +10～25",
+   "name_en": "(Hell Weapon)赋予风属性 +10～25",
+   "value": 25
+  },
+  {
+   "effect_id": 63963,
+   "name": "(地狱武器)近距离攻击吸取体力 6%",
+   "name_en": "(Hell Weapon)近距离攻击吸取体力 6%",
+   "value": 6
+  },
+  {
+   "effect_id": 61037,
+   "name": "(地狱武器)敌人的麻痹状态累计 +3.0%",
+   "name_en": "(Hell Weapon)敌人的麻痹状态累计 +3.0%",
+   "value": 30
+  },
+  {
+   "effect_id": 51885,
+   "name": "(地狱武器)敌人的毒状态累计 +3.0%",
+   "name_en": "(Hell Weapon)敌人的毒状态累计 +3.0%",
+   "value": 30
+  },
+  {
+   "effect_id": 32169,
+   "name": "(地狱武器)灵力 +10.0",
+   "name_en": "(Hell Weapon)灵力 +10.0",
+   "value": 10
+  },
+  {
+   "effect_id": 23423,
+   "name": "(地狱武器)获得精华增加灵力 B",
+   "name_en": "(Hell Weapon)获得精华增加灵力 B",
+   "value": 7
+  }
+ ]
 }
