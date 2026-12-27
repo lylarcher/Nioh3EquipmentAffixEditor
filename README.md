@@ -17,7 +17,50 @@ subprocess-isolated crypto, quiescence fingerprinting, atomic durable writes).
 
 Version history and the release checklist live in [CHANGELOG.md](CHANGELOG.md).
 
-## v1.2.0 — full catalogs, favorites, slot presets and picture-scroll tab
+## v1.3.0 — modern theme, warehouse cleanup and offline codex
+
+* **Modern light theme:** a unified Apple-Pro inspired ttk look with neutral
+  surfaces, white cards, restrained borders, blue accent, semantic danger
+  colours, six rarity colours, Microsoft YaHei UI typography, bolder headings,
+  hover/focus/selection feedback and roomier tables/tabs. Existing editors,
+  favorites, presets, scrolls and widget APIs stay intact; the theme is
+  cosmetic and installation is fail-soft.
+* **New Warehouse Cleanup tab:** decodes the real PC 3.x backpack
+  (`0x270306`, 2500 × `0xF0`), storehouse (`0x18D9FA`, 4000 × `0xE8`) and the
+  independent picture-scroll container. Lists weapons, armor, accessories,
+  soul cores and scrolls with location, level, +value, rarity, star count and
+  lock/favorite/equipped/Onmyo-box protection. Includes filters, multi-select
+  and a quick-select action for lower-ranked duplicates (never protected
+  items). Read-only audit of the real v3.1.1.0 save found 1,883 backpack gear
+  entries plus 97 scrolls.
+* **Actions:** Dismantle and Soul Forge are allowed only for weapons/armor;
+  Offer covers weapons, armor, accessories, soul cores and scrolls; the
+  soul-core-only action is **Offer Soul Core / 供养魂核**, the in-game term
+  from the official manual (yields 常世残思); Delete covers all five classes.
+  Locked, favorited, equipped or Onmyo-box items cause the whole batch to be
+  rejected. Other selected records become native empty slots (backpack `0xF0`
+  / storehouse `0xE8` templates; scroll type word cleared) and the user
+  checksum is recomputed. Changes are in memory until Write Save, which keeps
+  the existing automatic rolling backup.
+* **Important limitation:** dismantle/forge/offer/soul-offer are **offline
+  slot cleanup only**. They remove the item record but do **not** credit
+  in-game materials, gold/amrita/items or 常世残思. Reward rules were not
+  verified and no resources are fabricated. Use the real in-game menus when
+  you want rewards. This release also does not add a backpack↔storehouse
+  transfer button.
+* **New Offline Codex tab:** instant local search across every native affix
+  pool, the 103 grace/set entries and the equipment item catalog, by name,
+  hex id, category or pool. It makes no network requests and embeds no remote
+  content.
+* **Favorites interaction fixed:** every one of the five `★ 喜爱词条` panels now
+  has a direct “本池词条” picker. Type a keyword to narrow the pool, choose an
+  entry (shown with its `[0x... ]` id) and press **★ 收藏 / 取消所选** to
+  favorite/unfavorite it without staging it in a slot. Success is confirmed
+  with the affix name/id and count, and the picker resets for the next entry.
+  The “current slot” shortcut follows the slot you actually edited instead of
+  always taking slot 1. Pools remain independent and persist immediately.
+
+## v1.2.0 — full catalogs, favorites, slot presets and picture-scroll tab (historical)
 
 * **Displayed journey corrected:** the real save's raw progress field `4` means
   the player is on the **third playthrough**, not the fourth. The GUI shows

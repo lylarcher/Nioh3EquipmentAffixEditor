@@ -110,6 +110,8 @@ from .userdata import (
     preset_scope_for_armor_small, userdata_path,
 )
 from . import scrolls as scroll_engine
+from .theme import install_theme
+from .inventory_ui import InventoryTab, CodexTab
 
 DISCLAIMER = (
     "仅供测试学习用，不要用于联机影响游戏平衡。\n"
@@ -224,12 +226,34 @@ class FavoritePanel(ttk.LabelFrame):
         ttk.Button(self, text="收藏/取消当前槽词条", command=self.toggle_current).pack(side=tk.LEFT, padx=4)
         ttk.Button(self, text="移除选中", command=self.remove_selected).pack(side=tk.LEFT, padx=2)
         ttk.Button(self, text="清空本池", command=self.clear_all).pack(side=tk.LEFT, padx=2)
-        self.listbox = tk.Listbox(self, height=3, exportselection=False)
+        # Direct picker: star any affix from this pool without first staging it
+        # into a slot.  This is the primary interaction; "current slot" remains
+        # as a shortcut for the slot the user is actually editing.
+        pick_row = ttk.Frame(self)
+        pick_row.pack(fill=tk.X, pady=(4, 0))
+        ttk.Label(pick_row, text="本池词条:").pack(side=tk.LEFT)
+        self.pick_var = tk.StringVar(value="")
+        self.pick_combo = ttk.Combobox(pick_row, textvariable=self.pick_var, width=42, values=())
+        self.pick_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
+        self.pick_combo.bind("<Return>", lambda _event: self.toggle_picked())
+        self.pick_combo.bind("<KeyRelease>", lambda _event: self._on_pick_typed())
+        ttk.Button(pick_row, text="★ 收藏 / 取消所选", command=self.toggle_picked).pack(side=tk.LEFT, padx=2)
+        self.listbox = tk.Listbox(self, height=4, exportselection=False)
         self.listbox.pack(fill=tk.X, pady=(3, 0))
         self.status_var = tk.StringVar(value="本池收藏 0 条")
         ttk.Label(self, textvariable=self.status_var, foreground="#666666",
                   wraplength=500, justify=tk.LEFT).pack(anchor=tk.W)
         self.refresh()
+
+    def _pick_choices(self) -> list[tuple[str, int, str]]:
+        """(下拉显示文本, effect_id, 名称) —— 带十六进制 id，避免同名歧义。"""
+        choices, seen = [], set()
+        for effect_id, label in self._mapping().items():
+            if effect_id in seen:
+                continue
+            seen.add(effect_id)
+            choices.append((f"{label}  [{effect_id:#06x}]", effect_id, label))
+        return choices
 
     def _mapping(self) -> dict[int, str]:
         try:
@@ -244,24 +268,67 @@ class FavoritePanel(ttk.LabelFrame):
         mapping = self._mapping()
         ids = self._ids()
         self._shown = ids
+        choices = self._pick_choices()
+        self._pick_by_text = {text: (effect_id, label) for text, effect_id, label in choices}
+        self.pick_combo.configure(values=tuple(text for text, _eid, _label in choices))
         self.listbox.delete(0, tk.END)
         for effect_id in ids:
-            self.listbox.insert(tk.END, mapping.get(effect_id, f"{effect_id:#010x}（当前词条表未收录）"))
+            label = mapping.get(effect_id)
+            self.listbox.insert(tk.END, (f"★ {label}   [{effect_id:#06x}]" if label
+                                            else f"★ {effect_id:#010x}（当前词条表未收录）"))
         self.status_var.set(f"本池收藏 {len(ids)} 条"
-                            + (" · 候选下拉现在只列这些收藏" if self.only_var.get() else ""))
+                            + (" · 候选下拉现在只列这些收藏" if self.only_var.get() else " · 可在上方本池词条里搜索并收藏"))
+
+    def _toggle_id(self, effect_id: int, label: str) -> None:
+        try:
+            added = self.app.userdata.toggle_favorite(self.category, effect_id)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("喜爱词条未保存", str(error))
+            return
+        self.refresh()
+        self._filter_changed()
+        self.status_var.set(("★ 已收藏" if added else "已取消收藏") + f"「{label}」[{effect_id:#06x}] · 本池共 {len(self._ids())} 条")
+        self.pick_var.set("")
+        self._on_pick_typed()
+
+    def _on_pick_typed(self) -> None:
+        """在收藏下拉里输入关键词时即时缩小本池候选（只影响收藏选择器）。"""
+        typed = self.pick_var.get().strip().lower()
+        choices = self._pick_choices()
+        if not typed:
+            texts = tuple(text for text, _eid, _label in choices)
+        else:
+            texts = tuple(text for text, _eid, label in choices
+                          if typed in text.lower() or typed in f"{label} {_eid:#06x}".lower())
+        self.pick_combo.configure(values=texts[:120] if typed else texts)
+
+    def toggle_picked(self) -> None:
+        """收藏/取消下拉里直接挑选的本池词条（无需先写进槽位）。"""
+        typed = self.pick_var.get().strip()
+        if not typed:
+            messagebox.showinfo("选择词条", "请先从「本池词条」下拉里选择要收藏的词条；可直接输入名称关键词筛选。")
+            self.pick_combo.focus_set()
+            return
+        found = getattr(self, "_pick_by_text", {}).get(typed)
+        if found is None:
+            # 容错：允许只输入名称，但同名必须用带 id 的完整下拉项消歧。
+            matches = [(eid, label) for text, eid, label in self._pick_choices()
+                       if label == typed or typed.lower() in text.lower()]
+            if len(matches) == 1:
+                found = matches[0]
+            else:
+                messagebox.showwarning("请选择具体词条", "请从下拉列表选择完整词条（带 [0x编号]）。"
+                                       + (f"当前关键词匹配 {len(matches)} 条，请选更具体的。" if len(matches) > 1 else ""))
+                self.pick_combo.focus_set()
+                return
+        self._toggle_id(found[0], found[1])
 
     def toggle_current(self) -> None:
         entry = self._current_cb()
         if entry is None:
             messagebox.showwarning("提示", "请先在词条槽下拉里选中一条词条，再收藏/取消收藏。")
             return
-        try:
-            self.app.userdata.toggle_favorite(self.category, entry.effect_id)
-        except Exception as error:  # noqa: BLE001
-            messagebox.showerror("喜爱词条未保存", str(error))
-            return
-        self.refresh()
-        self._filter_changed()
+        self._toggle_id(entry.effect_id, entry.label)
 
     def remove_selected(self) -> None:
         picked = list(self.listbox.curselection())
@@ -274,6 +341,7 @@ class FavoritePanel(ttk.LabelFrame):
                     self.app.userdata.toggle_favorite(self.category, eid)
         self.refresh()
         self._filter_changed()
+        self.status_var.set(f"已移除 {len(picked)} 条 · 本池共 {len(self._ids())} 条")
 
     def clear_all(self) -> None:
         try:
@@ -707,6 +775,11 @@ class EquipmentTab(ttk.Frame):
         return list(seen.items())
 
     def _current_favorite_entry(self):
+        active = getattr(self, "_active_slot_index", None)
+        if active is not None and 0 <= active < len(self.slot_combos):
+            entry = self._candidate_entries.get(self.slot_combos[active].get())
+            if entry is not None:
+                return entry
         for combo in self.slot_combos:
             text = combo.get()
             entry = self._candidate_entries.get(text)
@@ -1176,6 +1249,7 @@ class EquipmentTab(ttk.Frame):
         return len(matches)
 
     def _on_slot_typed(self, index: int) -> None:
+        self._active_slot_index = index
         typed = self.slot_combos[index].get()
         if typed in self._candidate_entries or typed == EMPTY_LABEL:
             return
@@ -1192,6 +1266,7 @@ class EquipmentTab(ttk.Frame):
                 "换个更短的关键词，或直接写词条 id（如 0x0b32）")
 
     def _on_slot_return(self, index: int) -> None:
+        self._active_slot_index = index
         typed = self.slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self._candidate_entries:
             return
@@ -1217,6 +1292,7 @@ class EquipmentTab(ttk.Frame):
         换词条后数值立刻跟着新词条走（用户规则）：有区间 → 可改；只有唯一取值 →
         只显示该值且不可编辑。
         """
+        self._active_slot_index = index
         if self.selected is None:
             return
         text = self.slot_combos[index].get()
@@ -2010,6 +2086,7 @@ class ScrollTab(ttk.Frame):
         self.by_label = {entry.label: entry for entry in self.db.all()}
         self.views = ()
         self.selected: int | None = None
+        self._active_slot_index: int | None = None
         self._build()
 
     def _build(self) -> None:
@@ -2050,6 +2127,10 @@ class ScrollTab(ttk.Frame):
             ttk.Label(row, text=f"槽{index + 1}:", width=6).pack(side=tk.LEFT)
             combo = ttk.Combobox(row, width=48, values=self._labels())
             combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            combo.bind("<<ComboboxSelected>>",
+                       lambda _event, slot=index: setattr(self, "_active_slot_index", slot))
+            combo.bind("<FocusIn>",
+                       lambda _event, slot=index: setattr(self, "_active_slot_index", slot))
             self.combos.append(combo)
             var = tk.StringVar(value="")
             self.slot_vars.append(var)
@@ -2084,6 +2165,11 @@ class ScrollTab(ttk.Frame):
         return next((view for view in self.views if view.slot_index == self.selected), None)
 
     def _current_favorite(self):
+        active = getattr(self, "_active_slot_index", None)
+        if active is not None and 0 <= active < len(self.combos):
+            entry = self.by_label.get(self.combos[active].get())
+            if entry is not None:
+                return entry
         for combo in self.combos:
             entry = self.by_label.get(combo.get())
             if entry is not None:
@@ -2225,6 +2311,7 @@ class AccessoryEditorApp(tk.Tk):
         # default window is sized for it and every column scrolls as a fallback.
         self.geometry("1280x900")
         self.minsize(1040, 660)
+        install_theme(self)
 
         # Keep references: a PhotoImage that no widget holds is garbage collected
         # and the image silently disappears.
@@ -2523,6 +2610,10 @@ class AccessoryEditorApp(tk.Tk):
             self.equipment_tabs.append(tab)
         self.scroll_tab = ScrollTab(self.notebook, self)
         self.notebook.add(self.scroll_tab, text="绘卷")
+        self.inventory_tab = InventoryTab(self.notebook, self)
+        self.notebook.add(self.inventory_tab, text="仓库清理")
+        self.codex_tab = CodexTab(self.notebook, self)
+        self.notebook.add(self.codex_tab, text="图鉴")
 
         mid = ttk.Panedwindow(self.accessory_tab, orient=tk.HORIZONTAL)
         mid.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=8, pady=4)
@@ -3006,6 +3097,11 @@ class AccessoryEditorApp(tk.Tk):
         return tuple(entries)
 
     def _current_accessory_favorite(self):
+        active = getattr(self, "_active_accessory_slot", None)
+        if active is not None and 0 <= active < len(self.slot_combos):
+            entry = self.affix_by_label.get(self.slot_combos[active].get())
+            if entry is not None:
+                return entry
         for combo in self.slot_combos:
             entry = self.affix_by_label.get(combo.get())
             if entry is not None:
@@ -3081,6 +3177,7 @@ class AccessoryEditorApp(tk.Tk):
 
     def _on_slot_typed(self, index: int) -> None:
         """Live, slot-local keyword filter: 需求(4) without touching other slots."""
+        self._active_accessory_slot = index
         typed = self.slot_combos[index].get()
         if typed in self.affix_by_label or typed == EMPTY_LABEL:
             return  # an exact pick from the list: leave the list alone
@@ -3098,6 +3195,7 @@ class AccessoryEditorApp(tk.Tk):
 
     def _on_slot_return(self, index: int) -> None:
         """Enter takes the match when the typed keyword is unambiguous."""
+        self._active_accessory_slot = index
         typed = self.slot_combos[index].get().strip()
         if not typed or typed == EMPTY_LABEL or typed in self.affix_by_label:
             return
@@ -3529,6 +3627,11 @@ class AccessoryEditorApp(tk.Tk):
         return tuple(entries)
 
     def _current_soul_favorite(self):
+        active = getattr(self, "_active_soul_slot", None)
+        if active is not None and 0 <= active < len(self.soul_slot_combos):
+            entry = self.soul_by_label.get(self.soul_slot_combos[active].get())
+            if entry is not None:
+                return entry
         for combo in self.soul_slot_combos:
             entry = self.soul_by_label.get(combo.get())
             if entry is not None:
@@ -3591,6 +3694,7 @@ class AccessoryEditorApp(tk.Tk):
         return len(matches)
 
     def _on_soul_slot_typed(self, index: int) -> None:
+        self._active_soul_slot = index
         typed = self.soul_slot_combos[index].get()
         if typed in self.soul_by_label or typed == EMPTY_LABEL:
             return
@@ -4361,6 +4465,7 @@ class AccessoryEditorApp(tk.Tk):
         self._populate_soul_cores()
         self._populate_equipment_tabs()
         self.scroll_tab.populate(scroll_engine.list_scrolls(data))
+        self.inventory_tab.refresh(data)
         # Only records whose affixes really are 饰品词条 are editable accessories;
         # weapons/armour/绘卷 share the same array and are reported separately.
         # ``is_accessory is None`` means no catalog evidence was supplied, so the
@@ -4426,6 +4531,22 @@ class AccessoryEditorApp(tk.Tk):
             except Exception as error:  # noqa: BLE001 - 同上
                 tab.populate(())
                 tab.set_note(f"未能列出{tab.big}记录：{error}")
+
+    def refresh_all_from_memory(self) -> None:
+        """仓库离线清理改完内存后，让所有列表与上限重新读取同一份字节。"""
+        if self.decrypted is None:
+            return
+        data = self.decrypted
+        self.checksum_ok = save_checksum_is_valid(data)
+        known = accessory_catalog_ids(self.affix_db)
+        try:
+            layout = inspect_layout(data, known_ids=known)
+        except Exception as error:  # noqa: BLE001
+            self._status(f"清理后的存档无法重新定位记录表：{error}")
+            return
+        self._populate_accessories(
+            (data, list_accessories(data, layout=layout, known_ids=known),
+             self.checksum_ok, layout), keep_selection=False)
 
     def _report_no_layout(self, payload: object) -> None:
         """Show why nothing could be read, with the raw diagnosis."""
@@ -4671,6 +4792,7 @@ class AccessoryEditorApp(tk.Tk):
                      "（尚未写入存档）")
 
     def _on_slot_picked(self, index: int) -> None:
+        self._active_accessory_slot = index
         text = self.slot_combos[index].get()
         # Picking another affix refreshes the 数值 box to *that* affix's own value:
         # the previous affix's number is meaningless for the new one (and would be
@@ -4689,6 +4811,7 @@ class AccessoryEditorApp(tk.Tk):
                 f"{entry.describe_value_range()}")
 
     def _on_soul_slot_picked(self, index: int) -> None:
+        self._active_soul_slot = index
         text = self.soul_slot_combos[index].get()
         entry = self.soul_by_label.get(text)
         self.soul_value_vars[index].set("" if entry is None else str(entry.value))

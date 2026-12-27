@@ -281,7 +281,9 @@ class LibraryUiTests(UiTestCase):
         data = engine._save()
         self._load(data)
         self.assertEqual(len(self.app.scroll_tab.views), 2)
-        self.assertEqual([self.app.notebook.tab(t, "text") for t in self.app.notebook.tabs()][-1], "绘卷")
+        labels = [self.app.notebook.tab(t, "text") for t in self.app.notebook.tabs()]
+        self.assertIn("绘卷", labels)
+        self.assertEqual(labels[-2:], ["仓库清理", "图鉴"])
         tab = self.app.scroll_tab
         tab.tree.selection_set("0")
         tab._on_selected()
@@ -293,6 +295,53 @@ class LibraryUiTests(UiTestCase):
         views = scrolls.list_scrolls(self.app.decrypted)
         self.assertEqual(views[0].effects[1].effect_id, target.effect_id)
         self.assertEqual(len(tab.views), 2)
+
+    def test_direct_favorite_picker_works_in_all_five_pools_without_staging_a_slot(self) -> None:
+        """用户反馈回归：直接在本池词条选择器里收藏/取消，不依赖当前槽位。"""
+        panels = [tab.fav_panel for tab in self.app.equipment_tabs] + [
+            self.app.accessory_favorite_panel, self.app.soul_favorite_panel,
+            self.app.scroll_tab.fav_panel]
+        self.assertEqual([p.category for p in panels], ["武器", "防具", "饰品", "魂核", "绘卷"])
+        for panel in panels:
+            with self.subTest(category=panel.category):
+                panel.refresh()
+                choices = panel.pick_combo.cget("values")
+                self.assertTrue(choices)
+                text = choices[0]
+                effect_id = panel._pick_by_text[text][0]
+                panel.pick_var.set(text)
+                panel.toggle_picked()
+                self.assertTrue(self.app.userdata.is_favorite(panel.category, effect_id))
+                self.assertEqual(panel.pick_var.get(), "", "收藏后应清空选择器，方便连续收藏下一条")
+                self.assertIn("已收藏", panel.status_var.get())
+                listed = panel.listbox.get(0, "end")
+                self.assertIn(f"{effect_id:#06x}", listed[0])
+                # 再选同一条并点同一按钮即取消收藏。
+                panel.pick_var.set(text)
+                panel.toggle_picked()
+                self.assertFalse(self.app.userdata.is_favorite(panel.category, effect_id))
+                self.assertIn("已取消收藏", panel.status_var.get())
+        reloaded = UserDataStore.open(self.app.userdata.path)
+        self.assertTrue(reloaded.path.exists())
+
+    def test_favorite_picker_search_and_current_slot_target_the_edited_slot(self) -> None:
+        self._load(self._data())
+        tab = self._armor()
+        # 直接在本池搜索“星”：下拉收窄到包含关键词的条目，且不改变槽位内容。
+        before = [combo.get() for combo in tab.slot_combos]
+        tab.fav_panel.pick_var.set("星")
+        tab.fav_panel._on_pick_typed()
+        narrowed = tuple(tab.fav_panel.pick_combo.cget("values"))
+        self.assertTrue(narrowed)
+        self.assertTrue(all("星" in text.lower() for text in narrowed))
+        self.assertLess(len(narrowed), len(tab.fav_panel._pick_by_text))
+        self.assertEqual([combo.get() for combo in tab.slot_combos], before)
+        # 当前槽快捷收藏：明确追踪用户正在编辑的槽2，而不是永远抓第一条可识别词条。
+        slot_two = tab._candidate_entries[tab.slot_combos[1].get()]
+        tab._active_slot_index = 1
+        tab.fav_panel.toggle_current()
+        self.assertTrue(self.app.userdata.is_favorite("防具", slot_two.effect_id))
+        self.assertIn(slot_two.label, tab.fav_panel.status_var.get())
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -101,7 +101,7 @@ class EquipmentTabTestCase(UiTestCase):
         labels = [self.app.notebook.tab(tab, "text")
                   for tab in self.app.notebook.tabs()]
         self.assertEqual(labels[:2], ["饰品", "魂核（魂之核）"])
-        self.assertEqual(labels[2:], ["武器", "防具", "绘卷"])
+        self.assertEqual(labels[2:], ["武器", "防具", "绘卷", "仓库清理", "图鉴"])
         self.assertEqual([tab.big for tab in self.app.equipment_tabs], ["武器", "防具"])
 
     def test_each_tab_lists_only_its_own_big_class(self) -> None:
