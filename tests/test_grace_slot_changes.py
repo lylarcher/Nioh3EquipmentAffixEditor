@@ -310,8 +310,8 @@ class RarityMigrationTests(unittest.TestCase):
         self.assertEqual(av.effects[4].effect_id, target.effect_id)
         self.assertEqual(av.effects[5].effect_id, BLESSING.effect_id)
 
-        # Scroll: R4 -> R5, then fill the vacated fifth slot with a fifth-category affix.
-        scroll_data = RarityMigrationTests()._scroll_save(SET_ENTRY, SET_META, count=5)
+        # Scroll: 绘卷只能有恩宠 -> 用恩宠验证 R4 -> R5 迁移后，腾出的第 5 槽可再写普通词条。
+        scroll_data = RarityMigrationTests()._scroll_save(BLESSING, GRACE_META, count=5)
         scroll_raised = scrolls.apply_scroll_header_edits(
             scroll_data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
         scroll_target = scrolls_db()[4]
@@ -322,7 +322,7 @@ class RarityMigrationTests(unittest.TestCase):
             scroll_db=_scroll_db(), grace_db=GRACE_DB)
         sv = scrolls.list_scrolls(scroll_filled)[0]
         self.assertEqual(sv.effects[4].effect_id, scroll_target.effect_id)
-        self.assertEqual(sv.effects[5].effect_id, SET_ENTRY.effect_id)
+        self.assertEqual(sv.effects[5].effect_id, BLESSING.effect_id)
         self.assertEqual(sv.rarity, 5)
         with self.assertRaises(scrolls.ScrollEditError) as caught:
             scrolls.apply_scroll_edits(
@@ -424,21 +424,28 @@ class RarityMigrationTests(unittest.TestCase):
         data[start + 0x31] = data[start + 0x30]
         return bytes(data)
 
-    def test_scroll_r4_to_r5_relocates_blessing_and_set_and_clears_old(self):
-        for special, meta in ((BLESSING, GRACE_META), (SET_ENTRY, SET_META)):
-            with self.subTest(category=special.category):
-                data = self._scroll_save(special, meta, count=5)
-                at = scrolls.SCROLL_START_PC3
-                before_rec = bytes(data[at:at + records.SCROLL_RECORD_SIZE])
-                out = scrolls.apply_scroll_header_edits(
-                    data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
-                v = scrolls.list_scrolls(out)[0]
-                self.assertEqual(v.rarity, 5)
-                after_rec = out[at:at + records.SCROLL_RECORD_SIZE]
-                self._assert_moved(before_rec, after_rec, 4, 5)
-                self.assertEqual(v.effects[5].effect_id, special.effect_id)
-                self.assertEqual((v.level, struct.unpack_from("<HH", after_rec, 6)), (180, (180, 180)))
-                self.assertTrue(editor.save_checksum_is_valid(out))
+    def test_scroll_r4_to_r5_relocates_blessing_but_refuses_set(self):
+        # 恩宠正常迁移并清空原槽。
+        data = self._scroll_save(BLESSING, GRACE_META, count=5)
+        at = scrolls.SCROLL_START_PC3
+        before_rec = bytes(data[at:at + records.SCROLL_RECORD_SIZE])
+        out = scrolls.apply_scroll_header_edits(
+            data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        v = scrolls.list_scrolls(out)[0]
+        self.assertEqual(v.rarity, 5)
+        after_rec = out[at:at + records.SCROLL_RECORD_SIZE]
+        self._assert_moved(before_rec, after_rec, 4, 5)
+        self.assertEqual(v.effects[5].effect_id, BLESSING.effect_id)
+        self.assertEqual((v.level, struct.unpack_from("<HH", after_rec, 6)), (180, (180, 180)))
+        self.assertTrue(editor.save_checksum_is_valid(out))
+        # 套装词条在绘卷上不允许存在：带着套装升品质直接拒绝，不自动迁套装。
+        sdata = self._scroll_save(SET_ENTRY, SET_META, count=5)
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.apply_scroll_header_edits(
+                sdata, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        self.assertIn("只能有恩宠", str(caught.exception))
+        self.assertEqual(scrolls.list_scrolls(sdata)[0].rarity, 4)
+        self.assertEqual(scrolls.list_scrolls(sdata)[0].effects[4].effect_id, SET_ENTRY.effect_id)
 
     def test_lowering_rarity_never_moves_or_clears_special(self):
         effects = [(e.effect_id, e.value, PLAIN) for e in MELEE_ENTRIES[:4]]
@@ -469,13 +476,14 @@ class RarityMigrationTests(unittest.TestCase):
         self.assertIn("不会覆盖现有词条", str(caught.exception))
         self.assertEqual(records.read_item_record(data, 0).rarity, 4)
 
-    def test_old_special_slot_is_also_fully_cleared_for_scroll_set_with_generic_category(self):
+    def test_scroll_set_with_generic_category_also_blocks_rarity_upgrade(self):
         data = self._scroll_save(GENERIC_SET, SET_META, count=5)
-        out = scrolls.apply_scroll_header_edits(
-            data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
-        v = scrolls.list_scrolls(out)[0]
-        self.assertEqual(v.effects[5].effect_id, GENERIC_SET.effect_id)
-        self.assertEqual(v.effects[4].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.apply_scroll_header_edits(
+                data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        self.assertIn("只能有恩宠", str(caught.exception))
+        self.assertEqual(scrolls.list_scrolls(data)[0].rarity, 4)
+        self.assertEqual(scrolls.list_scrolls(data)[0].effects[4].effect_id, GENERIC_SET.effect_id)
 
 
 def scrolls_db():
@@ -504,7 +512,7 @@ class ScrollManualGraceTests(unittest.TestCase):
         data[start + 0x31] = data[start + 0x30]
         self.data = bytes(data); self.start = start; self.db = _scroll_db()
 
-    def test_scroll_blessing_can_be_cleared_or_replaced_and_set_cannot(self):
+    def test_scroll_blessing_editable_existing_set_removable_but_set_target_refused(self):
         out = scrolls.apply_scroll_edits(
             self.data, [{"record_index": 0, "slot_index": 4,
                          "effect_id": records.EMPTY_EFFECT_ID}],
@@ -519,18 +527,26 @@ class ScrollManualGraceTests(unittest.TestCase):
             scroll_db=self.db, grace_db=GRACE_DB)
         self.assertEqual(scrolls.list_scrolls(replaced)[0].effects[4].effect_id,
                          target.effect_id)
-        # Make a set version in the same synthetic scroll container.
+        # 异常带着套装的记录：允许清掉/换掉套装（修复手段），但不允许再写入套装。
         bad = bytearray(self.data)
         off = self.start + records.EFFECT_START + 4 * records.EFFECT_STRIDE
         struct.pack_into("<III", bad, off + 4, SET_ENTRY.effect_id, SET_ENTRY.value, SET_META)
-        for target_id in (records.EMPTY_EFFECT_ID, target.effect_id):
-            with self.subTest(target=hex(target_id)):
-                with self.assertRaises(scrolls.ScrollEditError) as caught:
-                    scrolls.plan_scroll_edits(
-                        bytes(bad), [{"record_index": 0, "slot_index": 4,
-                                      "effect_id": target_id}],
-                        scroll_db=self.db, grace_db=GRACE_DB)
-                self.assertIn("套装词条", str(caught.exception))
+        removed = scrolls.apply_scroll_edits(
+            bytes(bad), [{"record_index": 0, "slot_index": 4,
+                          "effect_id": records.EMPTY_EFFECT_ID}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        self.assertTrue(scrolls.list_scrolls(removed)[0].effects[4].is_empty)
+        replaced = scrolls.apply_scroll_edits(
+            bytes(bad), [{"record_index": 0, "slot_index": 4,
+                          "effect_id": target.effect_id, "value": target.value}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        self.assertEqual(scrolls.list_scrolls(replaced)[0].effects[4].effect_id, target.effect_id)
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.plan_scroll_edits(
+                self.data, [{"record_index": 0, "slot_index": 0,
+                             "effect_id": SET_ENTRY.effect_id, "value": SET_ENTRY.value}],
+                scroll_db=self.db, grace_db=GRACE_DB)
+        self.assertIn("只能有恩宠", str(caught.exception))
 
     def test_scroll_blessing_may_change_to_another_blessing_but_not_from_normal(self):
         out = scrolls.apply_scroll_edits(
@@ -708,28 +724,38 @@ class ScrollGraceUiTests(UiTestCase):
                     self.assertEqual(v.effects[4].effect_id, target.effect_id)
                 self.assertTrue(editor.save_checksum_is_valid(self.app.decrypted))
 
-    def test_real_gui_scroll_set_is_locked_but_rarity_upgrade_moves_it(self):
+    def test_real_gui_scroll_set_editable_for_removal_and_blocks_rarity_until_gone(self):
         data = self._scroll_save(SET_ENTRY, SET_META)
         tab = self._load(data)
-        self.assertIn("disabled", str(tab.combos[4].state()))
+        # 绘卷只能有恩宠：套装槽不锁死，允许用户换掉或清空；下拉里没有任何套装候选。
+        self.assertNotIn("disabled", str(tab.combos[4].state()))
         self.assertIn("套装", tab.combos[4].get())
-        self.assertIn("不可手改", tab.slot_vars[4].get())
+        self.assertIn("只能有恩宠", tab.slot_vars[4].get())
+        self.assertFalse(any("套装）" in v and "恩宠" not in v
+                            for v in tab.combos[4].cget("values")))
         self.assertEqual(self.app.decrypted, data)
-        # Raising rarity is allowed and is the only UI path that moves the set.
+        # 只点升品质而不处理套装：被拒绝，内存品质与套装保持不变。
         tab.rarity_var.set("5 神宝")
-        self.assertIn("disabled", str(tab.combos[5].state()))
-        self.assertIn("自动迁入", tab.slot_vars[5].get())
         with mock.patch.object(ui.messagebox, "showerror") as failed:
             tab._apply_scroll_changes(write_after=False)
-        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        self.assertTrue(failed.called)
+        self.assertIn("只能有恩宠", str(failed.call_args))
+        v_unchanged = scrolls.list_scrolls(self.app.decrypted)[0]
+        self.assertEqual(v_unchanged.rarity, 4)
+        self.assertEqual(v_unchanged.effects[4].effect_id, SET_ENTRY.effect_id)
+        # 同一动作里先把套装换成普通词条、再升品质到 5：套装被移除，升品质成功。
+        normal_target = scrolls_db()[4]
+        tab.combos[4].set(normal_target.label)
+        with mock.patch.object(ui.messagebox, "showerror") as failed2:
+            tab._apply_scroll_changes(write_after=False)
+        self.assertFalse(failed2.called, failed2.call_args if failed2.called else "")
         v = scrolls.list_scrolls(self.app.decrypted)[0]
         self.assertEqual(v.rarity, 5)
-        self.assertEqual(v.effects[4].to_tuple(), (0, records.EMPTY_EFFECT_ID, 0, 0, 0, 0))
-        self.assertEqual(v.effects[5].effect_id, SET_ENTRY.effect_id)
-        self.assertEqual(v.effects[5].metadata, SET_META)
+        self.assertEqual(v.effects[4].effect_id, normal_target.effect_id)
+        self.assertFalse(any(not e.is_empty and editor.grace_family_for_id(e.effect_id, GRACE_DB) == "套装"
+                             for e in v.effects))
         self.assertTrue(editor.save_checksum_is_valid(self.app.decrypted))
-        self.assertNotIn("disabled", str(tab.combos[4].state()))
-        self.assertIn("迁出后的旧槽", tab.slot_vars[4].get())
+        self.assertIn(normal_target.label, tab.combos[4].get())
 
     def test_real_gui_scroll_blessing_can_switch_to_another_blessing(self):
         data = self._scroll_save(BLESSING, GRACE_META)

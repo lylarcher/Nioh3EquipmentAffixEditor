@@ -141,7 +141,7 @@ class ScrollEngineTests(unittest.TestCase):
         self.assertEqual(after.effects[0].effect_id, self.entries[0].effect_id)
 
     def test_fixed_scroll_slot_can_be_replaced_or_cleared(self) -> None:
-        """v1.7.11：绘卷原固定词条槽可改普通词条或清空；改后不再带固定标记。"""
+        """绘卷原固定词条槽可改普通词条（保留固定标记）或清空。"""
         data = self._save()
         view = scrolls.list_scrolls(data)[1]
         self.assertTrue(view.slot_is_fixed(0, self.db), "夹具槽1的元数据带 0x4000 固定标记")
@@ -152,8 +152,8 @@ class ScrollEngineTests(unittest.TestCase):
         after = scrolls.list_scrolls(out)[1]
         self.assertEqual(after.effects[0].effect_id, target.effect_id)
         self.assertEqual(after.effects[0].value, target.value)
-        self.assertFalse(after.slot_is_fixed(0, self.db), "替换后固定标记 0x4000 必须清掉")
-        self.assertFalse(after.effects[0].metadata & 0x4000)
+        self.assertTrue(after.slot_is_fixed(0, self.db), "替换后仍须保留固定标记 0x4000")
+        self.assertTrue(after.effects[0].metadata & 0x4000)
         # 未改的槽保留原词条与原 metadata；原记录不被原地改写。
         self.assertEqual([e.effect_id for e in after.effects[1:3]],
                          [e.effect_id for e in view.effects[1:3]])

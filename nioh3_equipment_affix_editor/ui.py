@@ -2505,7 +2505,9 @@ class ScrollTab(ttk.Frame):
         ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
         scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
                        "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
-                       "绘卷原有的固定词条槽现在可以修改或清空，替换为普通词条后不再带固定标记。"
+                       "绘卷原有的固定词条槽可以修改，但改后仍保留原固定标记。"
+                       "绘卷只能携带恩宠/上位恩宠，不能给套装词条：若某张绘卷原有套装槽，"
+                       "可把它换成恩宠、普通词条或清空，引擎会拒绝最终仍含套装的布局。"
                        "提升品质 +1 后新开的最高空槽才可写入普通词条。"
                        "原有恩宠词条可在槽内清空或改为绘卷普通池词条；原有套装词条不能手动改。"
                        "提升品质时，仍在场的恩宠/套装会自动移到新品质新增的最后可修改槽"
@@ -2641,8 +2643,8 @@ class ScrollTab(ttk.Frame):
         return skip
 
     def _preset_apply_skip(self, view) -> set[int]:
-        return {index for index, effect in enumerate(view.effects)
-            if grace_family_for_id(effect.effect_id, self.app.grace_db) == "套装"}
+        # 绘卷只能有恩宠：套装槽与固定槽一样可在控件里被替换/清空，不按原槽跳过。
+        return set()
 
     def populate(self, views, *, keep: bool = True) -> None:
         self.views = tuple(views)
@@ -2730,13 +2732,19 @@ class ScrollTab(ttk.Frame):
                 family = grace_family_of(grace_entry.category)
                 shown = f"{effect.effect_id:#06x} {grace_entry.name}（{grace_entry.category}）"
                 if family == "套装":
+                    # 绘卷只能有恩宠、不能有套装：允许把已有套装槽换成恩宠/普通词条或清空，
+                    # 但下拉绝不提供任何套装候选。
+                    choices = ((EMPTY_LABEL,) + self.app.grace_db.labels()
+                               + tuple(label for label in self._labels()
+                                       if label not in self.app.grace_db.labels()))
+                    combo.configure(values=choices)
                     if reset:
-                        combo.configure(values=(shown + "（套装 · 不可手改）",))
-                        combo.set(shown + "（套装 · 不可手改）")
-                    combo.state(["disabled"])
-                    var.set("套装 · 不可手改，仅提升品质时自动迁移")
+                        combo.set(shown)
+                    combo.state(["!disabled"])
+                    var.set("当前是套装 · 绘卷只能有恩宠，请换为恩宠/普通词条或清空")
                     continue
                 if family == "恩宠":
+                    # grace_db.labels() 只返回恩宠/上位恩宠，绝不包含套装。
                     choices = ((EMPTY_LABEL,) + self.app.grace_db.labels()
                                + tuple(label for label in self._labels()
                                        if label not in self.app.grace_db.labels()))
@@ -2752,7 +2760,7 @@ class ScrollTab(ttk.Frame):
                     label = entry.label if entry else f"{effect.effect_id:#010x}"
                     combo.set(label)
                 combo.state(["!disabled"])
-                var.set("原固定词条 · 可改（改后不再固定）")
+                var.set("原固定词条 · 可改（保留固定标记）")
                 continue
             if reset:
                 entry = self.db.lookup(effect.effect_id)

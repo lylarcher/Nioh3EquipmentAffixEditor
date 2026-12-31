@@ -175,9 +175,11 @@ class ScrollAndSetPlusUiTests(UiTestCase):
         self.assertFalse(failed.called, failed.call_args if failed.called else "")
         after = scrolls.list_scrolls(self.app.decrypted)[0]
         self.assertEqual(after.effects[0].effect_id, target.effect_id)
-        self.assertFalse(after.slot_is_fixed(0, db), "GUI 修改固定槽后新词条不得仍为固定")
-        # 再选 (空) 清空原固定槽（已变为普通槽）同样可用。
+        self.assertTrue(after.slot_is_fixed(0, db), "GUI 修改固定槽后仍须保留固定标记")
+        self.assertTrue(after.effects[0].metadata & 0x4000)
+        # 再选 (空) 清空该固定槽：固定槽在控件里依然保持可改。
         tab.tree.selection_set("0"); tab._on_selected()
+        self.assertNotIn("disabled", str(tab.combos[0].state()))
         tab.combos[0].set(ui.EMPTY_LABEL)
         with mock.patch.object(ui.messagebox, "showerror") as failed:
             tab.apply_manual()
@@ -259,6 +261,178 @@ class ScrollAndSetPlusUiTests(UiTestCase):
         self.assertIn(gname + "+", combo.get())
         self.assertEqual(combo.cget("style"), "SetPlus.TCombobox")
         self.assertEqual(self.app.slot_badge_vars[2].get(), "套装+ · 橙色")
+
+
+class ScrollGraceOnlyEngineTests(unittest.TestCase):
+    """Fixed slots keep 0x4000 after edit; scrolls only carry graces, never sets."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.db = AffixDb.from_file(Path(__file__).resolve().parents[1] / "data" / "scroll_affixes.json")
+
+    def _fillers(self, count: int = 4, exclude_cats=()):
+        out, cats = [], set(exclude_cats)
+        for e in self.db.all():
+            if e.is_fixed or e.category == "其他" or e.category in cats:
+                continue
+            out.append(e); cats.add(e.category)
+            if len(out) == count:
+                return out
+        raise AssertionError("not enough fillers")
+
+    def _save(self, effects, rarity: int = 4) -> bytes:
+        data = bytearray(support.build_plain_save())
+        start = scrolls.SCROLL_START_PC3
+        size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
+        data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
+                                         + b"\x00" * size)
+        raw = support.build_record(record_type=0xE604, rarity=rarity, level=180,
+                                   effects=tuple(effects))
+        data[start:start + records.SCROLL_RECORD_SIZE] = raw
+        data[start + 0x31] = data[start + 0x30]
+        return bytes(data)
+
+    def test_fixed_slot_keeps_marker_even_for_star_target(self) -> None:
+        # 真实固定星词条的 metadata 形态：0x4000 固定位置位、byte2 独立 ★ 位为 0。
+        base = [(0x23e8, 150, 0x4D46)] + [(e.effect_id, e.value, 0x40)
+                                         for e in self._fillers(4)]
+        data = self._save(base)
+        view = scrolls.list_scrolls(data)[0]
+        self.assertTrue(view.slot_is_fixed(0, self.db))
+        target = self._fillers(5, exclude_cats=set())[4]
+        # 换为普通词条
+        out = scrolls.apply_scroll_edits(
+            data, [{"record_index": 0, "slot_index": 0,
+                    "effect_id": target.effect_id, "value": target.value}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        slot0 = scrolls.list_scrolls(out)[0].effects[0]
+        self.assertTrue(slot0.metadata & 0x4000, "修改后必须保留 0x4000 固定标记")
+        self.assertTrue(scrolls.list_scrolls(out)[0].slot_is_fixed(0, self.db))
+        # 再换成一条带 (星) 前缀的词条：固定标记仍在且仍判定为固定槽。
+        star_target = self.db.lookup(0x3097)  # 技之深奥（★，且不与其它槽同类冲突）
+        assert star_target is not None
+        out2 = scrolls.apply_scroll_edits(
+            out, [{"record_index": 0, "slot_index": 0,
+                   "effect_id": star_target.effect_id, "value": star_target.value}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        v2 = scrolls.list_scrolls(out2)[0]
+        self.assertEqual(v2.effects[0].effect_id, star_target.effect_id)
+        self.assertTrue(v2.effects[0].metadata & 0x4000)
+        self.assertTrue(v2.slot_is_fixed(0, self.db))
+
+    def test_set_affix_targets_are_refused_and_existing_sets_must_be_removed(self) -> None:
+        fillers = self._fillers(4)
+        # 槽0 放一条套装（模拟异常记录），元数据带 Set 角色位 0x01 与 0x4000。
+        set_id = EAST_CHEST.fixed_set_id  # 0x8685 东国无双的荣耀（武士套装）
+        data = self._save([(set_id, 0, SET_META)] + [(e.effect_id, e.value, 0x40) for e in fillers])
+        # 往任意槽写入套装词条 id：直接拒绝。
+        for slot in (0, 1):
+            with self.assertRaises(scrolls.ScrollEditError) as caught:
+                scrolls.plan_scroll_edits(
+                    data, [{"record_index": 0, "slot_index": slot,
+                            "effect_id": set_id, "value": 0}],
+                    scroll_db=self.db, grace_db=GRACE_DB)
+            self.assertIn("只能有恩宠", str(caught.exception))
+        # 原套装留着不动、只改别的槽：最终布局仍含套装，也拒绝。
+        with self.assertRaises(scrolls.ScrollEditError) as caught:
+            scrolls.plan_scroll_edits(
+                data, [{"record_index": 0, "slot_index": 1,
+                        "effect_id": self._fillers(5)[4].effect_id,
+                        "value": self._fillers(5)[4].value}],
+                scroll_db=self.db, grace_db=GRACE_DB)
+        self.assertIn("只能有恩宠", str(caught.exception))
+        # 带套装直接升品质也被拒绝。
+        with self.assertRaises(scrolls.ScrollEditError):
+            scrolls.apply_scroll_header_edits(
+                data, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+
+        # 把原套装槽换成恩宠：成功，写入 Grace 角色位（0x02）且仍保留固定位。
+        grace = GRACE_DB.grace_entries()[0]
+        grace_out = scrolls.apply_scroll_edits(
+            data, [{"record_index": 0, "slot_index": 0,
+                    "effect_id": grace.effect_id, "value": grace.value}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        vg = scrolls.list_scrolls(grace_out)[0]
+        self.assertEqual(vg.effects[0].effect_id, grace.effect_id)
+        self.assertEqual((vg.effects[0].metadata >> 16) & 0x03, 0x02, "换成恩宠后角色位应为 Grace")
+        self.assertTrue(vg.effects[0].metadata & 0x4000)
+        # 现在不再带套装，品质升到 5 正常通过（恩宠自动迁移到新槽）。
+        raised = scrolls.apply_scroll_header_edits(
+            grace_out, [{"record_index": 0, "rarity": 5}], grace_db=GRACE_DB)
+        vr = scrolls.list_scrolls(raised)[0]
+        self.assertEqual(vr.rarity, 5)
+        self.assertTrue(any(not e.is_empty and e.effect_id == grace.effect_id for e in vr.effects))
+        # 也可以直接清空原套装槽。
+        cleared = scrolls.apply_scroll_edits(
+            data, [{"record_index": 0, "slot_index": 0,
+                    "effect_id": records.EMPTY_EFFECT_ID}],
+            scroll_db=self.db, grace_db=GRACE_DB)
+        self.assertTrue(scrolls.list_scrolls(cleared)[0].effects[0].is_empty)
+
+
+@unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
+class ScrollOnlyGraceUiTests(UiTestCase):
+    def test_set_slot_editable_and_no_set_candidates_in_any_dropdown(self) -> None:
+        db = AffixDb.from_file(Path(__file__).resolve().parents[1] / "data" / "scroll_affixes.json")
+        set_id = EAST_CHEST.fixed_set_id
+        grace1, grace2 = GRACE_DB.grace_entries()[0], GRACE_DB.grace_entries()[1]
+        fillers, cats = [], set()
+        for e in db.all():
+            if not e.is_fixed and e.category != "其他" and e.category not in cats:
+                fillers.append(e); cats.add(e.category)
+            if len(fillers) == 4:
+                break
+        effects = ((set_id, 0, SET_META),
+                   (grace1.effect_id, grace1.value, 0x0C00),
+                   *[(e.effect_id, e.value, 0x40) for e in fillers])
+        data = bytearray(support.build_plain_save())
+        start = scrolls.SCROLL_START_PC3
+        size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
+        data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
+                                         + b"\x00" * size)
+        raw = support.build_record(record_type=0xE604, rarity=4, level=180, effects=effects)
+        data[start:start + records.SCROLL_RECORD_SIZE] = raw
+        data[start + 0x31] = data[start + 0x30]
+        raw_bytes = bytes(data)
+        known = editor.accessory_catalog_ids(self.app.affix_db)
+        layout = records.locate_layout(raw_bytes, known_ids=known)
+        self.app._populate_accessories(
+            (raw_bytes, editor.list_accessories(raw_bytes, layout=layout, known_ids=known), True, layout))
+        tab = self.app.scroll_tab
+        tab.tree.selection_set("0"); tab._on_selected()
+
+        for slot in (0, 1):
+            combo = tab.combos[slot]
+            self.assertNotIn("disabled", str(combo.state()))
+            values = tuple(combo.cget("values"))
+            self.assertIn(ui.EMPTY_LABEL, values)
+            # 绝不提供任何套装词条选项。
+            self.assertTrue(all(
+                GRACE_DB.lookup(int(v.split(" ", 1)[0], 16)) is None
+                or editor.grace_family_for_id(int(v.split(" ", 1)[0], 16), GRACE_DB) != "套装"
+                for v in values if v != ui.EMPTY_LABEL and v[:2].lower() == "0x"))
+            self.assertFalse(any("套装）" in v and "恩宠" not in v for v in values))
+        # 套装槽改选恩宠成功，随后原恩宠槽清空也成功。
+        tab.combos[0].set(f"{grace2.effect_id:#06x} {grace2.name}（{grace2.category}）")
+        with mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_manual()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        v = scrolls.list_scrolls(self.app.decrypted)[0]
+        self.assertEqual(v.effects[0].effect_id, grace2.effect_id)
+        self.assertNotEqual(editor.grace_family_for_id(v.effects[0].effect_id, GRACE_DB), "套装")
+        tab.tree.selection_set("0"); tab._on_selected()
+        tab.combos[1].set(ui.EMPTY_LABEL)
+        with mock.patch.object(ui.messagebox, "showerror") as failed:
+            tab.apply_manual()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        v2 = scrolls.list_scrolls(self.app.decrypted)[0]
+        self.assertTrue(v2.effects[1].is_empty)
+        self.assertFalse(any(not e.is_empty and editor.grace_family_for_id(e.effect_id, GRACE_DB) == "套装"
+                             for e in v2.effects))
+        # 预设范围只来自绘卷池，不含任何套装；预设跳过表也不含槽号。
+        scope_ids = {eid for eid, _label in tab._preset_entries_for_scope("scroll")}
+        self.assertTrue(all(editor.grace_family_for_id(eid, GRACE_DB) != "套装" for eid in scope_ids))
+        self.assertEqual(tab._preset_apply_skip(tab.views[0]), set())
 
 
 if __name__ == "__main__":  # pragma: no cover

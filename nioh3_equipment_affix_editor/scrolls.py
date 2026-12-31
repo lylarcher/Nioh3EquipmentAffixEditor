@@ -174,8 +174,8 @@ def _normalize(edit: dict, db: AffixDb, grace_db=None) -> dict[str, int]:
         if grace_entry is not None:
             if _editor.grace_family_of(grace_entry.category) != "恩宠":
                 raise ScrollEditError(
-                    f"「{grace_entry.name}」是{grace_entry.category}，不能写入恩宠槽；"
-                    "恩宠只能换成另一个恩宠")
+                    f"绘卷只能有恩宠，不能给套装词条：「{grace_entry.name}」属于"
+                    f"「{grace_entry.category}」，不能写入绘卷；只能使用恩宠/上位恩宠")
             value = edit.get("value", grace_entry.value)
             if value != grace_entry.value:
                 raise ScrollEditError(
@@ -263,21 +263,17 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
             family = ""
             if not current.is_empty and grace_db is not None:
                 family = _editor.grace_family_for_id(current.effect_id, grace_db)
-                if family == "套装":
-                    raise ScrollEditError(
-                        f"绘卷记录 #{index} 槽{slot + 1} 是套装词条「"
-                        f"{grace_db.describe(current.effect_id)}」：不能手动清空或替换，"
-                        "只能在提升品质时由程序自动迁到新增槽")
-                if (family == "恩宠" and target != records.EMPTY_EFFECT_ID
+                # 绘卷不能留下套装：若某张绘卷已有套装，允许把它换成恩宠/普通词条或清空。
+                if (family in ("恩宠", "套装") and target != records.EMPTY_EFFECT_ID
                         and scroll_db.lookup(target) is None):
                     replacement_grace = grace_db.lookup(target)
                     if (_editor.grace_family_of(replacement_grace.category)
                             if replacement_grace is not None else "") != "恩宠":
                         raise ScrollEditError(
-                            f"绘卷记录 #{index} 槽{slot + 1} 的恩宠可以清空、改为绘卷普通词条，"
-                            "或换成另一个恩宠；目标不是合法词条")
-            # 用户规则（v1.7.11）：绘卷原固定词条槽可以修改（或清空）；
-            # 固定身份只约束“替换前的槽”，替换后的新普通词条不再带固定标记。
+                            f"绘卷记录 #{index} 槽{slot + 1} 的特殊词条槽可以清空、改为绘卷普通词条"
+                            "或换成恩宠/上位恩宠；绘卷只能有恩宠，不能给套装词条")
+            # 用户规则（v1.7.12 更正）：绘卷原固定词条槽可以修改（或清空），但替换后必须
+            # **继续保留原槽的固定标记 0x4000**（与原生固定槽一致）。
             if (target != records.EMPTY_EFFECT_ID and current.effect_id == target
                     and edit.get("value") == current.value and "metadata" not in edit):
                 continue  # 同词条同值，不是改动
@@ -286,23 +282,43 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
             target_grace = grace_db.lookup(target) if (
                 grace_db is not None and target != records.EMPTY_EFFECT_ID) else None
             if target_grace is not None:
-                if _editor.grace_family_for_id(current.effect_id, grace_db) != "恩宠":
+                current_family = (_editor.grace_family_for_id(current.effect_id, grace_db)
+                                  if grace_db is not None else "")
+                if current_family not in ("恩宠", "套装"):
                     raise ScrollEditError(
-                        f"绘卷记录 #{index} 槽{slot + 1} 原本不是恩宠：不能把普通词条"
+                        f"绘卷记录 #{index} 槽{slot + 1} 原本不是恩宠（特殊组合槽）：不能把普通词条"
                         "或空槽改成恩宠；只允许把原有恩宠换成另一个恩宠")
-                # 恩宠换恩宠只写 id/value，原槽 metadata（族标记/逐件字节）保持。
+                if current_family == "恩宠" and not view.slot_is_fixed(slot, scroll_db):
+                    # 恩宠换恩宠只写 id/value，原槽 metadata（族标记/逐件字节）保持。
+                    with_meta = {"slot_index": slot, "effect_id": target,
+                                 "value": edit["value"], "metadata": current.metadata}
+                    prepared.append(with_meta)
+                    continue
+                # 把套装槽/固定槽改为恩宠：写入恩宠角色位（byte +0x0E 低两位 = 0x02），
+                # 清掉原 Set/普通角色位与原独立 ★ 位；固定槽同时保留 0x4000 固定标记。
+                meta = (current.metadata & ~0x030000 & ~0x040000) | 0x020000
+                if view.slot_is_fixed(slot, scroll_db):
+                    meta |= (records.EFFECT_FIXED_MARKER_BIT
+                             << records.EFFECT_FIXED_MARKER_SHIFT)
+                else:
+                    meta &= ~(records.EFFECT_FIXED_MARKER_BIT
+                              << records.EFFECT_FIXED_MARKER_SHIFT)
                 with_meta = {"slot_index": slot, "effect_id": target,
-                             "value": edit["value"], "metadata": current.metadata}
+                             "value": edit["value"], "metadata": meta}
             elif entry is not None and "metadata" not in with_meta:
                 metadata = _editor.affix_metadata(current.metadata, entry)
                 was_fixed = view.slot_is_fixed(slot, scroll_db)
-                if (was_fixed
-                        or _editor.grace_family_for_id(current.effect_id, grace_db) == "恩宠"):
-                    # 清掉固定位 0x4000（byte +0x0D bit6）与原角色位 0x03，避免新词条仍被判固定。
+                if was_fixed:
+                    # 原固定槽换普通词条：保留 0x4000 固定位，角色位归普通 0；与真实固定星词条
+                    # 元数据一致（0x4000 置位、byte2 不带独立 ★ 位，故 slot_is_fixed 仍为真）。
+                    metadata = ((metadata & ~0x030000 & ~0x040000)
+                                | (records.EFFECT_FIXED_MARKER_BIT
+                                   << records.EFFECT_FIXED_MARKER_SHIFT))
+                elif _editor.grace_family_for_id(current.effect_id, grace_db) == "恩宠":
                     metadata &= ~(records.EFFECT_FIXED_MARKER_BIT
                                   << records.EFFECT_FIXED_MARKER_SHIFT)
-                    if was_fixed:
-                        metadata &= ~0x030000
+                elif family == "套装":
+                    metadata &= ~0x030000  # 套装槽角色位清回普通词条
                 with_meta["metadata"] = metadata
             prepared.append(with_meta)
         if not prepared:
@@ -315,6 +331,10 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
             eid = changed.get(i, effect.effect_id)
             if eid in records.EMPTY_EFFECT_IDS:
                 continue
+            if grace_db is not None and _editor.grace_family_for_id(eid, grace_db) == "套装":
+                raise ScrollEditError(
+                    f"绘卷记录 #{index} 槽{i + 1} 是套装词条「{grace_db.describe(eid)}」："
+                    "绘卷只能有恩宠，不能给套装词条；请清空或替换为恩宠/普通词条")
             entry = scroll_db.lookup(eid)
             if entry is None:
                 continue
@@ -445,6 +465,14 @@ def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> byte
             raw_bytes[0x30] = plan.after_rarity
             raw_bytes[0x31] = plan.after_rarity
             if plan.after_rarity > plan.before_rarity and grace_db is not None:
+                # 绘卷只能有恩宠：若当前还带套装（且未在本次前一步清掉），拒绝带着套装升品质。
+                for idx, slot_effect in enumerate(records.read_effect_slots(bytes(raw_bytes))):
+                    if (not slot_effect.is_empty
+                            and _editor.grace_family_for_id(slot_effect.effect_id, grace_db) == "套装"):
+                        raise ScrollEditError(
+                            f"绘卷 #{plan.record_index} 槽{idx + 1} 带套装词条「"
+                            f"{grace_db.describe(slot_effect.effect_id)}」：绘卷只能有恩宠，"
+                            "不能给套装词条；请先清空或替换该套装再提升品质")
                 try:
                     raw_bytes, _migration = _editor.relocate_grace_for_rarity_upgrade(
                         bytes(raw_bytes), old_rarity=plan.before_rarity,

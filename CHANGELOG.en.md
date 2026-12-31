@@ -8,6 +8,43 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.12] - 2026-12-31
+
+### Correction: scroll fixed slots keep their fixed marker; scrolls only carry graces, never sets
+- **Fixed marker retained on edit:** a Picture Scroll fixed slot can still be
+  replaced or cleared, but replacing it with an ordinary affix now **keeps the
+  `0x4000` fixed marker** (reversing 1.7.11's marker clearing). The metadata keeps
+  `0x4000`, sets ordinary role bits to 0 and leaves the standalone star bit clear
+  (matching native fixed star-affix metadata in real saves), while updating the
+  category code. After reloading, the slot still satisfies `slot_is_fixed` and
+  remains editable in the UI (badge note now states the fixed marker is kept).
+- **Scrolls only carry graces, never set affixes:** a read-only audit
+  of the real save's 97 scrolls found 45 grace/upper-grace affixes and zero sets.
+  The planner now hard-enforces this:
+  - Writing any set-affix ID is refused (`_normalize` / `plan_scroll_edits`) with
+    an explicit message that scrolls only allow graces and never set affixes.
+  - Final layout validation rejects any modified scroll that would still contain
+    a set affix in any slot (even an untouched pre-existing one), reporting the
+    slot and set name.
+  - No set appears in any scroll combo choices: grace/special slots list only
+    empty + `grace_db.labels()` (only the 36 graces/upper graces) + scroll pool
+    labels; scroll presets continue to draw only from `scroll_affixes.json`.
+  - An anomalous pre-existing set affix on a scroll is no longer trapped in a
+    locked slot: the user may replace it with a grace, a normal scroll affix, or
+    clear it. Replacing a set with a grace writes the Grace role bits (`0x02`)
+    and retains `0x4000` if the slot was fixed.
+  - Raising scroll rarity (`apply_scroll_header_edits`) also refuses to upgrade
+    while a set affix is still present (in the UI, same-apply replacements run
+    first, so replacing/removing it in the same click succeeds before the grace
+    migration). Presets no longer skip scroll set slots on apply.
+- Only Picture Scroll behavior changed; 1.7.11's equipment Set Bonus+ behavior on
+  rarity 5 remains unchanged.
+- Tests: `tests/test_scroll_fixed_and_setplus.py` expanded to 10 tests covering
+  marker retention (including star targets), set-target refusal, final-layout
+  refusal, header-upgrade refusal, set-to-grace/clear recovery, and real Tk
+  dropdown/set-removal/preset assertions; `tests/test_user_library.py` updated to
+  assert fixed-marker retention on replacement.
+
 ## [1.7.11] - 2026-12-31
 
 ### Picture Scroll fixed affix slots are now editable
@@ -713,5 +750,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.11. Build metadata is generated at packaging time.
+- Current version: 1.7.12. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.
