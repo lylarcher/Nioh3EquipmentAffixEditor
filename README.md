@@ -13,7 +13,7 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.10 highlights
+## Version 1.7.11 highlights
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -57,6 +57,18 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
   (the "Guidance to ..." names). Duplicate names of the same insight are
   refused even when two different catalog ids display the same name. Two
   guidances are refused; replacing the only guidance is allowed.
+- Picture Scroll fixed affix slots are now editable too: you can replace a slot
+  holding a fixed scroll affix with a pool affix (the `0x4000` fixed marker is
+  cleared on the new affix) or clear it with the empty option. Set affixes stay
+  non-editable manually, and fixed slots on weapons/armor/accessories/soul cores
+  are unchanged.
+- Fixed-set items upgraded to rarity 5 (orange) automatically get the native Set
+  Bonus+ flag (`record +0x18` bit 19, mask `0x80000`) when the item has an ord 282
+  fixed-set ID (`+0x154`, stored as `EquipmentItem.fixed_set_id` on 412 catalog
+  items). The set's `effect_id` does not change; the game itself renders the set
+  name with a `+` suffix and orange Set+ styling. The editor also shows the set
+  name with `+` and paints that set row's combobox text and badge orange. Lowering
+  below rarity 5 clears the flag; non-fixed-set items are not given it.
 - **Edit Selected…** loads a preset back into the seven-slot editor. Renaming
   replaces the old name. Local preset storage is backward compatible.
 
@@ -132,8 +144,10 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 - Raising rarity by +1 opens only the newly unlocked highest empty slot; sparse
   holes and jumps of more than +1 do not open slots.
 - Edits validate catalog membership, item-kind tags, one affix per category,
-  fixed-slot protection and empty-slot gates. Fixed affixes are never
-  overwritten. Affix metadata is preserved when the encoding is unverified.
+  fixed-slot protection and empty-slot gates. Fixed affixes on weapons, armor,
+  accessories and soul cores are never overwritten; Picture Scroll fixed slots
+  can be replaced or cleared and lose their fixed marker on replacement. Affix
+  metadata is otherwise preserved when the encoding is unverified.
 - Always preview, then write explicitly. Writes require a backup and are
   refused while the game is running unless the title-screen acknowledgement is
   ticked. Dry run is available and enabled by default in the shipped config.
@@ -197,13 +211,16 @@ transfer buttons are not implemented in this release.
 - `tests/test_scroll_special_affixes.py`: 6 tests (different insights and one
   guidance coexistence, duplicate insight name/ID refusal, multiple guidance
   refusal).
+- `tests/test_scroll_fixed_and_setplus.py`: 7 tests (scroll fixed slot replace/
+  clear in engine and real Tk UI, Set+ flag set/clear and bit preservation,
+  non-fixed items unaffected, Set+ `+` name and orange widget styling and reset).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
 - `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.10**.
+- Current version: **1.7.11**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

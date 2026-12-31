@@ -115,6 +115,11 @@ __all__ = [
     "resolve_item_id",
     "restore_backup",
     "relocate_grace_for_rarity_upgrade",
+    "SET_BONUS_PLUS_FLAG",
+    "record_set_bonus_plus",
+    "patch_set_bonus_plus",
+    "update_set_bonus_plus_for_rarity",
+    "describe_grace_with_plus",
     "rarity_upgrade_destination",
     "vacated_grace_slot_index",
     "soul_catalog_ids",
@@ -167,6 +172,8 @@ class AccessoryView:
     plus_value: int = 0
     #: 物品总目录给出的大类（有则优先于词条命中数，DLC2 后同一词条可跨类出现）。
     classified_big: str | None = None
+    set_bonus_plus: bool = False
+    fixed_set_id: int = 0
 
     @property
     def is_accessory(self) -> bool | None:
@@ -816,8 +823,9 @@ class RarityPlan:
 
     稀有度就是物品卡上的品质（0 粗物、1 名器、2 大名器、3 特大名器、4 神器）。写入只改
     ``+0x30`` 的低 4 位；高 4 位与 ``+0x31`` 保持原样，只有把值写成 0 时才顺带清掉
-    ``+0x31`` 的低 4 位（读回时的回退逻辑在 ``records.record_rarity``）。其它字段、词条槽、
-    等级、+値 一律不动。
+    ``+0x31`` 的低 4 位（读回时的回退逻辑在 ``records.record_rarity``）。升品质到 5 时
+    另按原生规则联动：固定套装物品写 ``record+0x18`` 套装+ 位 ``0x80000``（显示为名称+、
+    橙色 Set+ 词条）；有恩宠名表时仍在场恩宠/套装自动迁入新增末槽。降低品质清掉套装+ 位。
 
     ``describe()`` 里的颜色名（0 白 / 1 黄 / 2 蓝 / 3 紫 / 4 绿 / 5 橙）来自
     :data:`limits.RARITY_COLOR_BY_VALUE`，**只用于显示**：能不能写由大类的
@@ -1031,16 +1039,76 @@ def plan_rarity_edit(
                       rarity_cap=cap)
 
 
+#: Set Bonus+ (`套装+`) piece flag on equipment instance: `record +0x18` u32 bit 19.
+#: Native R4→R5 Purification/Conversion (`0x1EE2D8C`) and Crucible (`0x241E534`)
+#: set it iff `rarity == 5 && ord_282[item_id].+0x154 != 0` (fixed set bonus item).
+#: The game UI appends `+` to the set name and renders the Set+ line when it is set;
+#: the set effect_id itself is unchanged.
+SET_BONUS_PLUS_FLAG = 0x00080000
+_RECORD_FLAGS_OFFSET = 0x18
+
+
+def record_set_bonus_plus(record: bytes) -> bool:
+    if len(record) < _RECORD_FLAGS_OFFSET + 4:
+        return False
+    return bool(struct.unpack_from("<I", record, _RECORD_FLAGS_OFFSET)[0] & SET_BONUS_PLUS_FLAG)
+
+
+def patch_set_bonus_plus(record: bytes, enabled: bool) -> bytes:
+    """Write only bit 19 of `record +0x18`, preserving all other flags."""
+    out = bytearray(record)
+    flags = struct.unpack_from("<I", out, _RECORD_FLAGS_OFFSET)[0]
+    new_flags = (flags | SET_BONUS_PLUS_FLAG) if enabled else (flags & ~SET_BONUS_PLUS_FLAG)
+    struct.pack_into("<I", out, _RECORD_FLAGS_OFFSET, new_flags)
+    return bytes(out)
+
+
+def update_set_bonus_plus_for_rarity(
+    record: bytes,
+    new_rarity: int,
+    *,
+    item_db: EquipmentItemDb | None = None,
+) -> bytes:
+    """Native Set+ rule on a rarity change: R5 fixed-set items get `0x80000`.
+
+    Only items whose `ord 282 +0x154` (`fixed_set_id`) is a real set bonus qualify;
+    lowering a piece below R5 clears bit 19 so no invalid Set+ flag remains.
+    """
+    db = default_equipment_item_db() if item_db is None else item_db
+    record_type = struct.unpack_from("<H", record, 0)[0]
+    item = db.lookup(record_type)
+    fixed_set_id = int(getattr(item, "fixed_set_id", 0) or 0) if item is not None else 0
+    if new_rarity >= 5 and fixed_set_id:
+        return patch_set_bonus_plus(record, True)
+    if new_rarity < 5 and record_set_bonus_plus(record):
+        return patch_set_bonus_plus(record, False)
+    return record
+
+
+def describe_grace_with_plus(grace_db: GraceDb, effect_id: int, *, set_plus: bool = False) -> str:
+    """Display a grace/set name; a Set+ piece's set affix reads `东国无双的荣耀+（…）`."""
+    entry = grace_db.lookup(effect_id)
+    if entry is None:
+        return grace_db.describe(effect_id) or ""
+    plus = "+" if (set_plus and grace_family_of(entry.category) == "套装") else ""
+    name = f"{entry.name}{plus}"
+    return f"{name}（{entry.category}）" if entry.category else name
+
+
 def apply_rarity_edits(
     decrypted: bytes,
     plans: tuple[RarityPlan, ...] | list[RarityPlan],
     *,
     grace_db: GraceDb | None = None,
+    item_db: EquipmentItemDb | None = None,
 ) -> bytes:
-    """Apply rarity changes; raising moves a grace/set into the newly added slot.
+    """Apply rarity changes, with native grace/set migration and Set+ updates.
 
-    ``grace_db`` enables the automatic relocation for 武器/防具/饰品/绘卷-style
-    records.  The caller's original bytes stay untouched on any refusal.
+    * ``grace_db`` enables automatic relocation of a grace/set into the newly
+      added slot on rarity up.
+    * Raising a fixed-set item (`fixed_set_id` / `ord 282 +0x154 != 0`) to R5 sets
+      `record +0x18` bit 19 (`0x80000`, Set Bonus+); lowering below R5 clears it.
+    * The caller's original bytes stay untouched on any refusal.
     """
     if not plans:
         raise EditorError("没有稀有度修改计划")
@@ -1053,6 +1121,8 @@ def apply_rarity_edits(
         record, _migration = relocate_grace_for_rarity_upgrade(
             record, old_rarity=plan.old_value, new_rarity=plan.new_value,
             grace_db=grace_db)
+        record = update_set_bonus_plus_for_rarity(
+            record, plan.new_value, item_db=item_db)
         output[offset:offset + records.SCROLL_RECORD_SIZE] = record
     return bytes(output)
 
@@ -1226,6 +1296,8 @@ def list_accessories(
             level_mirror=records.read_record_level_mirror(record.record),
             plus_value=records.read_record_plus(record.record),
             classified_big=big,
+            set_bonus_plus=record_set_bonus_plus(record.record),
+            fixed_set_id=int(getattr(item, "fixed_set_id", 0) or 0) if item is not None else 0,
         ))
     return tuple(views)
 
@@ -1383,6 +1455,8 @@ class EquipmentView:
     hell: bool = False
     hell_skill: int = 0
     enhanced_skill: int = 0
+    set_bonus_plus: bool = False
+    fixed_set_id: int = 0
 
     @property
     def record_type(self) -> int:
@@ -1509,7 +1583,9 @@ class EquipmentView:
                 continue
             entry = resolved.db.lookup(effect.effect_id)
             is_grace = self.slot_is_grace(effect.slot_index, grace_db)
-            grace_name = grace_db.describe(effect.effect_id) if is_grace else None
+            grace_name = (describe_grace_with_plus(grace_db, effect.effect_id,
+                                                  set_plus=self.set_bonus_plus)
+                          if is_grace else None)
             views.append(EquipmentSlotView(
                 slot_index=effect.slot_index,
                 effect_id=effect.effect_id,
@@ -1628,6 +1704,8 @@ def list_equipment(
             hell=bool(record.record[0x1A] & 0x10),
             hell_skill=struct.unpack_from("<H", record.record, 0x10)[0],
             enhanced_skill=struct.unpack_from("<H", record.record, 0x12)[0],
+            set_bonus_plus=record_set_bonus_plus(record.record),
+            fixed_set_id=int(getattr(item, "fixed_set_id", 0) or 0),
         ))
     return tuple(views)
 

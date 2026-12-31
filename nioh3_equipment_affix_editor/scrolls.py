@@ -276,9 +276,8 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
                         raise ScrollEditError(
                             f"绘卷记录 #{index} 槽{slot + 1} 的恩宠可以清空、改为绘卷普通词条，"
                             "或换成另一个恩宠；目标不是合法词条")
-            if (not current.is_empty and family != "恩宠"
-                    and view.slot_is_fixed(slot, scroll_db)):
-                raise ScrollEditError(f"绘卷记录 #{index} 槽{slot + 1} 是固定词条，不能修改")
+            # 用户规则（v1.7.11）：绘卷原固定词条槽可以修改（或清空）；
+            # 固定身份只约束“替换前的槽”，替换后的新普通词条不再带固定标记。
             if (target != records.EMPTY_EFFECT_ID and current.effect_id == target
                     and edit.get("value") == current.value and "metadata" not in edit):
                 continue  # 同词条同值，不是改动
@@ -296,9 +295,14 @@ def plan_scroll_edits(decrypted: bytes, edits, *, scroll_db: AffixDb,
                              "value": edit["value"], "metadata": current.metadata}
             elif entry is not None and "metadata" not in with_meta:
                 metadata = _editor.affix_metadata(current.metadata, entry)
-                if _editor.grace_family_for_id(current.effect_id, grace_db) == "恩宠":
+                was_fixed = view.slot_is_fixed(slot, scroll_db)
+                if (was_fixed
+                        or _editor.grace_family_for_id(current.effect_id, grace_db) == "恩宠"):
+                    # 清掉固定位 0x4000（byte +0x0D bit6）与原角色位 0x03，避免新词条仍被判固定。
                     metadata &= ~(records.EFFECT_FIXED_MARKER_BIT
                                   << records.EFFECT_FIXED_MARKER_SHIFT)
+                    if was_fixed:
+                        metadata &= ~0x030000
                 with_meta["metadata"] = metadata
             prepared.append(with_meta)
         if not prepared:

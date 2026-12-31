@@ -140,14 +140,32 @@ class ScrollEngineTests(unittest.TestCase):
         self.assertEqual((after.level, after.rarity), (180, 4))
         self.assertEqual(after.effects[0].effect_id, self.entries[0].effect_id)
 
-    def test_fixed_scroll_slot_is_refused(self) -> None:
+    def test_fixed_scroll_slot_can_be_replaced_or_cleared(self) -> None:
+        """v1.7.11：绘卷原固定词条槽可改普通词条或清空；改后不再带固定标记。"""
         data = self._save()
-        with self.assertRaises(scrolls.ScrollEditError) as caught:
-            scrolls.plan_scroll_edits(data, [{"record_index": 1, "slot_index": 0,
-                                              "effect_id": self.entries[4].effect_id,
-                                              "value": self.entries[4].value}], scroll_db=self.db)
-        self.assertIn("固定词条", str(caught.exception))
-        self.assertEqual(scrolls.list_scrolls(data)[1].effects[0].effect_id, self.entries[0].effect_id)
+        view = scrolls.list_scrolls(data)[1]
+        self.assertTrue(view.slot_is_fixed(0, self.db), "夹具槽1的元数据带 0x4000 固定标记")
+        target = self.entries[4]
+        out = scrolls.apply_scroll_edits(
+            data, [{"record_index": 1, "slot_index": 0,
+                    "effect_id": target.effect_id, "value": target.value}], scroll_db=self.db)
+        after = scrolls.list_scrolls(out)[1]
+        self.assertEqual(after.effects[0].effect_id, target.effect_id)
+        self.assertEqual(after.effects[0].value, target.value)
+        self.assertFalse(after.slot_is_fixed(0, self.db), "替换后固定标记 0x4000 必须清掉")
+        self.assertFalse(after.effects[0].metadata & 0x4000)
+        # 未改的槽保留原词条与原 metadata；原记录不被原地改写。
+        self.assertEqual([e.effect_id for e in after.effects[1:3]],
+                         [e.effect_id for e in view.effects[1:3]])
+        self.assertTrue(scrolls.list_scrolls(data)[1].slot_is_fixed(0, self.db))
+        # 也可以直接清空固定槽。
+        cleared = scrolls.apply_scroll_edits(
+            data, [{"record_index": 1, "slot_index": 0,
+                    "effect_id": records.EMPTY_EFFECT_ID}], scroll_db=self.db)
+        slot0 = scrolls.list_scrolls(cleared)[1].effects[0]
+        self.assertTrue(slot0.is_empty)
+        self.assertEqual(slot0.metadata, 0)
+        self.assertFalse(scrolls.list_scrolls(cleared)[1].slot_is_fixed(0, self.db))
 
     def test_unknown_or_out_of_range_affix_is_refused(self) -> None:
         data = self._save()

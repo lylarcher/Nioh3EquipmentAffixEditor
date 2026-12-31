@@ -137,6 +137,21 @@ def install_theme(root) -> None:
         style.map("TCombobox", fieldbackground=[("readonly", p["panel"]), ("disabled", p["recessed"])],
                   foreground=[("disabled", p["subtle_text"])],
                   bordercolor=[("focus", p["accent"]), ("hover", p["line_strong"])])
+        # Set Bonus+ (套装+) set affix row: show the orange affix text even while
+        # the set slot is locked against manual replacement.
+        set_plus_orange = p["rarity"][5]
+        style.configure("SetPlus.TCombobox", fieldbackground=p["panel"],
+                        background=p["panel"], foreground=set_plus_orange,
+                        bordercolor=set_plus_orange, arrowcolor=set_plus_orange,
+                        font=(FONT_UI, 10, "bold"))
+        style.map("SetPlus.TCombobox",
+                  fieldbackground=[("readonly", p["panel"]), ("disabled", "#FFF6EE")],
+                  foreground=[("disabled", set_plus_orange), ("readonly", set_plus_orange),
+                              ("!disabled", set_plus_orange)],
+                  arrowcolor=[("disabled", set_plus_orange), ("!disabled", set_plus_orange)],
+                  bordercolor=[("focus", set_plus_orange), ("hover", set_plus_orange)])
+        style.configure("SetPlusBadge.TLabel", background=p["panel"],
+                        foreground=set_plus_orange, font=(FONT_UI, 9, "bold"))
         style.configure("TNotebook", background=p["bg"], borderwidth=0, tabmargins=(10, 5, 0, 0))
         style.configure("TNotebook.Tab", background="#E5E9F1", foreground=p["muted"],
                         padding=(16, 5), font=(FONT_UI, 10), borderwidth=0)

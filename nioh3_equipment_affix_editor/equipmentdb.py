@@ -54,6 +54,9 @@ class EquipmentItem:
     #: 大类：武器 / 防具 / 饰品 / 魂核 / …
     big: str = ""
     source: str = ""
+    #: ord 282 ``+0x154``（u16 套装 ID / 固定套装资格字段）。非零表示该物品属于
+    #: 原生固定套装（游戏 R4→R5 净化/转换会给 ``record+0x18`` 打 ``0x80000`` 套装+ 位）。
+    fixed_set_id: int = 0
 
     @property
     def label(self) -> str:
@@ -157,6 +160,7 @@ def load_equipment_items(path: Path | None = None) -> list[EquipmentItem]:
             small=str(item.get("small", "")).strip(),
             big=str(item.get("big", "")).strip(),
             source=str(item.get("source", "")).strip(),
+            fixed_set_id=int(item.get("fixed_set_id", 0) or 0),
         ))
     return entries
 

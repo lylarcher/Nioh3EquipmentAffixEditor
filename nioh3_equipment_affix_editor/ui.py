@@ -36,6 +36,7 @@ from .editor import (
     apply_equipment_grace_edit,
     grace_family_of,
     grace_family_for_id,
+    describe_grace_with_plus,
     is_grace_slot_replaceable,
     is_set_slot,
     equipment_grace_availability,
@@ -282,6 +283,8 @@ def _slot_badge_text(detail: str) -> str:
     if "空槽" in text:
         return "空槽"
     arrow = text.partition("←")[2].strip()
+    if text.startswith("套装+") or arrow.startswith("套装+"):
+        return "套装+ · 橙色"
     if arrow:
         # 族别以“←”后的实际槽类别为准；说明末尾常带“（套装不可手改）”，
         # 不能因此把真正承载恩宠的槽误标成“套装 · 锁定”。
@@ -308,6 +311,16 @@ def _slot_badge_text(detail: str) -> str:
     if "不可改" in text:
         return "只读"
     return "已占用"
+
+
+def _apply_set_plus_style(combo, hint_label, enabled: bool) -> None:
+    """Show Set+ set rows in orange text (combo + badge) and reset cleanly otherwise."""
+    try:
+        combo.configure(style="SetPlus.TCombobox" if enabled else "TCombobox")
+        if hint_label is not None:
+            hint_label.configure(style="SetPlusBadge.TLabel" if enabled else "Muted.TLabel")
+    except tk.TclError:
+        pass
 
 
 def _rarity_upgrade_moves_special(view, target, grace_db) -> bool:
@@ -742,6 +755,7 @@ class EquipmentTab(ttk.Frame):
         self.slot_frame = ttk.Frame(slots_body)
         self.slot_frame.pack(fill=tk.X)
         self.slot_combos: list[ttk.Combobox] = []
+        self.slot_hint_labels: list[ttk.Label] = []
         self.slot_labels: list[tk.StringVar] = []
         self.slot_badge_vars: list[tk.StringVar] = []
         self.value_vars: list[tk.StringVar] = []
@@ -771,6 +785,7 @@ class EquipmentTab(ttk.Frame):
             self.value_entries.append(entry)
             hint_label = _one_line(box, badge_var, width_px=120)
             hint_label.pack(side=tk.LEFT, padx=(8, 0))
+            self.slot_hint_labels.append(hint_label)
             show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
                 f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
             for widget in (box, combo, hint_label):
@@ -1287,7 +1302,9 @@ class EquipmentTab(ttk.Frame):
         index = self.grace_slot(view)
         if index is None:
             return ""
-        return self.app.grace_db.describe(view.effects[index].effect_id)
+        return describe_grace_with_plus(
+            self.app.grace_db, view.effects[index].effect_id,
+            set_plus=getattr(view, "set_bonus_plus", False))
 
     def grace_slot(self, view: EquipmentView) -> int | None:
         """恩宠/套装词条所在的槽（词条 id 在恩宠表里才算）。"""
@@ -1456,6 +1473,9 @@ class EquipmentTab(ttk.Frame):
         self._active_slot_index = index
         if self.selected is None:
             return
+        _apply_set_plus_style(
+            self.slot_combos[index],
+            self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None, False)
         text = self.slot_combos[index].get()
         if not text or text == EMPTY_LABEL:
             self.slot_labels[index].set("")
@@ -1557,6 +1577,8 @@ class EquipmentTab(ttk.Frame):
         pool = self._pool
         for index in range(EFFECT_COUNT):
             combo = self.slot_combos[index]
+            _apply_set_plus_style(
+                combo, self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None, False)
             if index >= len(view.effects):
                 combo.configure(values=(EMPTY_LABEL,))
                 combo.set(EMPTY_LABEL)
@@ -1583,12 +1605,23 @@ class EquipmentTab(ttk.Frame):
                 combo.state(["disabled"])
                 self._show_slot_value(index, effect.value, editable=False)
                 if family == "套装":
+                    is_plus = bool(getattr(view, "set_bonus_plus", False))
+                    named = describe_grace_with_plus(
+                        self.app.grace_db, effect.effect_id, set_plus=is_plus)
                     text_value = f"{effect.effect_id:#06x} {named}（不可替换）"
                     combo.configure(values=(text_value,))
                     combo.set(text_value)
-                    self.slot_labels[index].set(
-                        f"数值={effect.value} 标识={effect.metadata:#010x}"
-                        f" ← {kind}：套装与物品种类强绑定，任何替换都会被拒绝")
+                    if is_plus:
+                        self.slot_labels[index].set(
+                            f"数值={effect.value} 标识={effect.metadata:#010x}"
+                            f" ← 套装+（{kind}）：已启用套装+（品质5橙色），名称带+、词条橙色；不可手改")
+                        _apply_set_plus_style(
+                            combo, self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None,
+                            True)
+                    else:
+                        self.slot_labels[index].set(
+                            f"数值={effect.value} 标识={effect.metadata:#010x}"
+                            f" ← {kind}：套装与物品种类强绑定，任何替换都会被拒绝")
                 else:
                     # 原有恩宠：可清空、改成普通词条，或换成另一个恩宠。
                     text_value = f"{effect.effect_id:#06x} {grace_entry.name}（{kind}）"
@@ -2123,6 +2156,11 @@ class EquipmentTab(ttk.Frame):
             else f"0..{cap}"
         grace_slot = self.grace_slot(view)
         raises_with_special = rarity > view.rarity and grace_slot is not None
+        fixed_set_id = int(getattr(view, "fixed_set_id", 0) or 0)
+        set_plus_rule = (
+            "· 固定套装装备升品质到 5：写入原生套装+ 位（record+0x18 位19，保留其它标记），"
+            "游戏内套装词条变为名称+ 并显示橙色；本工具的词条槽也以橙色显示 xxx+；\n"
+            if rarity == 5 and rarity > view.rarity and fixed_set_id else "")
         slot_rule = (
             "· 提升品质会触发自动迁移：原恩宠/套装词条整槽（含标识）移到新品质新增的"
             "最后可修改槽（R4→R5 通常为第6槽），原槽变空；不会覆盖已有词条；\n"
@@ -2134,6 +2172,7 @@ class EquipmentTab(ttk.Frame):
             "确认修改稀有度",
             f"把{self.title}记录 #{view.slot_index} 的稀有度改成 {rarity}？\n\n"
             + slot_rule +
+            set_plus_rule +
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
             f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「恢复备份」恢复。",
@@ -2466,6 +2505,7 @@ class ScrollTab(ttk.Frame):
         ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
         scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
                        "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
+                       "绘卷原有的固定词条槽现在可以修改或清空，替换为普通词条后不再带固定标记。"
                        "提升品质 +1 后新开的最高空槽才可写入普通词条。"
                        "原有恩宠词条可在槽内清空或改为绘卷普通池词条；原有套装词条不能手动改。"
                        "提升品质时，仍在场的恩宠/套装会自动移到新品质新增的最后可修改槽"
@@ -2593,7 +2633,7 @@ class ScrollTab(ttk.Frame):
         return entries
 
     def _preset_save_skip(self, view) -> set[int]:
-        skip = set(view.fixed_slots(self.db))
+        skip: set[int] = set()
         for index, effect in enumerate(view.effects):
             if (effect.is_empty or self.db.lookup(effect.effect_id) is None
                     or grace_family_for_id(effect.effect_id, self.app.grace_db) == "套装"):
@@ -2601,8 +2641,7 @@ class ScrollTab(ttk.Frame):
         return skip
 
     def _preset_apply_skip(self, view) -> set[int]:
-        return set(view.fixed_slots(self.db)) | {
-            index for index, effect in enumerate(view.effects)
+        return {index for index, effect in enumerate(view.effects)
             if grace_family_for_id(effect.effect_id, self.app.grace_db) == "套装"}
 
     def populate(self, views, *, keep: bool = True) -> None:
@@ -2710,9 +2749,10 @@ class ScrollTab(ttk.Frame):
             if view.slot_is_fixed(index, self.db):
                 if reset:
                     entry = self.db.lookup(effect.effect_id)
-                    combo.set(entry.label if entry else f"{effect.effect_id:#010x}")
-                combo.state(["disabled"])
-                var.set("固定词条，不可改")
+                    label = entry.label if entry else f"{effect.effect_id:#010x}"
+                    combo.set(label)
+                combo.state(["!disabled"])
+                var.set("原固定词条 · 可改（改后不再固定）")
                 continue
             if reset:
                 entry = self.db.lookup(effect.effect_id)
@@ -2870,7 +2910,7 @@ class ScrollTab(ttk.Frame):
         kept = sorted({e["slot_index"] + 1 for e in effective})
         skipped = sorted(i + 1 for i in self._preset_apply_skip(view))
         message = (f"已把预设「{preset.name}」填入绘卷 #{view.slot_index} 的词条槽 {kept}"
-                   f"（仅填入控件，待应用；尚未修改内存）。目标固定/锁定槽 {skipped or '无'} 已跳过"
+                   f"（仅填入控件，待应用；尚未修改内存）。套装等锁定槽 {skipped or '无'} 已跳过"
                    "（按原槽号对应，不前移）。请核对后点【应用修改】或【应用绘卷修改到内存】。")
         if skipped_locked:
             extra = sorted(set(skipped_locked) - set(self._preset_apply_skip(view)))
@@ -3474,6 +3514,7 @@ class AccessoryEditorApp(tk.Tk):
         self.slot_frame = ttk.Frame(slots_body)
         self.slot_frame.pack(fill=tk.X)
         self.slot_combos: list[ttk.Combobox] = []
+        self.slot_hint_labels: list[ttk.Label] = []
         self.slot_labels: list[tk.StringVar] = []
         self.slot_badge_vars: list[tk.StringVar] = []
         self.value_vars: list[tk.StringVar] = []
@@ -3503,6 +3544,7 @@ class AccessoryEditorApp(tk.Tk):
             self.value_entries.append(entry)
             hint_label = _one_line(box, badge_var, width_px=120)
             hint_label.pack(side=tk.LEFT, padx=(8, 0))
+            self.slot_hint_labels.append(hint_label)
             show_hint = lambda _e=None, i=index: self._slot_detail_var.set(
                 f"槽{i + 1}：{self.slot_labels[i].get() or '可自由编辑的词条槽'}")
             for widget in (box, combo, hint_label):
@@ -5457,6 +5499,9 @@ class AccessoryEditorApp(tk.Tk):
         self._fill_value_boxes(view, self.affix_db, self.value_vars)
         for index, effect in enumerate(view.effects):
             self.value_entries[index].state(["!disabled"])
+            _apply_set_plus_style(
+                self.slot_combos[index],
+                self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None, False)
             if effect.is_empty:
                 # 空槽位在当前周目不可修改（见 limits.EMPTY_SLOT_EDITABLE）：
                 # 下拉与数值框都置灰，并在标签上写明理由。
@@ -5495,16 +5540,28 @@ class AccessoryEditorApp(tk.Tk):
                 grace_entry = self.grace_db.lookup(effect.effect_id)
                 kind = grace_entry.category if grace_entry is not None else ""
                 if grace_family_of(kind) == "套装":
+                    is_plus = bool(getattr(view, "set_bonus_plus", False))
+                    named = describe_grace_with_plus(
+                        self.grace_db, effect.effect_id, set_plus=is_plus)
                     # 与武器 / 防具页签同一口径：套装槽锁死，理由说清楚。
                     label = (f"{effect.effect_id:#06x} {named}（不可替换）"
                              if named else
                              f"{effect.effect_id:#06x} 套装词条（表外，不可替换）")
                     self.slot_combos[index].set(label)
                     self.slot_combos[index].state(["disabled"])
-                    self.slot_labels[index].set(
-                        f"数值={effect.value} 标识={effect.metadata:#010x}"
-                        f" ← {kind or '套装'}：套装与物品种类强绑定，"
-                        "任何替换都会被拒绝")
+                    if is_plus:
+                        self.slot_labels[index].set(
+                            f"数值={effect.value} 标识={effect.metadata:#010x}"
+                            f" ← 套装+（{kind or '套装'}）：已启用套装+（品质5橙色），名称带+、词条橙色；不可手改")
+                        _apply_set_plus_style(
+                            self.slot_combos[index],
+                            self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None,
+                            True)
+                    else:
+                        self.slot_labels[index].set(
+                            f"数值={effect.value} 标识={effect.metadata:#010x}"
+                            f" ← {kind or '套装'}：套装与物品种类强绑定，"
+                            "任何替换都会被拒绝")
                     self.value_vars[index].set(str(effect.value))
                     self.value_entries[index].state(["disabled"])
                     continue
@@ -5673,6 +5730,9 @@ class AccessoryEditorApp(tk.Tk):
 
     def _on_slot_picked(self, index: int) -> None:
         self._active_accessory_slot = index
+        _apply_set_plus_style(
+            self.slot_combos[index],
+            self.slot_hint_labels[index] if index < len(self.slot_hint_labels) else None, False)
         text = self.slot_combos[index].get()
         # Picking another affix refreshes the 数值 box to *that* affix's own value:
         # the previous affix's number is meaningless for the new one (and would be
@@ -6242,6 +6302,13 @@ class AccessoryEditorApp(tk.Tk):
         cap_text = "（这条记录的种类不在物品总目录里，引擎会拒绝）" if cap is None \
             else f"0..{cap}"
         raises_with_special = rarity > view.rarity and self._grace_slot_index(view) is not None
+        fixed_set_id = int(getattr(view, "fixed_set_id", 0) or 0)
+        if not fixed_set_id:
+            item = self.equipment_item_db.lookup(view.record_type) if self.equipment_item_db is not None else None
+            fixed_set_id = int(getattr(item, "fixed_set_id", 0) or 0) if item is not None else 0
+        set_plus_rule = (
+            "· 固定套装物品升品质到 5：写入原生套装+ 位（record+0x18 位19），套装词条显示为名称+、橙色；\n"
+            if rarity == 5 and rarity > view.rarity and fixed_set_id else "")
         slot_rule = (
             "· 提升品质会触发自动迁移：原恩宠/套装词条整槽（含标识）移到新品质新增的"
             "最后可修改槽（品质4→5 通常为第6槽），原槽变空；不会覆盖已有词条；\n"
@@ -6253,6 +6320,7 @@ class AccessoryEditorApp(tk.Tk):
             "确认修改稀有度",
             f"把记录 #{target} 的稀有度改成 {rarity}？\n\n"
             + slot_rule +
+            set_plus_rule +
             f"· 合法范围 {cap_text}（按大类取，上限表见 limits.py）；\n"
             f"· 颜色对照 {RARITY_COLOR_HINT}；橙色（5）是否可达以当前存档上限为准；\n"
             "· 存档写入前会自动备份，出问题可以用「回滚」恢复。",

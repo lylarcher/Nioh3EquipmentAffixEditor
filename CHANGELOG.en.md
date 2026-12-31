@@ -8,6 +8,66 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.11] - 2026-12-31
+
+### Picture Scroll fixed affix slots are now editable
+- A scroll slot whose stored metadata carries the `0x4000` fixed marker (or a fixed
+  catalog flag) is no longer locked on Picture Scrolls. The user can replace it
+  with an affix from the scroll pool or clear it with the empty option. This
+  exception is limited to Picture Scrolls: fixed affixes on weapons, armor,
+  accessories and soul cores stay locked as before.
+- `scrolls.plan_scroll_edits` drops the fixed-slot refusal. Replacing a formerly
+  fixed slot with an ordinary affix updates the category code and star marker and
+  also clears the `0x4000` fixed bit and the slot role bits (`0x03`), so the new
+  affix is not re-detected as fixed after reloading. Clearing normalizes the slot
+  metadata to 0. Set-affix locking (only auto-migrated on rarity up) and empty-slot
+  unlock rules are unchanged.
+- Scroll UI slots for fixed affixes are enabled and show an editable hint; scroll
+  presets no longer skip formerly fixed slots when saving from or applying to a
+  scroll (only set and locked-empty slots are skipped).
+
+### Fixed-set gear upgraded to rarity 5 (orange) automatically gains Set Bonus+
+- Native mechanism (verified against the installed PC 3.1.1 `archive_03` data and
+  the sibling reverse-engineering reference): Set Bonus+ is **not** a separate
+  effect id. It is bit 19 (`0x80000`, `SET_BONUS_PLUS_FLAG`) of the u32 at
+  `record +0x18`. Native R4→R5 Purification/Conversion and Crucible upgrades set
+  it when `rarity == 5` and the item table field `ord 282 +0x154` (`set_id` /
+  `fixed_set_id`) is nonzero. The game UI then appends `+` to the set name and
+  renders the Set+ line with orange styling while keeping the same set effect id.
+- `EquipmentItem` gained `fixed_set_id`, populated into `data/equipment_items.json`
+  from a read-only decode of the installed `ord 282` item table (3785 rows, 416-byte
+  stride, PC 3.1.1 SHA-256 verified): 412 named items in the bundled catalog carry
+  a fixed-set ID (including the fixed-set accessories that also use `+0x154`).
+  `tools/build_equipment_db.py` preserves this field if re-run from the workbook.
+- `apply_rarity_edits` now updates bit 19 on rarity changes:
+  raising a fixed-set item (`fixed_set_id != 0`) to rarity 5 sets `0x80000` while
+  preserving every other flag bit in `record +0x18` and keeping the set
+  `effect_id` unchanged (set/grace auto-migration into the newly added slot still
+  runs as before). Lowering below rarity 5 clears bit 19 if present, and
+  non-fixed-set items or ordinary graces never get this invalid flag.
+- Editor display: `EquipmentView` and `AccessoryView` expose `set_bonus_plus` and
+  `fixed_set_id`; `describe_grace_with_plus` renders a Set+ piece's set name with
+  a `+` suffix (including the item list's grace/set column). Set+ set rows render
+  their combobox text in orange (`SetPlus.TCombobox`, also mapped to orange in
+  the disabled state) and an orange bold badge via `SetPlusBadge.TLabel`.
+  Selecting non-Set+ rows restores the default style.
+  The rarity confirmation dialog mentions the new Set+ flag for eligible items.
+
+### Tests and read-only real-save audit
+- Added `tests/test_scroll_fixed_and_setplus.py` (7 tests): name formatting only
+  adds `+` to sets; engine R4→R5 Set+ flagging with other flag bits preserved and
+  unchanged set id; flagging with or without `grace_db` and clearing on downgrade;
+  non-fixed items and soul cores unaffected; real Tk scroll fixed-slot replacement
+  and clearing; real GUI rarity upgrade rendering `+` name, orange combobox style
+  and `Set+` badge, and style reset on switching records; accessories already
+  carrying Set+ display with `+` and orange.
+- Updated `tests/test_user_library.py` fixed-scroll test from refusal to replace/
+  clear success with the fixed marker cleared.
+- Read-only in-memory simulation on the real save (real save file never written):
+  20 sampled R4 fixed-set pieces all gained Set+ on upgrade to R5 with their
+  native set affix preserved, and a real scroll with a fixed slot accepted a
+  normal-affix replacement with the fixed status removed.
+
 ## [1.7.10] - 2026-12-27
 
 ### Space-separated AND keywords for the favorite picker and preset slot inputs
@@ -653,5 +713,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.10. Build metadata is generated at packaging time.
+- Current version: 1.7.11. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

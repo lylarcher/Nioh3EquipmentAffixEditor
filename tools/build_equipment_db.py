@@ -288,6 +288,20 @@ def main() -> int:
     print(f"  物品总目录: {len(items)} 条 -> " +
           "、".join(f"{big} {count}" for big, count in per_big.most_common()))
     if not dry_run:
+        # xlsx 物品总目录不含 ord 282 +0x154 固定套装资格字段；重建时保留已提取值。
+        previous_fixed: dict[int, int] = {}
+        if DEFAULT_EQUIPMENT_ITEM_CATALOG.is_file():
+            try:
+                old = json.loads(DEFAULT_EQUIPMENT_ITEM_CATALOG.read_text(encoding="utf-8"))
+                previous_fixed = {int(row["item_id"]): int(row.get("fixed_set_id", 0) or 0)
+                                  for row in old.get("items", [])
+                                  if row.get("fixed_set_id")}
+            except (OSError, ValueError, TypeError):
+                previous_fixed = {}
+        for item in items:
+            sid = previous_fixed.get(int(item["item_id"]), 0)
+            if sid:
+                item["fixed_set_id"] = sid
         payload = {
             "schema": EQUIPMENT_ITEM_SCHEMA,
             "count": len(items),
