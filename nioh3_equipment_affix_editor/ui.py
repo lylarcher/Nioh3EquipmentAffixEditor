@@ -2505,8 +2505,8 @@ class ScrollTab(ttk.Frame):
         ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
         scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
                        "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
-                       "提升品质时绘卷名称也会随模板同步变化（普通→将军→顿悟→仁王，"
-                       "例如「顿悟」升品质后变为「仁王」；「战界」保持自身名称不变）。"
+                       "提升品质时绘卷名称也按品质同步对齐（品质3将军、品质4顿悟、品质5仁王，"
+                       "例如「顿悟」升品质到5变为「仁王」；「战界」保持自身名称不变）。"
                        "绘卷原有的固定词条槽可以修改，但改后仍保留原固定标记。"
                        "绘卷只能携带恩宠/上位恩宠，不能给套装词条：若某张绘卷原有套装槽，"
                        "可把它换成恩宠、普通词条或清空，引擎会拒绝最终仍含套装的布局。"
@@ -3392,6 +3392,10 @@ class AccessoryEditorApp(tk.Tk):
             controls, text="一键补齐橙色套装+", style="AccentSmall.TButton",
             command=self.repair_missing_setplus)
         self.setplus_repair_button.pack(side=tk.LEFT, padx=(8, 2))
+        self.scroll_name_repair_button = ttk.Button(
+            controls, text="一键对齐绘卷名称", style="AccentSmall.TButton",
+            command=self.repair_scroll_quality_names)
+        self.scroll_name_repair_button.pack(side=tk.LEFT, padx=(4, 2))
         ttk.Button(controls, text="版本信息", style="Small.TButton",
                    command=self.show_version_info).pack(side=tk.RIGHT, padx=2)
         ttk.Label(controls, textvariable=self.version_var, style="Muted.TLabel",
@@ -6125,6 +6129,64 @@ class AccessoryEditorApp(tk.Tk):
         self._status(
             f"已一键补齐 {len(plans)} 件橙色套装装备的套装+ 标记（{summary}），"
             "恩宠装备未改动；已刷新界面，尚未写入存档（请点【写入存档】落盘）")
+
+    def repair_scroll_quality_names(self) -> None:
+        """一键把绘卷的名称模板按当前稀有度对齐（R3将军 / R4顿悟 / R5仁王，战界不动）。
+
+        用于修复之前版本升过品质、但名称没跟着变的绘卷。只写内存副本并刷新绘卷页签，
+        落盘仍由底部【写入存档】统一确认/备份完成。
+        """
+        if self.decrypted is None or not len(self.decrypted):
+            messagebox.showwarning("提示", MSG_NEED_DATA)
+            return
+        try:
+            plans = scroll_engine.plan_scroll_name_repairs(self.decrypted)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("一键对齐绘卷名称", str(error))
+            return
+        if not plans:
+            self._status("一键对齐绘卷名称：当前所有普通绘卷名称已与品质对应（无需修复）")
+            messagebox.showinfo(
+                "一键对齐绘卷名称",
+                "当前绘卷列表里没有名称与品质不对应的普通绘卷：\n"
+                "· 品质 3 对应「百境百怪绘卷·将军」\n"
+                "· 品质 4 对应「百境百怪绘卷·顿悟」\n"
+                "· 品质 5 对应「百境百怪绘卷·仁王」\n"
+                "（战界模板绘卷保持自身名称，不参与改名。）")
+            return
+        preview_text = "\n".join(p.describe() for p in plans[:15])
+        if len(plans) > 15:
+            preview_text += f"\n…… 其余 {len(plans) - 15} 张从略"
+        if not messagebox.askokcancel(
+            "确认一键对齐绘卷名称",
+            f"找到 {len(plans)} 张品质名称与当前稀有度不对应的普通绘卷：\n\n"
+            f"{preview_text}\n\n"
+            "对齐规则（品质 ↔ 名称）：\n"
+            "· 品质 3（特大名器）→ 百境百怪绘卷·将军（模板 0x516D）\n"
+            "· 品质 4（神器）→ 百境百怪绘卷·顿悟（模板 0xE604）\n"
+            "· 品质 5（神宝）→ 百境百怪绘卷·仁王（模板 0xDD82）\n\n"
+            "安全说明：\n"
+            "· 只改绘卷记录的 +0x00 两字节模板 ID（游戏内名称由它决定）；"
+            "+0x02、品质、等级、种子与所有词条槽全部保持不变；\n"
+            "· 名称与品质已经对应的绘卷自动跳过；「战界」（灾厄模板 0xD523）保持自身名称不变；\n"
+            "· 修复先写入内存副本并刷新绘卷列表，尚未落盘；确认无误后再点底部【写入存档】"
+            "（会自动备份）。",
+            icon="warning",
+        ):
+            return
+        try:
+            new_data = scroll_engine.apply_scroll_name_repairs(self.decrypted, plans)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("一键对齐绘卷名称", str(error))
+            return
+        self.decrypted = new_data
+        self.checksum_ok = editor.save_checksum_is_valid(new_data)
+        self.scroll_tab.populate(scroll_engine.list_scrolls(new_data))
+        if hasattr(self, "inventory_tab"):
+            self.inventory_tab.refresh(new_data)
+        self._status(
+            f"已一键对齐 {len(plans)} 张绘卷的品质名称（其余已对应的未动），"
+            "已刷新绘卷列表，尚未写入存档（请点【写入存档】落盘）")
 
     def _require_accessory_selection(self) -> bool:
         """饰品页签的选中记录是否就绪；不然给出准确提示（两句分开）。"""

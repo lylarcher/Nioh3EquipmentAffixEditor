@@ -140,9 +140,8 @@ class ScrollRarityNameEngineTests(unittest.TestCase):
         self.assertEqual(scrolls.scroll_type_name(0xD523), "百境百怪绘卷·战界")
         cases = [
             (0xE604, 4, 5, 0xDD82),  # 顿悟 → 仁王（用户示例）
-            (0x1E82, 3, 4, 0x516D),  # 基础 → 将军
-            (0x516D, 4, 5, 0xE604),  # 将军 → 顿悟
-            (0x1E82, 3, 5, 0xE604),  # 跨两级按步数前进
+            (0x516D, 3, 4, 0xE604),  # R3→R4 对齐为顿悟
+            (0x1E82, 3, 5, 0xDD82),  # R3→R5 直接对齐为 R5 对应名称仁王
             (0xDD82, 4, 5, 0xDD82),  # 仁王封顶，不变成战界
             (0xD523, 4, 5, 0xD523),  # 战界灾厄模板保留自身
             (0xE604, 4, 3, 0xE604),  # 降品质不改名
@@ -243,6 +242,107 @@ class OneClickAndScrollNameUiTests(UiTestCase):
         self.assertEqual(tab.tree.item("0", "values")[2], "百境百怪绘卷·仁王")
         self.assertIn("百境百怪绘卷·仁王", tab.detail_var.get())
         self.assertIn("rarity_5", tab.tree.item("0", "tags"))
+
+
+def _scroll_container_save(items) -> bytes:
+    """Build a framed scroll container from ``[(record_type, rarity, fill_byte), ...]``."""
+    anchor = support.build_record(record_type=ACC_ITEM.item_id, rarity=4, level=170)
+    data = bytearray(support.build_plain_save(records_by_slot={0: anchor}))
+    start = scrolls.SCROLL_START_PC3
+    size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
+    data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
+                                     + b"\x00" * size)
+    for index, (rt, rarity, tag) in enumerate(items):
+        raw = bytearray(support.build_record(
+            record_type=rt, rarity=rarity, level=170,
+            effects=((0x1ccc, 9, PLAIN), (0x2b3d, 10, PLAIN))))
+        raw[0x02:0x04] = struct.pack("<H", 0x0100 + tag)
+        off = start + index * records.SCROLL_RECORD_SIZE
+        data[off:off + records.SCROLL_RECORD_SIZE] = raw
+        data[off + 0x31] = data[off + 0x30]
+    return bytes(data)
+
+
+class ScrollNameRepairEngineTests(unittest.TestCase):
+    def test_plan_and_apply_repair_only_mismatched_non_calamity_and_keep_fields(self):
+        from nioh3_equipment_affix_editor.checksum import USER_CHECKSUM_VALUE_OFFSET
+        data = _scroll_container_save([
+            (0xE604, 5, 1),  # 0：旧版升过品质但名字仍是顿悟 → 应为仁王
+            (0x516D, 4, 2),  # 1：品质4名字是将军 → 应为顿悟
+            (0x1E82, 3, 3),  # 2：品质3名字是基础模板 → 应为将军
+            (0xE604, 4, 4),  # 3：品质4顿悟 → 已对应，不动
+            (0xD523, 4, 5),  # 4：战界 → 保持自身不动
+            (0xDD82, 5, 6),  # 5：品质5仁王 → 已对应，不动
+        ])
+        before_views = scrolls.list_scrolls(data)
+        plans = scrolls.plan_scroll_name_repairs(data)
+        self.assertEqual({p.slot_index for p in plans}, {0, 1, 2})
+        self.assertEqual([(p.old_name, p.new_name) for p in plans], [
+            ("百境百怪绘卷·顿悟", "百境百怪绘卷·仁王"),
+            ("百境百怪绘卷·将军", "百境百怪绘卷·顿悟"),
+            ("百境百怪绘卷", "百境百怪绘卷·将军"),
+        ])
+        out = scrolls.apply_scroll_name_repairs(data, plans)
+        allowed = set(range(USER_CHECKSUM_VALUE_OFFSET, USER_CHECKSUM_VALUE_OFFSET + 4))
+        for idx in (0, 1, 2):
+            off = before_views[idx].offset
+            allowed.update((off, off + 1))
+        changed = {i for i in range(len(data)) if data[i] != out[i]}
+        self.assertTrue(changed <= allowed, f"越界字节改动：{sorted(changed - allowed)[:10]}")
+        self.assertTrue(editor.save_checksum_is_valid(out))
+        after_views = scrolls.list_scrolls(out)
+        for idx in range(6):
+            bv, av = before_views[idx], after_views[idx]
+            self.assertEqual(av.rarity, bv.rarity)
+            self.assertEqual(av.level, bv.level)
+            # +0x02 与全部槽位字节完全一致。
+            self.assertEqual(out[av.offset + 2:av.offset + records.SCROLL_RECORD_SIZE],
+                             data[bv.offset + 2:bv.offset + records.SCROLL_RECORD_SIZE])
+        self.assertEqual([v.record_type for v in after_views],
+                         [0xDD82, 0xE604, 0x516D, 0xE604, 0xD523, 0xDD82])
+        # 幂等：再次计划为 0，apply 原样返回。
+        plans2 = scrolls.plan_scroll_name_repairs(out)
+        self.assertEqual(plans2, ())
+        self.assertEqual(scrolls.apply_scroll_name_repairs(out, plans2), out)
+
+
+@unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
+class ScrollNameRepairUiTests(UiTestCase):
+    def test_gui_button_aligns_names_in_memory_and_skips_when_aligned(self):
+        data = _scroll_container_save([
+            (0xE604, 5, 11),  # slot 0：旧版 R5 顿悟 → 应修成仁王
+            (0xE604, 4, 12),  # slot 1：R4 顿悟已对应，不动
+            (0xD523, 4, 13),  # slot 2：战界保护，不动
+        ])
+        known = editor.accessory_catalog_ids(self.app.affix_db)
+        layout = records.locate_layout(data, known_ids=known)
+        self.app._populate_accessories(
+            (data, editor.list_accessories(data, layout=layout, known_ids=known), True, layout))
+        self.app.scroll_tab.populate(scrolls.list_scrolls(data))
+        btn = self.app.scroll_name_repair_button
+        self.assertTrue(btn.winfo_exists())
+        self.assertEqual(btn.cget("text"), "一键对齐绘卷名称")
+
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=False):
+            self.app.repair_scroll_quality_names()
+        self.assertEqual(self.app.decrypted, data)
+
+        with mock.patch.object(ui.messagebox, "askokcancel", return_value=True), \
+                mock.patch.object(ui.messagebox, "showerror") as failed:
+            self.app.repair_scroll_quality_names()
+        self.assertFalse(failed.called, failed.call_args if failed.called else "")
+        out = self.app.decrypted
+        views = scrolls.list_scrolls(out)
+        self.assertEqual([v.record_type for v in views], [0xDD82, 0xE604, 0xD523])
+        tab = self.app.scroll_tab
+        self.assertEqual(tab.tree.item("0", "values")[2], "百境百怪绘卷·仁王")
+        self.assertEqual(tab.tree.item("1", "values")[2], "百境百怪绘卷·顿悟")
+        self.assertEqual(tab.tree.item("2", "values")[2], "百境百怪绘卷·战界")
+
+        with mock.patch.object(ui.messagebox, "showinfo") as info:
+            self.app.repair_scroll_quality_names()
+        self.assertTrue(info.called)
+        self.assertEqual(self.app.decrypted, out)
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -34,8 +34,13 @@ __all__ = [
     "apply_scroll_header_edits",
     "SCROLL_LEVEL_MIN", "SCROLL_LEVEL_MAX", "SCROLL_RARITY_MIN", "SCROLL_RARITY_MAX",
     "SCROLL_TYPE_NAMES",
+    "SCROLL_RARITY_TEMPLATE_IDS",
     "scroll_type_name",
+    "target_scroll_type_for_rarity",
     "scroll_type_name_after_rarity",
+    "ScrollNameRepair",
+    "plan_scroll_name_repairs",
+    "apply_scroll_name_repairs",
 ]
 
 SCROLL_START_PC3 = 0x176F6E
@@ -50,29 +55,32 @@ SCROLL_TYPE_NAMES = {
     0xD523: "百境百怪绘卷·战界",
 }
 
-#: 非灾厄绘卷的名称/模板阶梯：提升品质后沿阶梯随品质步进前进（最高到「仁王」）。
-#: 战界（0xD523，Calamity）是独立灾厄类型，保持自身模板与名称不变，不把普通绘卷转成战界。
-_SCROLL_NAME_LADDER = (0x1E82, 0x516D, 0xE604, 0xDD82)
+#: 非灾厄普通绘卷的品质名称 ↔ 稀有度固定对应：
+#: 品质 3（特大名器）→ 将军(0x516D)，品质 4（神器）→ 顿悟(0xE604)，品质 5（神宝）→ 仁王(0xDD82)。
+#: 战界（0xD523，Calamity）是独立灾厄类型，始终保留自身模板与名称。
+SCROLL_RARITY_TEMPLATE_IDS = {3: 0x516D, 4: 0xE604, 5: 0xDD82}
 
 
 def scroll_type_name(record_type: int) -> str:
     return SCROLL_TYPE_NAMES.get(record_type, f"绘卷 {record_type:#06x}")
 
 
-def scroll_type_name_after_rarity(record_type: int, old_rarity: int, new_rarity: int) -> int:
-    """返回品质变化后对应的绘卷模板 ID（游戏内名称随模板 ID 改变）。
+def target_scroll_type_for_rarity(record_type: int, rarity: int) -> int:
+    """按当前品质返回应有的模板 ID：3→将军、4→顿悟、5→仁王；战界 0xD523 保持自身。"""
+    if record_type == 0xD523:
+        return record_type
+    return SCROLL_RARITY_TEMPLATE_IDS.get(rarity, record_type)
 
-    只在**提升品质**时沿 `普通 → 将军 → 顿悟 → 仁王` 阶梯按提升步数前进，封顶在
-    `仁王`（例如 0xE604「顿悟」升一级品质 → 0xDD82「仁王」）。降低品质不改名；
-    战界 0xD523 保留自身灾厄模板。只改 +0x00 u16 模板 ID，+0x02 字段不动。
+
+def scroll_type_name_after_rarity(record_type: int, old_rarity: int, new_rarity: int) -> int:
+    """返回提升品质后对应的模板 ID：按目标稀有度对齐（3将军/4顿悟/5仁王）。
+
+    只在**提升品质**时按新稀有度对齐到固定模板（例如 0xE604「顿悟」升到 5 →
+    0xDD82「仁王」）。降低品质不改名；战界 0xD523 保留自身灾厄模板。
     """
-    if new_rarity <= old_rarity or record_type == 0xD523:
+    if new_rarity <= old_rarity:
         return record_type
-    if record_type not in _SCROLL_NAME_LADDER:
-        return record_type
-    index = _SCROLL_NAME_LADDER.index(record_type)
-    delta = max(0, int(new_rarity) - int(old_rarity))
-    return _SCROLL_NAME_LADDER[min(len(_SCROLL_NAME_LADDER) - 1, index + delta)]
+    return target_scroll_type_for_rarity(record_type, new_rarity)
 SCROLL_START_LEGACY = records.SCROLL_GROUP_OFFSET
 _KNOWN_TYPES = frozenset(records.SCROLL_TYPES - {0x0000})
 SCROLL_LEVEL_MIN = 0
@@ -486,8 +494,8 @@ def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> byte
     ``grace_db`` is optional for backward compatibility with plain fixtures.
     With it, raising rarity moves the catalogue-recognised 恩宠 into the newly
     available last slot of the target quality and clears its old slot. Raising
-    rarity also advances the scroll's +0x00 template name along the
-    普通/将军/顿悟/仁王 ladder (e.g. 顿悟 -> 仁王; 战界 stays 战界).
+    rarity also aligns the +0x00 template name to the new rarity (R3 将军 /
+    R4 顿悟 / R5 仁王, e.g. 顿悟 -> 仁王; 战界 stays 战界).
     """
     plans = plan_scroll_header_edits(decrypted, edits)
     output = bytearray(decrypted)
@@ -545,3 +553,87 @@ def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> byte
     patched = bytearray(output)
     patch_user_checksum(patched)
     return bytes(patched)
+
+
+@dataclass(frozen=True, slots=True)
+class ScrollNameRepair:
+    """One scroll whose template name (``+0x00``) does not match its current rarity."""
+
+    slot_index: int
+    offset: int
+    rarity: int
+    record_type: int
+    old_name: str
+    target_record_type: int
+    new_name: str
+
+    def describe(self) -> str:
+        return (f"绘卷 #{self.slot_index}（品质 {self.rarity}）："
+                f"{self.old_name} → {self.new_name}")
+
+
+def plan_scroll_name_repairs(decrypted: bytes) -> tuple[ScrollNameRepair, ...]:
+    """找出绘卷容器里「名称模板与当前稀有度不对应」的非战界绘卷（只读扫描独立容器）。
+
+    对应关系：品质3=将军(0x516D)、品质4=顿悟(0xE604)、品质5=仁王(0xDD82)。
+    战界（0xD523，Calamity）始终保留自身模板与名称；已对应的自动跳过（幂等）。
+    """
+    out: list[ScrollNameRepair] = []
+    for view in list_scrolls(decrypted):
+        target = target_scroll_type_for_rarity(view.record_type, view.rarity)
+        if target == view.record_type:
+            continue
+        out.append(ScrollNameRepair(
+            slot_index=view.slot_index, offset=view.offset, rarity=view.rarity,
+            record_type=view.record_type, old_name=scroll_type_name(view.record_type),
+            target_record_type=target, new_name=scroll_type_name(target)))
+    out.sort(key=lambda item: item.slot_index)
+    return tuple(out)
+
+
+def apply_scroll_name_repairs(decrypted: bytes, plans=None) -> bytes:
+    """按 ``plan_scroll_name_repairs`` 修正 ``+0x00`` 模板 ID（名称）并更新校验和。
+
+    只写每条计划记录的 ``+0x00..+0x01`` 两字节模板 ID；``+0x02``、品质、等级、
+    种子、词条槽等全部不动。``plans`` 为空时原样返回；带严格白名单字节比对。
+    """
+    if plans is None:
+        plans = plan_scroll_name_repairs(decrypted)
+    if not plans:
+        return bytes(decrypted)
+    from .checksum import USER_CHECKSUM_VALUE_OFFSET
+    output = bytearray(decrypted)
+    intervals: list[tuple[int, int]] = []
+    done: set[int] = set()
+    expected_type: dict[int, int] = {}
+    for plan in plans:
+        if plan.offset in done:
+            continue
+        done.add(plan.offset)
+        if plan.offset < 0 or plan.offset + records.SCROLL_RECORD_SIZE > len(output):
+            raise ScrollEditError(f"绘卷 #{plan.slot_index} 记录偏移越界")
+        struct.pack_into("<H", output, plan.offset, plan.target_record_type)
+        intervals.append((plan.offset, plan.offset + 2))
+        expected_type[plan.offset] = plan.target_record_type
+    patch_user_checksum(output)
+    result = bytes(output)
+    intervals.append((USER_CHECKSUM_VALUE_OFFSET, USER_CHECKSUM_VALUE_OFFSET + 4))
+    intervals.sort()
+    cursor = 0
+    for start, end in intervals:
+        if start > cursor and decrypted[cursor:start] != result[cursor:start]:
+            raise ScrollEditError("绘卷名称修复检测到非预期字节改动，已中止")
+        cursor = max(cursor, end)
+    if cursor < len(decrypted) and decrypted[cursor:] != result[cursor:]:
+        raise ScrollEditError("绘卷名称修复检测到尾部非预期字节改动，已中止")
+    for offset, target in expected_type.items():
+        if struct.unpack_from("<H", result, offset)[0] != target:
+            raise ScrollEditError("绘卷名称模板写入后校验不一致，已中止")
+    from .checksum import verify_user_checksum
+    if not verify_user_checksum(result):
+        raise ScrollEditError("绘卷名称修复后存档校验和无效，已中止")
+    # 终态复核：所有非战界绘卷的名称模板都必须与当前品质一致。
+    for view in list_scrolls(result):
+        if target_scroll_type_for_rarity(view.record_type, view.rarity) != view.record_type:
+            raise ScrollEditError(f"绘卷 #{view.slot_index} 修复后名称仍未对应品质，已中止")
+    return result

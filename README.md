@@ -13,7 +13,17 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.13 highlights
+## Version 1.7.14 highlights
+
+- **One-click "Align Scroll Quality Names" button** (next to the Set+ repair
+  button): scans the scroll container for non-Calamity scrolls whose name
+  template (`+0x00`) does not match their current rarity and aligns them with a
+  fixed table: **R3 -> `0x516D` (Shogun suffix), R4 -> `0xE604` (Enlightened/Dun
+  Wu suffix), R5 -> `0xDD82` (Nioh suffix)**. Calamity `0xD523` is never changed
+  and already-aligned scrolls are skipped. Writes only the two `+0x00` template
+  bytes in memory with checksum and byte-whitelist verification, refreshes the
+  scroll list, and leaves disk write to **Write Save**. The rarity-increase
+  rename rule now uses this exact same table, so upgrades and repairs agree.
 
 - **One-click "Fix Missing Orange Set+" button** (bottom action bar): scans the
   entire save (PC 3.x backpack including worn items + storehouse containers)
@@ -236,17 +246,17 @@ transfer buttons are not implemented in this release.
   keeping fixed marker and clear, scroll grace-only/no-set enforcement and
   recovery, Set+ flag set/clear and bit preservation, non-fixed items unaffected,
   Set+ `+` name and orange widget styling and reset).
-- `tests/test_setplus_repair_and_scroll_names.py`: 6 tests (one-click Set+ repair
+- `tests/test_setplus_repair_and_scroll_names.py`: 8 tests (one-click Set+ repair
   filtering/enumeration across bag/storehouse, grace-only exclusion and
   byte whitelist, real GUI repair confirm/cancel and idempotence, scroll
-  template-name ladder and GUI name preview/update on rarity up).
+  template-name ladder, scroll-name alignment repair and GUI name updates).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
 - `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.13**.
+- Current version: **1.7.14**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

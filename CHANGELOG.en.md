@@ -8,6 +8,49 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.14] - 2027-01-01
+
+### New one-click button to align Picture Scroll quality names with rarity
+- Added a second bottom-bar button labeled `Align Scroll Quality Names` next to
+  the Set+ repair button. It targets scrolls whose rarity was raised by older
+  versions while their template name stayed at the old quality. It read-scans
+  the dedicated Picture Scroll container and finds non-Calamity scrolls whose
+  `record +0x00` template id does not match a fixed rarity-to-name mapping:
+  - Rarity 3 -> Shogun-tier suffix template `0x516D`
+  - Rarity 4 -> Enlightened/Dun-Wu-tier suffix template `0xE604`
+  - Rarity 5 -> Nioh suffix template `0xDD82`
+- Scrolls already matching their rarity are skipped. **Calamity template
+  `0xD523` is never changed**, whatever its rarity: it keeps its own Calamity
+  name/template, and ordinary scrolls never become Calamity.
+- Engine APIs `scrolls.plan_scroll_name_repairs` / `apply_scroll_name_repairs`
+  (and `target_scroll_type_for_rarity`) write only the two template-id bytes at
+  `+0x00..+0x01` of each selected scroll record; `+0x02`, rarity, level, seed and
+  all affix slots remain byte-identical. User checksum is recomputed, a strict
+  byte-range whitelist check verifies nothing else changed, and a post-check
+  confirms every non-Calamity scroll now matches its rarity.
+- UI flow: confirmation dialog shows the mapping table, total mismatch count
+  and first 15 previews (old name -> new name). On confirm it updates the
+  **memory copy**, refreshes the scroll list and detail name immediately, and
+  reminds the user to use **Write Save** to persist with automatic backup.
+  Cancel or zero targets leaves memory unchanged; repeated runs are idempotent.
+
+### Rarity-up rename and one-click repair now share the same fixed mapping
+- Replaces 1.7.13's relative one-step ladder on rarity increase with the same
+  absolute `rarity -> template` table above (`target_scroll_type_for_rarity` /
+  `scroll_type_name_after_rarity`). Raising a template-3 scroll to R5 now maps
+  directly to the R5 name template `0xDD82` regardless of starting template
+  (and the canonical `0xE604` R4 -> R5 case gives the template-3 to template-4
+  transition requested by the user). Downgrades, level-only edits and
+  Calamity `0xD523` behave as before. Future upgrades and one-click repair now
+  produce identical names for the same rarity.
+- Tests: `tests/test_setplus_repair_and_scroll_names.py` expanded to **8 tests**
+  (engine selective repair over 6 mixed scrolls with byte-whitelist proof and
+  idempotence, GUI confirm/cancel/no-op behavior and list-name updates).
+  Read-only in-memory simulation on the real save (50 scrolls: 34 natural R4
+  category-3 templates, 15 R4 Calamity templates, 1 old-version R5 still named
+  as category 3) selected exactly that 1 mismatched scroll for repair, left all
+  49 R4 scrolls byte-untouched and reported zero remaining mismatches after.
+
 ## [1.7.13] - 2027-01-01
 
 ### New one-click "Fix Missing Orange Set+" button
@@ -816,5 +859,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.13. Build metadata is generated at packaging time.
+- Current version: 1.7.14. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.
