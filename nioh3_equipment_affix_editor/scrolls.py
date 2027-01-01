@@ -33,9 +33,46 @@ __all__ = [
     "plan_scroll_header_edits",
     "apply_scroll_header_edits",
     "SCROLL_LEVEL_MIN", "SCROLL_LEVEL_MAX", "SCROLL_RARITY_MIN", "SCROLL_RARITY_MAX",
+    "SCROLL_TYPE_NAMES",
+    "scroll_type_name",
+    "scroll_type_name_after_rarity",
 ]
 
 SCROLL_START_PC3 = 0x176F6E
+
+#: PC 3.1.1 ``archive_03 ord 282`` 中 ``byte +0x182 == 18`` 的 5 个绘卷模板，
+#: 名称经本机 ``archive_17`` 简体中文消息表逐字核对（游戏显示名由 +0x00 模板 ID 决定）。
+SCROLL_TYPE_NAMES = {
+    0x1E82: "百境百怪绘卷",
+    0x516D: "百境百怪绘卷·将军",
+    0xE604: "百境百怪绘卷·顿悟",
+    0xDD82: "百境百怪绘卷·仁王",
+    0xD523: "百境百怪绘卷·战界",
+}
+
+#: 非灾厄绘卷的名称/模板阶梯：提升品质后沿阶梯随品质步进前进（最高到「仁王」）。
+#: 战界（0xD523，Calamity）是独立灾厄类型，保持自身模板与名称不变，不把普通绘卷转成战界。
+_SCROLL_NAME_LADDER = (0x1E82, 0x516D, 0xE604, 0xDD82)
+
+
+def scroll_type_name(record_type: int) -> str:
+    return SCROLL_TYPE_NAMES.get(record_type, f"绘卷 {record_type:#06x}")
+
+
+def scroll_type_name_after_rarity(record_type: int, old_rarity: int, new_rarity: int) -> int:
+    """返回品质变化后对应的绘卷模板 ID（游戏内名称随模板 ID 改变）。
+
+    只在**提升品质**时沿 `普通 → 将军 → 顿悟 → 仁王` 阶梯按提升步数前进，封顶在
+    `仁王`（例如 0xE604「顿悟」升一级品质 → 0xDD82「仁王」）。降低品质不改名；
+    战界 0xD523 保留自身灾厄模板。只改 +0x00 u16 模板 ID，+0x02 字段不动。
+    """
+    if new_rarity <= old_rarity or record_type == 0xD523:
+        return record_type
+    if record_type not in _SCROLL_NAME_LADDER:
+        return record_type
+    index = _SCROLL_NAME_LADDER.index(record_type)
+    delta = max(0, int(new_rarity) - int(old_rarity))
+    return _SCROLL_NAME_LADDER[min(len(_SCROLL_NAME_LADDER) - 1, index + delta)]
 SCROLL_START_LEGACY = records.SCROLL_GROUP_OFFSET
 _KNOWN_TYPES = frozenset(records.SCROLL_TYPES - {0x0000})
 SCROLL_LEVEL_MIN = 0
@@ -395,7 +432,8 @@ def plan_scroll_header_edits(decrypted: bytes, edits) -> tuple[ScrollHeaderPlan,
 
     参考 Nioh3-Scroll-Generator PC 3.x workshop 编辑器校验：等级改动范围 0..200
     （真实存档中已有 180+ 的绘卷合法；不改时原样保留）；稀有度只允许原生
-    绘卷域 3..5。种子、绘制类型/周目、推荐等级（+0x10/+0x12）与转移次数不动。
+    绘卷域 3..5。种子、推荐等级（+0x10/+0x12）与转移次数不动；写入阶段在提升品质时
+    同步按规则更新模板 ID（+0x00，决定游戏内名称），降级或只改等级不改模板。
     """
     if not edits:
         raise ScrollEditError("至少需要一个绘卷等级或稀有度编辑项")
@@ -443,16 +481,19 @@ def plan_scroll_header_edits(decrypted: bytes, edits) -> tuple[ScrollHeaderPlan,
 
 
 def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> bytes:
-    """Write scroll level/rarity; a rarity increase relocates grace/set first.
+    """Write scroll level/rarity, update its template name on rarity up, and migrate grace.
 
     ``grace_db`` is optional for backward compatibility with plain fixtures.
-    With it, raising rarity moves the catalogue-recognised 恩宠/套装 into the
-    newly available last slot of the target quality and clears its old slot.
+    With it, raising rarity moves the catalogue-recognised 恩宠 into the newly
+    available last slot of the target quality and clears its old slot. Raising
+    rarity also advances the scroll's +0x00 template name along the
+    普通/将军/顿悟/仁王 ladder (e.g. 顿悟 -> 仁王; 战界 stays 战界).
     """
     plans = plan_scroll_header_edits(decrypted, edits)
     output = bytearray(decrypted)
     from . import editor as _editor
     expected: dict[int, bytes] = {}
+    expected_types: dict[int, int] = {}
     for plan in plans:
         at = plan.offset
         original = decrypted[at:at + records.SCROLL_RECORD_SIZE]
@@ -479,6 +520,12 @@ def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> byte
                         new_rarity=plan.after_rarity, grace_db=grace_db)
                 except _editor.EditorError as error:
                     raise ScrollEditError(f"绘卷 #{plan.record_index}：{error}") from error
+        after_type = scroll_type_name_after_rarity(
+            struct.unpack_from("<H", original, 0)[0], plan.before_rarity, plan.after_rarity)
+        if after_type != struct.unpack_from("<H", bytes(raw_bytes), 0)[0]:
+            raw_bytes = bytearray(raw_bytes)
+            struct.pack_into("<H", raw_bytes, 0x00, after_type)
+        expected_types[plan.record_index] = after_type
         raw = bytes(raw_bytes)
         output[at:at + records.SCROLL_RECORD_SIZE] = raw
         expected[plan.record_index] = raw
@@ -493,6 +540,8 @@ def apply_scroll_header_edits(decrypted: bytes, edits, *, grace_db=None) -> byte
             raise ScrollEditError(f"绘卷 #{plan.record_index} 等级未能正确写入")
         if (raw[0x30], raw[0x31]) != (plan.after_rarity, plan.after_rarity):
             raise ScrollEditError(f"绘卷 #{plan.record_index} 稀有度未能正确写入")
+        if struct.unpack_from("<H", raw, 0)[0] != expected_types[plan.record_index]:
+            raise ScrollEditError(f"绘卷 #{plan.record_index} 品质名称（模板类型）未能正确写入")
     patched = bytearray(output)
     patch_user_checksum(patched)
     return bytes(patched)

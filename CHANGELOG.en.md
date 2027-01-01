@@ -8,6 +8,72 @@ versioning.
 
 > For testing and learning only. Do not use it to disrupt online game balance.
 
+## [1.7.13] - 2027-01-01
+
+### New one-click "Fix Missing Orange Set+" button
+- Items upgraded to rarity 5 by older versions could end up with a set affix at
+  rarity 5 but without the Set+ (`+` name suffix) flag. A new bottom-bar button
+  labeled `Fix Missing Orange Set+` (Chinese UI label meaning "one-click fill
+  missing orange set-plus") scans the whole save in one click: on PC 3.x saves
+  it scans both the 2500-slot backpack
+  container (including equipped items stored there) and the 4000-slot storehouse
+  container; on non-standard layouts it falls back to the main item array.
+- A record qualifies only when all four hold: item category is weapon, armor or
+  accessory; `rarity == 5`; an occupied slot carries a **set bonus** affix
+  (`grace_db` category family set — samurai set, ninja set or generic set, never
+  grace); and `record +0x18` bit 19
+  (`0x80000`) is not yet set. **Graces are never touched:** items carrying only
+  graces or upper graces are never selected, and no grace affix is ever converted
+  into a set or given the flag. Items already having `0x80000` are skipped
+  (idempotent).
+- Engine APIs `editor.plan_setplus_repairs` / `apply_setplus_repairs` (and
+  `SetPlusRepair` plans) OR only bit 19 into `record +0x18` and recompute the user
+  checksum. A strict byte-range whitelist check aborts if any byte outside the
+  touched records' `+0x18..+0x1B` flag word and the checksum field changed; empty
+  plans return the input bytes unchanged.
+- Click flow: previews total count, per-big counts and the first 12 entries
+  (`set name -> set name+`), asks confirmation, writes into the **memory copy**
+  and immediately refreshes equipment, accessory and cleanup views so the set
+  row shows `name+` in orange. Disk write remains a separate explicit
+  **Write Save** action with automatic backup. Cancelling or having zero targets
+  never mutates memory.
+
+### Picture Scroll names now update on rarity increase
+- In-game scroll names come from the item template id at **`record +0x00` (u16)**,
+  matching the sibling generator's `CATEGORY_TO_TYPE` / title lookup. Verified
+  directly against the installed PC 3.1.1 `archive_17` zh-CN text bundles
+  (the exact five scroll template item ids with `+0x182 == 18`):
+  - `0x1E82` = base template (no difficulty suffix, category 1)
+  - `0x516D` = Shogun difficulty suffix (category 2)
+  - `0xE604` = Enlightened difficulty suffix (category 3; the Chinese name the
+    user refers to by its "Enlightenment / Dun Wu" tier suffix)
+  - `0xDD82` = Nioh difficulty suffix (category 4)
+  - `0xD523` = Calamity / War Realm suffix (category 5 Calamity)
+- `scrolls.SCROLL_TYPE_NAMES`, `scroll_type_name` and
+  `scroll_type_name_after_rarity` back a new step in `apply_scroll_header_edits`:
+  when **rarity increases**, the `+0x00` template id advances along the
+  non-calamity ladder `0x1E82 -> 0x516D -> 0xE604 -> 0xDD82` by the number of
+  rarity steps gained, capped at `0xDD82` (the Nioh-named tier). For example an
+  `0xE604` (category-3 / Dun Wu name) scroll raised to rarity 5 becomes `0xDD82`
+  (category-4 / Nioh name) — matching the user's requested example.
+- Ordinary scrolls never turn into the Calamity template `0xD523` (which has its
+  own mode/grace pool flags); an existing `0xD523` Calamity scroll keeps `0xD523`
+  on upgrade. Downgrades and level-only edits leave the template id unchanged.
+  Only bytes `+0x00..+0x01` are written for the template; `+0x02` is untouched
+  (same as the sibling `patch_local_scroll_header`). Grace migration and the
+  graces-only/no-set rule still apply alongside it.
+- Scroll UI: the left list's hex "type" column is now a **Name** column showing
+  the localized template name, and the detail line shows the full name and id.
+  Entering a higher rarity previews `old name -> new name` before applying, and
+  the list/detail refresh to the new name after applying.
+- Added `tests/test_setplus_repair_and_scroll_names.py` (6 tests) and updated
+  `tests/test_scroll_header.py` header-diff expectations for the template word
+  changing on rarity increases only. Read-only in-memory simulation on the real
+  save found the 28 legacy missing-flag R5 set armor pieces, repaired all 28 in
+  memory (zero grace-only items flagged, zero remaining on a second plan pass),
+  and renamed an R4 category-3 scroll to `0xDD82` on upgrade to R5 with grace
+  migration intact.
+
 ## [1.7.12] - 2026-12-31
 
 ### Correction: scroll fixed slots keep their fixed marker; scrolls only carry graces, never sets
@@ -750,5 +816,5 @@ versioning.
 
 ## Version information
 
-- Current version: 1.7.12. Build metadata is generated at packaging time.
+- Current version: 1.7.13. Build metadata is generated at packaging time.
 - For testing and learning only; no online balance disruption is intended.

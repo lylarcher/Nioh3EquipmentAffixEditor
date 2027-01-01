@@ -34,7 +34,7 @@ from . import limits
 from . import progression
 from .progression import progression_for_save
 from .affixmarkers import AffixMarkers
-from .checksum import patch_user_checksum, verify_user_checksum
+from .checksum import USER_CHECKSUM_VALUE_OFFSET, patch_user_checksum, verify_user_checksum
 from .crypto import USER_SAVE_SIZE
 from .equipmentdb import EquipmentItem, EquipmentItemDb, EquipmentPool
 from .savefile import (
@@ -116,6 +116,9 @@ __all__ = [
     "restore_backup",
     "relocate_grace_for_rarity_upgrade",
     "SET_BONUS_PLUS_FLAG",
+    "SetPlusRepair",
+    "plan_setplus_repairs",
+    "apply_setplus_repairs",
     "record_set_bonus_plus",
     "patch_set_bonus_plus",
     "update_set_bonus_plus_for_rarity",
@@ -1093,6 +1096,159 @@ def describe_grace_with_plus(grace_db: GraceDb, effect_id: int, *, set_plus: boo
     plus = "+" if (set_plus and grace_family_of(entry.category) == "套装") else ""
     name = f"{entry.name}{plus}"
     return f"{name}（{entry.category}）" if entry.category else name
+
+
+@dataclass(frozen=True, slots=True)
+class SetPlusRepair:
+    """One R5 item carrying a 套装 affix whose Set+ flag (`record +0x18` bit 19) is missing."""
+
+    slot_index: int
+    offset: int
+    location: str
+    record_type: int
+    item_name: str
+    big: str
+    set_effect_id: int
+    set_name: str
+    before_flags: int
+    after_flags: int
+
+    def describe(self) -> str:
+        where = f"{self.location} " if self.location else ""
+        return (f"{where}#{self.slot_index} {self.big}「{self.item_name}」："
+                f"{self.set_name} → {self.set_name}+")
+
+
+def _rarity5_set_records_for_repair(
+    decrypted: bytes,
+    gdb: GraceDb,
+    items: EquipmentItemDb,
+    layout,
+) -> list[SetPlusRepair]:
+    out: list[SetPlusRepair] = []
+    seen: set[int] = set()
+    raw_candidates: list[tuple[int, int, str, int, int, tuple]] = []
+
+    # 优先 PC 3.x 背包/仓库容器（能标出“背包/仓库”并覆盖穿戴在背包里的装备）。
+    from . import inventory as _inventory
+    if _inventory.inventory_supported(decrypted):
+        for view in _inventory.list_inventory(decrypted):
+            if view.location not in ("背包", "仓库") or view.offset in seen:
+                continue
+            seen.add(view.offset)
+            raw_candidates.append((view.offset, view.slot_index, view.location,
+                                   view.item_id, view.rarity, view.effects))
+    # 再补主物品数组（旧版/测试夹具，或背包仓库签名之外的同类记录）。
+    try:
+        iter_rows = records.iter_item_records(decrypted, layout=layout)
+    except records.RecordError:
+        iter_rows = ()
+    for rec in iter_rows:
+        if rec.offset in seen:
+            continue
+        seen.add(rec.offset)
+        raw_candidates.append((rec.offset, rec.slot_index, "物品列表",
+                               rec.record_type, rec.rarity, rec.effects))
+
+    for offset, slot_index, location, record_type, rarity, effects in raw_candidates:
+        if rarity != 5 or record_type in records.SCROLL_TYPES:
+            continue
+        item = items.lookup(record_type)
+        big = item.big if item is not None else ""
+        if item is not None and big not in ("武器", "防具", "饰品"):
+            continue
+        # 只匹配「套装」族词条：恩宠/上位恩宠词条一律不算、不动。
+        set_effects = [e for e in effects if not e.is_empty
+                       and grace_family_for_id(e.effect_id, gdb) == "套装"]
+        if not set_effects:
+            continue
+        flags = struct.unpack_from("<I", decrypted, offset + _RECORD_FLAGS_OFFSET)[0]
+        if flags & SET_BONUS_PLUS_FLAG:
+            continue  # 已经有 + 号标记的不动（幂等）
+        entry = gdb.lookup(set_effects[0].effect_id)
+        out.append(SetPlusRepair(
+            slot_index=slot_index, offset=offset, location=location,
+            record_type=record_type, item_name=item.name if item is not None else f"{record_type:#06x}",
+            big=big or "装备", set_effect_id=set_effects[0].effect_id,
+            set_name=entry.name if entry is not None else f"{set_effects[0].effect_id:#x}",
+            before_flags=flags, after_flags=flags | SET_BONUS_PLUS_FLAG))
+    out.sort(key=lambda plan: plan.offset)
+    return out
+
+
+def plan_setplus_repairs(
+    decrypted: bytes,
+    *,
+    grace_db: GraceDb | None = None,
+    item_db: EquipmentItemDb | None = None,
+    layout=None,
+) -> tuple[SetPlusRepair, ...]:
+    """找出存档里所有品质 5、带套装词条、却没有 `+` 号标记的武器/防具/饰品。
+
+    判定严格基于套装词条族（``grace_db`` 中归属为武士/忍者/通用套装），恩宠与上位
+    恩宠绝不算作套装；已带 ``0x80000`` 位的记录跳过，重复调用幂等。
+    """
+    gdb = GraceDb.best_effort() if grace_db is None else grace_db
+    if not gdb.is_loaded:
+        raise EditorError("恩宠/套装名表未加载，无法安全区分套装与恩宠，已拒绝修复")
+    items = default_equipment_item_db() if item_db is None else item_db
+    return tuple(_rarity5_set_records_for_repair(decrypted, gdb, items, layout))
+
+
+def apply_setplus_repairs(
+    decrypted: bytes,
+    plans: tuple[SetPlusRepair, ...] | list[SetPlusRepair] | None = None,
+    *,
+    grace_db: GraceDb | None = None,
+    item_db: EquipmentItemDb | None = None,
+    layout=None,
+) -> bytes:
+    """给计划中的记录打上 ``record +0x18`` bit 19 套装+ 标记，并更新校验和。
+
+    除这些记录的该 1 个标记位和存档校验和外，其它字节（包括所有词条槽、数值、
+    物品模板 ID）逐字节保持不变；``plans`` 为空时原样返回。返回内存副本。
+    """
+    if plans is None:
+        plans = plan_setplus_repairs(decrypted, grace_db=grace_db,
+                                     item_db=item_db, layout=layout)
+    if not plans:
+        return bytes(decrypted)
+    output = bytearray(decrypted)
+    intervals: list[tuple[int, int]] = []
+    done: set[int] = set()
+    for plan in plans:
+        if plan.offset in done:
+            continue
+        done.add(plan.offset)
+        at = plan.offset + _RECORD_FLAGS_OFFSET
+        if at < 0 or at + 4 > len(output):
+            raise EditorError(f"修复记录偏移越界：{plan.offset:#x}")
+        current = struct.unpack_from("<I", output, at)[0]
+        if current & SET_BONUS_PLUS_FLAG:
+            continue
+        struct.pack_into("<I", output, at, current | SET_BONUS_PLUS_FLAG)
+        intervals.append((at, at + 4))
+    patch_user_checksum(output)
+    result = bytes(output)
+    # 严格白名单验证：除上述标记字与校验和字段外，没有任何其它字节被改动。
+    intervals.append((USER_CHECKSUM_VALUE_OFFSET, USER_CHECKSUM_VALUE_OFFSET + 4))
+    intervals.sort()
+    cursor = 0
+    for start, end in intervals:
+        if start > cursor and decrypted[cursor:start] != result[cursor:start]:
+            raise EditorError("套装+ 修复检测到非预期字节改动，已中止")
+        cursor = max(cursor, end)
+    if cursor < len(decrypted) and decrypted[cursor:] != result[cursor:]:
+        raise EditorError("套装+ 修复检测到尾部非预期字节改动，已中止")
+    for start, end in intervals:
+        if end - start == 4 and start != USER_CHECKSUM_VALUE_OFFSET:
+            before = struct.unpack_from("<I", decrypted, start)[0]
+            after = struct.unpack_from("<I", result, start)[0]
+            if after != (before | SET_BONUS_PLUS_FLAG):
+                raise EditorError("套装+ 修复改写了标记字内的其它位，已中止")
+    if not save_checksum_is_valid(result):
+        raise EditorError("套装+ 修复后存档校验和无效，已中止")
+    return result
 
 
 def apply_rarity_edits(

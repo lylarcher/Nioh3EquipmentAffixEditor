@@ -20,7 +20,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from . import equipmentdb, limits, paths, records
+from . import editor, equipmentdb, limits, paths, records
 from .affixdb import (
     AffixDb,
     AffixError,
@@ -2479,12 +2479,12 @@ class ScrollTab(ttk.Frame):
         self.tree.heading("#0", text="绘卷")
         self.tree.heading("level", text="等级")
         self.tree.heading("rarity", text="品质")
-        self.tree.heading("type", text="类型")
+        self.tree.heading("type", text="名称")
         self.tree.heading("used", text="词条")
-        self.tree.column("#0", width=86, stretch=True, anchor=tk.W)
+        self.tree.column("#0", width=54, stretch=False, anchor=tk.W)
         self.tree.column("level", width=44, stretch=False, anchor=tk.CENTER)
         self.tree.column("rarity", width=64, stretch=False, anchor=tk.CENTER)
-        self.tree.column("type", width=58, stretch=False, anchor=tk.CENTER)
+        self.tree.column("type", width=126, stretch=True, anchor=tk.W)
         self.tree.column("used", width=40, stretch=False, anchor=tk.CENTER)
         self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.tree.bind("<<TreeviewSelect>>", lambda _e: self._on_selected())
@@ -2505,11 +2505,13 @@ class ScrollTab(ttk.Frame):
         ttk.Label(shead, text="绘卷词条槽", style="CardTitle.TLabel").pack(side=tk.LEFT)
         scroll_note = ("绘卷等级写 +0x06/+0x08（等级 0..200），品质写 +0x30/+0x31（品质 3..5）。"
                        "词条数值采用词条目录默认值；不提供重掷、种子、类型或推荐等级修改。"
+                       "提升品质时绘卷名称也会随模板同步变化（普通→将军→顿悟→仁王，"
+                       "例如「顿悟」升品质后变为「仁王」；「战界」保持自身名称不变）。"
                        "绘卷原有的固定词条槽可以修改，但改后仍保留原固定标记。"
                        "绘卷只能携带恩宠/上位恩宠，不能给套装词条：若某张绘卷原有套装槽，"
                        "可把它换成恩宠、普通词条或清空，引擎会拒绝最终仍含套装的布局。"
                        "提升品质 +1 后新开的最高空槽才可写入普通词条。"
-                       "原有恩宠词条可在槽内清空或改为绘卷普通池词条；原有套装词条不能手动改。"
+                       "原有恩宠词条可在槽内清空或改为绘卷普通池词条；"
                        "提升品质时，仍在场的恩宠/套装会自动移到新品质新增的最后可修改槽"
                        "（如品质4→5通常为第6槽），原槽变空；目标槽已有其他词条时拒绝且不覆盖。"
                        "特殊词条：多个名称不同的 x之深奥 可以并存，也可与最多一个「通往xx道的指引」"
@@ -2651,9 +2653,10 @@ class ScrollTab(ttk.Frame):
         old = self.selected if keep else None
         self.tree.delete(*self.tree.get_children())
         for view in self.views:
-            self.tree.insert("", tk.END, iid=str(view.slot_index), text=f"绘卷 #{view.slot_index}",
+            self.tree.insert("", tk.END, iid=str(view.slot_index), text=f"#{view.slot_index}",
                              values=(view.level, f"{view.rarity} {view.rarity_name}",
-                                     f"{view.record_type:#06x}", len(view.occupied_effects)),
+                                     scroll_engine.scroll_type_name(view.record_type),
+                                     len(view.occupied_effects)),
                              tags=rarity_tag(view.rarity))
         count = len(self.views)
         self.status_var.set(f"已列出 {count} 张有效绘卷（空槽按原生规则不写入）。"
@@ -2679,9 +2682,10 @@ class ScrollTab(ttk.Frame):
         view = self._selected()
         if view is None:
             return
-        self.detail_var.set(f"绘卷 #{view.slot_index} · 类型 {view.record_type:#06x} · "
-                            f"Lv{view.level} · 品质 {view.rarity} {view.rarity_name} · "
-                            f"已占用 {len(view.occupied_effects)}/7 槽")
+        self.detail_var.set(
+            f"绘卷 #{view.slot_index} · 名称 {scroll_engine.scroll_type_name(view.record_type)}"
+            f"（{view.record_type:#06x}） · Lv{view.level} · 品质 {view.rarity} {view.rarity_name} · "
+            f"已占用 {len(view.occupied_effects)}/7 槽")
         self.level_var.set(str(view.level))
         self.rarity_var.set(f"{view.rarity} {view.rarity_name}")
         self._apply_scroll_slot_states(reset=True)
@@ -2772,9 +2776,15 @@ class ScrollTab(ttk.Frame):
         except (ValueError, AttributeError):
             planned_level = view.level
         if planned_level != view.level or planned_rarity != view.rarity:
-            self.detail_var.set(f"绘卷 #{view.slot_index} · 类型 {view.record_type:#06x} · "
-                                f"Lv{view.level} → {planned_level} · 品质 {view.rarity} → {planned_rarity}（待应用） · "
-                                f"已占用 {len(view.occupied_effects)}/7 槽")
+            planned_type = scroll_engine.scroll_type_name_after_rarity(
+                view.record_type, view.rarity, planned_rarity)
+            name_part = (
+                f" · 名称 {scroll_engine.scroll_type_name(view.record_type)} → "
+                f"{scroll_engine.scroll_type_name(planned_type)}" if planned_type != view.record_type else "")
+            self.detail_var.set(
+                f"绘卷 #{view.slot_index}{name_part} · Lv{view.level} → {planned_level} · "
+                f"品质 {view.rarity} → {planned_rarity}（待应用） · "
+                f"已占用 {len(view.occupied_effects)}/7 槽")
 
     def apply_manual(self) -> None:
         self._apply_scroll_changes(write_after=False)
@@ -3378,6 +3388,10 @@ class AccessoryEditorApp(tk.Tk):
         self.apply_button.pack(side=tk.LEFT, padx=2)
         self.write_button = ttk.Button(controls, text="写入存档", command=self.write_save)
         self.write_button.pack(side=tk.LEFT, padx=(4, 2))
+        self.setplus_repair_button = ttk.Button(
+            controls, text="一键补齐橙色套装+", style="AccentSmall.TButton",
+            command=self.repair_missing_setplus)
+        self.setplus_repair_button.pack(side=tk.LEFT, padx=(8, 2))
         ttk.Button(controls, text="版本信息", style="Small.TButton",
                    command=self.show_version_info).pack(side=tk.RIGHT, padx=2)
         ttk.Label(controls, textvariable=self.version_var, style="Muted.TLabel",
@@ -6040,6 +6054,77 @@ class AccessoryEditorApp(tk.Tk):
             return
         messagebox.showwarning(
             "提示", "请用当前页签自己的【应用修改】按钮应用这一页的改动。")
+
+    def repair_missing_setplus(self) -> None:
+        """一键给全存档品质5、带套装词条但缺 `+` 号标记的装备补上套装+（不动恩宠）。
+
+        只写入内存副本并刷新各页签显示；落盘仍由底部【写入存档】统一确认/备份完成。
+        """
+        if self.decrypted is None or not len(self.decrypted):
+            messagebox.showwarning("提示", MSG_NEED_DATA)
+            return
+        try:
+            plans = editor.plan_setplus_repairs(
+                self.decrypted, grace_db=self.grace_db,
+                item_db=self.equipment_item_db, layout=self.layout)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("一键补齐橙色套装+", str(error))
+            return
+        if not plans:
+            self._status("一键补齐橙色套装+：当前没有需要修复的装备（恩宠不计入）")
+            messagebox.showinfo(
+                "一键补齐橙色套装+",
+                "当前存档里没有需要修复的装备：\n"
+                "品质 5（橙色）且带套装词条、却没有 + 号标记的武器/防具/饰品为 0 件。\n\n"
+                "（只带恩宠词条的装备不属于修复范围，也不会被改动。）")
+            return
+        by_big: dict[str, int] = {}
+        for p in plans:
+            by_big[p.big] = by_big.get(p.big, 0) + 1
+        summary = "、".join(f"{k} {v} 件" for k, v in sorted(by_big.items()))
+        preview_lines = [p.describe() for p in plans[:12]]
+        if len(plans) > 12:
+            preview_lines.append(f"…… 其余 {len(plans) - 12} 件从略")
+        preview_text = "\n".join(preview_lines)
+        if not messagebox.askokcancel(
+            "确认一键补齐橙色套装+",
+            f"找到 {len(plans)} 件需要修复的装备（{summary}），将全部补上套装+ 标记：\n\n"
+            f"{preview_text}\n\n"
+            "规则说明：\n"
+            "· 只给「品质 5（橙色）且槽里带套装词条、但还没有 + 号」的装备写入原生套装+ 位"
+            "（record+0x18 位19，掩码 0x80000），其它标记位原样保留；\n"
+            "· 只认套装词条（武士套装/忍者套装/通用套装），只带恩宠的装备一律不动，"
+            "也不会把任何恩宠词条改成套装；\n"
+            "· 已有 + 号标记的装备自动跳过；装备上的词条 ID、数值、槽位标识与物品模板均不改；\n"
+            "· 修复先写入内存副本并刷新界面（套装显示名称+ 与橙色），尚未落盘；"
+            "确认无误后再点底部【写入存档】（会自动备份）。",
+            icon="warning",
+        ):
+            return
+        try:
+            new_data = editor.apply_setplus_repairs(self.decrypted, plans)
+        except Exception as error:  # noqa: BLE001
+            messagebox.showerror("一键补齐橙色套装+", str(error))
+            return
+        self.decrypted = new_data
+        self.checksum_ok = editor.save_checksum_is_valid(new_data)
+        for equipment_tab in self.equipment_tabs:
+            equipment_tab.reload()
+        views = editor.list_accessories(
+            new_data, layout=self.layout, known_ids=self.known_ids)
+        self.accessory_views = [v for v in views if v.is_accessory is not False]
+        self.other_views = [v for v in views if v.is_accessory is False]
+        self._refresh_accessory_tree()
+        if self.selected_accessory is not None and self.selected_accessory in {
+            v.slot_index for v in self.accessory_views
+        }:
+            self.tree.selection_set(str(self.selected_accessory))
+            self._on_accessory_selected()
+        if hasattr(self, "inventory_tab"):
+            self.inventory_tab.refresh(new_data)
+        self._status(
+            f"已一键补齐 {len(plans)} 件橙色套装装备的套装+ 标记（{summary}），"
+            "恩宠装备未改动；已刷新界面，尚未写入存档（请点【写入存档】落盘）")
 
     def _require_accessory_selection(self) -> bool:
         """饰品页签的选中记录是否就绪；不然给出准确提示（两句分开）。"""

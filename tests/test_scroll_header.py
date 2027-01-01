@@ -31,20 +31,23 @@ class ScrollHeaderEngineTests(unittest.TestCase):
         after = scrolls.list_scrolls(out)[0]
         self.assertEqual((after.level, after.rarity), (200, 5)); self.assertEqual(after.rarity_name, '神宝')
         self.assertTrue(editor.save_checksum_is_valid(out))
-        for off in (0x00, 0x02, 0x10, 0x12, 0x18, 0x20, 0x32, 0x34, 0xDC): self.assertEqual(out[at+off], before[at+off])
+        self.assertEqual(after.record_type, 0xDD82, "0xE604（顿悟）升品质到5后名称应变为仁王（0xDD82）")
+        for off in (0x02, 0x10, 0x12, 0x18, 0x20, 0x32, 0x34, 0xDC): self.assertEqual(out[at+off], before[at+off])
         self.assertEqual(struct.unpack_from('<HH', out, at + 6), (200, 200))
         self.assertEqual(out[at + 0x30:at + 0x32], b'\x05\x05')
         self.assertEqual(before[at+6:at+10], struct.pack('<HH', 180, 180))
-        # Allowed raw diff outside checksum: exactly level mirrors + rarity pair.
+        # Allowed raw diff outside checksum: 模板ID(+0x00 u16) + 等级镜像 + 品质镜像。
         changed = {i-at for i in range(at, at+232) if out[i] != before[i]}
-        self.assertTrue(changed <= {6,7,8,9,0x30,0x31})
+        self.assertTrue(changed <= {0, 1, 6, 7, 8, 9, 0x30, 0x31})
 
     def test_partial_edit_leaves_other_dimension_untouched(self) -> None:
         before = self._data()
         only_level = scrolls.apply_scroll_header_edits(before, [{"record_index": 0, "level": 0}])
         v = scrolls.list_scrolls(only_level)[0]; self.assertEqual((v.level, v.rarity), (0, 4))
+        self.assertEqual(v.record_type, 0xE604, "只改等级不改绘卷名称模板")
         only_rarity = scrolls.apply_scroll_header_edits(before, [{"record_index": 0, "rarity": 3}])
         v = scrolls.list_scrolls(only_rarity)[0]; self.assertEqual((v.level, v.rarity), (180, 3))
+        self.assertEqual(v.record_type, 0xE604, "降低品质不更改绘卷名称模板")
 
     def test_out_of_range_fields_and_mirror_damage_fail_closed(self) -> None:
         data = self._data(); at = scrolls.SCROLL_START_PC3

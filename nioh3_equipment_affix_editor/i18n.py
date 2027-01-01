@@ -42,6 +42,7 @@ EN: dict[str, str] = {
     "存档:": "Save:", "刷新": "Refresh", "读取数据": "Load Save", "备份存档": "Back Up Save", "恢复备份": "Restore Backup",
     "仅演练（不写入）": "Dry run (do not write)", "写入校验": "Verify on write", "版本信息": "Version Info", "处理中…": "Working…",
     "应用修改": "Apply Changes", "写入存档": "Write Save", "预览改动": "Preview Changes",
+    "一键补齐橙色套装+": "Fix Missing Orange Set+",
     "写入存档前请先退出游戏，或退回到游戏标题界面；在游戏内写入会被游戏下次保存覆盖。": "Exit the game or return to its title screen before writing. Otherwise the next in-game save may overwrite your changes.",
     "已勾选【仅演练（不写入）】：写入不会生效。要真正生效，请先取消勾选。": "Dry run is enabled: writes will not take effect. Clear the dry-run checkbox first.",
     "详细说明…": "Detailed Notes…",

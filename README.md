@@ -13,7 +13,25 @@ documentation: [README.zh-CN.md](README.zh-CN.md). Chinese changelog:
 > write the real save while the game is running unless it is confirmed to be on
 > the title screen.
 
-## Version 1.7.12 highlights
+## Version 1.7.13 highlights
+
+- **One-click "Fix Missing Orange Set+" button** (bottom action bar): scans the
+  entire save (PC 3.x backpack including worn items + storehouse containers)
+  for weapon/armor/accessory records at **rarity 5** that carry a **set bonus**
+  affix but lack the Set+ flag (`record +0x18` bit 19 `0x80000`). On confirm it
+  sets only that bit in memory (other flag bits, slots and set `effect_id`
+  unchanged) and refreshes the UI so the row shows `name+` in orange; **items
+  with only graces are never touched**. Preview/confirm first; disk write still
+  uses **Write Save** with backup. Idempotent—already-`+` items are skipped.
+- **Picture Scroll names change on rarity increase:** game names come from the
+  `+0x00` template item id (5 templates verified in installed PC 3.1.1 tables:
+  base, Shogun `0x1E82/0x516D`, Enlightened `0xE604`, Nioh `0xDD82`, Calamity
+  `0xD523`). Raising rarity advances ordinary scrolls along
+  `base -> Shogun -> Enlightened -> Nioh` by the rarity steps gained (capped at
+  Nioh `0xDD82`), so `0xE604` (Enlightened/Dun Wu) upgraded to R5 becomes
+  `0xDD82` (Nioh); Calamity `0xD523` keeps itself and ordinary scrolls never
+  turn into Calamity. Downgrades and level-only edits do not rename. The scroll
+  list now shows a Name column and previews the name change before applying.
 
 ### Bilingual interface
 - Switch instantly between Simplified Chinese and English with the **Chinese**
@@ -218,13 +236,17 @@ transfer buttons are not implemented in this release.
   keeping fixed marker and clear, scroll grace-only/no-set enforcement and
   recovery, Set+ flag set/clear and bit preservation, non-fixed items unaffected,
   Set+ `+` name and orange widget styling and reset).
+- `tests/test_setplus_repair_and_scroll_names.py`: 6 tests (one-click Set+ repair
+  filtering/enumeration across bag/storehouse, grace-only exclusion and
+  byte whitelist, real GUI repair confirm/cancel and idempotence, scroll
+  template-name ladder and GUI name preview/update on rarity up).
 - `tests/test_rarity.py`: 43 tests. `tests/test_inventory_cleanup.py`: 6 tests.
 - `tests/test_changelog.py`: 10 tests, plus UI construction/layout suites.
 - `tests/test_ui.py` (76 tests) and `tests/test_ui_outer_scroll.py` pass on Python 3.12.
 
 ## Version information
 
-- Current version: **1.7.12**.
+- Current version: **1.7.13**.
 - Build metadata is generated into `_buildinfo.py`, `BUILD-INFO.json` and
   `BUILD-INFO.txt`; the footer reports commit, build time and runtime.
 - For testing and learning only; no online game balance impact is intended.

@@ -411,7 +411,11 @@ class RarityMigrationTests(unittest.TestCase):
         self.assertEqual(sf.effects[6].effect_id, BLESSING.effect_id)
 
     def _scroll_save(self, special, meta, count=5, rarity=4):
-        data = bytearray(support.build_plain_save())
+        # 真实存档物品数组中始终有普通装备记录；放一条非绘卷刀作为 layout 锚点，
+        # 避免纯绘卷夹具在模板 ID 改写后 +0x00 与夹具 +0x02 不等而找不到物品表。
+        anchor_rec = support.build_record(record_type=KATANA.item_id, level=170, rarity=4,
+                                          effects=((MELEE_ENTRIES[0].effect_id, 10, PLAIN),))
+        data = bytearray(support.build_plain_save(records_by_slot={0: anchor_rec}))
         start = scrolls.SCROLL_START_PC3
         size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
         data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
@@ -679,7 +683,9 @@ class AccessoryGraceUiTests(UiTestCase):
 @unittest.skipUnless(TK_AVAILABLE, f"Tk unavailable ({TK_ERROR})")
 class ScrollGraceUiTests(UiTestCase):
     def _scroll_save(self, special, meta, *, count=5):
-        data = bytearray(support.build_plain_save())
+        anchor_rec = support.build_record(record_type=KATANA.item_id, level=170, rarity=4,
+                                          effects=((MELEE_ENTRIES[0].effect_id, 10, PLAIN),))
+        data = bytearray(support.build_plain_save(records_by_slot={0: anchor_rec}))
         start = scrolls.SCROLL_START_PC3
         size = records.SCROLL_SLOT_COUNT * records.SCROLL_RECORD_SIZE
         data[start - 12:start + size] = (struct.pack("<III", 0xD73A7C7F, size + 4, size)
